@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 96" role="img" aria-labelledby="title">
+  <title id="title">VEIL</title>
+  <g id="pixels">
+    <path id="coral" fill="#db3548" d="M15 10h12v12H15zM16 47h12v12H16z"/>
+    <path id="ember" fill="#e95727" d="M28 22h15v15H28zM29 58h14v14H29z"/>
+    <path id="amber" fill="#ee8819" d="M1 33h12v12H1zM16 71h11v11H16z"/>
+  </g>
+  <path id="play" fill="#e96228" d="M43 10Q43 5 47.5 7.7L109 45Q113.7 48 109 51L47.5 88.3Q43 91 43 86V72H56V58H43V43H56V29H43Z"/>
+</svg>

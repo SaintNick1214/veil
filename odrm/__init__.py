@@ -1,0 +1,3 @@
+"""Local VEIL owner tools and range storage."""
+
+__version__ = "6.0.0"

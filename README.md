@@ -1,0 +1,64 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/veil-on-dark.svg">
+    <img src="brand/veil-on-light.svg" width="264" alt="VEIL">
+  </picture>
+</p>
+
+<h1 align="center">Video Encryption for Independent Libraries</h1>
+
+<p align="center">Encrypt a video on your computer. Keep the original bytes. Share a private player link.</p>
+<p align="center">
+  <a href="https://github.com/SaintNick1214/veil/releases/tag/v6.0.0">Download 6.0.0</a> ·
+  <a href="docs/QUICKSTART.md">First video</a> ·
+  <a href="docs/HOSTING.md">Host Watch</a> ·
+  <a href="docs/FORMAT.md">File format</a> ·
+  <a href="SECURITY.md">Security</a>
+</p>
+
+**VEIL 6.0.0** pairs a command-line encoder with a static browser player. It writes an encrypted object and a separate viewing key. Watch reads just the authenticated ranges it needs to play and seek. Restore verifies the entire requested track against its encrypted SHA-256 digest.
+
+This is **source-available software for individual, noncommercial use**. Read the [personal license](LICENSE) and [commercial licensing guide](COMMERCIAL.md). Process and share only media you have permission or another lawful basis to use.
+
+## Pick a download
+
+| Download | Use it for | Requirements |
+| --- | --- | --- |
+| [Encoder wheel](https://github.com/SaintNick1214/veil/releases/download/v6.0.0/odrm_local-6.0.0-py3-none-any.whl) | Encrypt, restore, create links and serve signed byte ranges | Python 3.10+ and the pip-installed cryptography dependency |
+| [Watch ZIP](https://github.com/SaintNick1214/veil/releases/download/v6.0.0/VEIL-Watch-6.0.0.zip) | Play in a browser from the loopback server or a dedicated HTTPS origin | A current browser with Web Crypto and support for your video codec |
+| [Source ZIP](https://github.com/SaintNick1214/veil/releases/download/v6.0.0/VEIL-Source-6.0.0.zip) | Read the code, build a custom Watch origin list and run tests | Python 3.10+, Node 20.19+ and npm for the site build |
+| [Checksums](https://github.com/SaintNick1214/veil/releases/download/v6.0.0/SHA256SUMS.txt) | Check each of the three downloads | SHA-256 utility |
+
+Use **both** the wheel and Watch ZIP to play locally. The standalone release needs no service account, FFmpeg installation, browser codec download or plugin. Identifiers such as `odrm-local`, the `odrm` command, ODRB v2 and existing Watch fragments are retained for compatibility.
+
+## First run
+
+Download the wheel and Watch ZIP into a new private directory. On macOS or Linux, place an authorized, browser-playable MP4 there as `example.mp4` and run the following commands in that directory. [Windows steps and checksum verification](docs/QUICKSTART.md) are also available.
+
+```sh
+umask 077
+python3 -m venv .venv
+.venv/bin/python -m pip install ./odrm_local-6.0.0-py3-none-any.whl
+.venv/bin/python -m zipfile -e VEIL-Watch-6.0.0.zip watch
+.venv/bin/veil-media init-signer --out private/signing.key
+.venv/bin/veil-media encode example.mp4 --store objects --key-out private/movie.odrk
+.venv/bin/veil-media share --watch http://127.0.0.1:8787 --signing-key private/signing.key --key private/movie.odrk --out private/watch.link
+.venv/bin/veil-media serve --store objects --viewer watch --signing-key private/signing.key
+```
+
+Open **http://127.0.0.1:8787/** on that computer. Paste the complete link saved in `private/watch.link`, select **Watch**, then choose `private/movie.odrk`. Back up the viewing key separately. Losing it can make recovery impossible. Stop the server with Ctrl+C.
+
+**Loopback is for one computer.** A phone or remote recipient needs a reachable [HTTPS player and storage origin](docs/HOSTING.md). The default link expires in one hour. Expiry stops fresh reads. A recipient who already saved the media can keep it.
+
+## What stays private
+
+- Each object uses a new AES-256-GCM key. File names stay local. Contents, track descriptions, optional captions and original digests are encrypted.
+- The signer authorizes storage access. It cannot decrypt a movie. The viewing key decrypts one object. Share that key separately unless you intentionally use a [combined link](docs/QUICKSTART.md#two-ways-to-share).
+- Length, access timing and network metadata remain visible to storage. A compromised player host can read a key. Keep the player independent of untrusted storage.
+- The storage service must return exact bytes and support HTTP ranges. A video service that re-encodes an upload will damage an ODRB object. See [optional S3 and R2 storage](docs/OBJECTS.md).
+
+## Guides
+
+[Restore and verify](docs/QUICKSTART.md#restore-and-verify) · [Captions and compatibility copies](docs/QUICKSTART.md#captions-and-playback-copies) · [Build and test](docs/BUILD.md) · [License scope](COVERED.txt) · [Third-party notices](THIRD_PARTY.md) · [Brand assets](brand/README.md)
+
+VEIL is a project by Nicholas Geil, with credit to Saint Nick LLC.

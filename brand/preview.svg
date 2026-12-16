@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 768" role="img" aria-labelledby="title">
+  <title id="title">VEIL · Video Encryption for Independent Libraries</title>
+  <rect width="1200" height="768" fill="#101114"/>
+  <rect y="384" width="1200" height="384" fill="#fbf8f1"/>
+  <g transform="translate(152 82) scale(2.26)">  <g id="pixels-1">
+    <path id="coral-1" fill="#ff6364" d="M15 10h12v12H15zM16 47h12v12H16z"/>
+    <path id="ember-1" fill="#ff874d" d="M28 22h15v15H28zM29 58h14v14H29z"/>
+    <path id="amber-1" fill="#ffb344" d="M1 33h12v12H1zM16 71h11v11H16z"/>
+  </g>
+  <path id="play-1" fill="#ffc262" d="M43 10Q43 5 47.5 7.7L109 45Q113.7 48 109 51L47.5 88.3Q43 91 43 86V72H56V58H43V43H56V29H43Z"/>  <g id="wordmark-1" fill="#f9f4e9">
+    <path id="V-1" d="M121 19H142L160 56L178 19H198L168 77H151Z"/>
+    <path id="E-1" d="M204 19H252V31H220V41H244V51H233V55H220V65H252V77H204Z"/>
+    <path id="I-1" d="M263 19H280V77H263Z"/>
+    <path id="L-1" d="M292 19H309V63H340V77H292Z"/>
+  </g></g>
+  <g transform="translate(152 466) scale(2.26)">  <g id="pixels-2">
+    <path id="coral-2" fill="#db3548" d="M15 10h12v12H15zM16 47h12v12H16z"/>
+    <path id="ember-2" fill="#e95727" d="M28 22h15v15H28zM29 58h14v14H29z"/>
+    <path id="amber-2" fill="#ee8819" d="M1 33h12v12H1zM16 71h11v11H16z"/>
+  </g>
+  <path id="play-2" fill="#e96228" d="M43 10Q43 5 47.5 7.7L109 45Q113.7 48 109 51L47.5 88.3Q43 91 43 86V72H56V58H43V43H56V29H43Z"/>  <g id="wordmark-2" fill="#14161c">
+    <path id="V-2" d="M121 19H142L160 56L178 19H198L168 77H151Z"/>
+    <path id="E-2" d="M204 19H252V31H220V41H244V51H233V55H220V65H252V77H204Z"/>
+    <path id="I-2" d="M263 19H280V77H263Z"/>
+    <path id="L-2" d="M292 19H309V63H340V77H292Z"/>
+  </g></g>
+  <path stroke="#737780" stroke-width="2" stroke-opacity=".4" d="M975 112v160M975 496v160"/>
+  <svg x="1024" y="142" width="100" height="100" viewBox="0 0 16 16">
+  <rect id="tile-1" width="16" height="16" rx="3.5" fill="#14161c"/>
+  <path id="signal-1" fill="#ff6364" d="M2 3h2v2H2zM2 9h2v2H2z"/>
+  <path id="fragments-1" fill="#ff874d" d="M4 5h2v2H4zM4 11h2v2H4z"/>
+  <path id="pixel-1" fill="#ffc262" d="M1 6.5h2v2H1z"/>
+  <path id="play-3" fill="#ffc262" d="M6 2.8Q6 2.1 6.65 2.5L14.35 7.45Q15.22 8 14.35 8.55L6.65 13.5Q6 13.9 6 13.2V11H7.8V9H6V7H7.8V5H6Z"/>
+</svg>
+  <svg x="1024" y="526" width="100" height="100" viewBox="0 0 16 16">
+  <rect id="tile-2" width="16" height="16" rx="3.5" fill="#14161c"/>
+  <path id="signal-2" fill="#ff6364" d="M2 3h2v2H2zM2 9h2v2H2z"/>
+  <path id="fragments-2" fill="#ff874d" d="M4 5h2v2H4zM4 11h2v2H4z"/>
+  <path id="pixel-2" fill="#ffc262" d="M1 6.5h2v2H1z"/>
+  <path id="play-4" fill="#ffc262" d="M6 2.8Q6 2.1 6.65 2.5L14.35 7.45Q15.22 8 14.35 8.55L6.65 13.5Q6 13.9 6 13.2V11H7.8V9H6V7H7.8V5H6Z"/>
+</svg>
+</svg>

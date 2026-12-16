@@ -1,0 +1,73 @@
+# VEIL Personal Use License 1.0
+
+Copyright © 2026 Nicholas Geil
+Licensor — Nicholas Geil
+Project credit — Nicholas Geil and Saint Nick LLC
+Commercial licensing and copyright notices — contact@saintnickllc.com
+
+This license is effective upon publication of VEIL 6.0.0 at
+https://github.com/SaintNick1214/veil/releases/tag/v6.0.0.
+The release is identified by the source commit of tag v6.0.0 and the
+file schedule in COVERED.txt (VEIL-scope.txt in the Watch distribution).
+Only the designated original portions and their corresponding distributed
+forms are covered. This is a source-available personal license.
+
+## 1. Scope
+
+“Covered Software” means the original software and accompanying documentation expressly identified in the covered release schedule, only to the extent the Licensor controls the necessary rights. A name, a repository location, a dependency declaration or a copy in the same archive alone does not place a work under these terms.
+
+“You” means a natural person acting solely for their own private, noncommercial purposes. An organization cannot be a licensee under these terms. A person acting for an employer, client, organization or business is outside this grant.
+
+“Personal Use” includes private learning, experimentation, household use and operating a personal library or homelab. It excludes activity intended to support an organization, earn compensation, promote a business, obtain a commercial advantage or deliver a service to customers, subscribers or the public.
+
+## 2. Permission
+
+Subject to these terms, the Licensor gives you a worldwide, nonexclusive, royalty-free, nontransferable copyright license to download, run, study, copy, back up, build and modify the Covered Software for Personal Use. You may use multiple computers, home servers, personal devices and private infrastructure under your control. You may pay for general-purpose compute, storage or connectivity for your own use. That does not authorize the supplier to offer the Covered Software as a service.
+
+You may privately invite family or friends to view media you have the right to share for their own personal, noncommercial enjoyment. You may deliver the client-side Watch files necessary for that private playback to their browsers. Each such viewer receives permission from the Licensor to load, temporarily copy and run those files for that purpose, subject to these terms. You may not charge for that access. Provide recipients access to these terms and preserve applicable notices.
+
+### 2.1 Rights in media
+
+Use the Covered Software only for activities you are entitled to undertake. For each act of copying, converting, encrypting, uploading, storing, playing or sharing material, you must own the necessary rights, have permission covering that act, or have another lawful basis, including any applicable statutory exception. Check separately that you may provide access to each recipient. Permission to view or possess a copy does not by itself establish permission to upload or share it. Private, encrypted or unpaid use alone does not establish those rights.
+
+You are responsible for the material you choose to process, the destinations you select, and the access you grant, including by providing a link or key. Do not use the Covered Software to infringe copyright, intentionally facilitate another person’s infringement, unlawfully circumvent technological protection measures, or violate applicable provider terms. If you lose the right to provide access, stop providing it and disable any affected grants you control. Disabling a grant cannot recall copies already received.
+
+These obligations do not narrow any rights you have under applicable law or an independent third-party license. The Licensor grants no rights in anyone else’s media. A separate commercial license to the software does not supply media rights.
+
+## 3. Copies and modifications
+
+Keep copyright, license, attribution and third-party notices intact in copies. Mark your changes and their dates. You may submit your own proposed changes to the Licensor through an approved contribution process. A contribution requires separate agreement about how it can be used. No copyright assignment, public relicensing permission or right to offer a commercial license to someone else is implied.
+
+Apart from the permissions above and any rights independently provided by law, an applicable hosting agreement or a separate license, this license does not authorize redistributing source or binaries, publishing a modified distribution, sublicensing, renting, selling or bundling the Covered Software. Ordinary viewing and forking rights granted separately by a hosting platform remain governed by that platform’s applicable terms. No permission is given to suggest endorsement.
+
+## 4. Uses requiring a separate agreement
+
+Obtain a separate written license from the Licensor before using the Covered Software for work, internal operations, a client engagement, commercial evaluation, paid or advertising-supported hosting, a managed service, resale, paid installation or support, a bundled product, promotional activity or other commercial purposes. This includes work by an individual contractor, sole proprietor or employee, even without a separate charge for the software.
+
+Institutional use by a club, school, charity, public body, research organization or other entity also needs separate written permission, even without payment. An inquiry, quote, donation or absence of a reply is not consent.
+
+## 5. Independent rights
+
+The permission limits, commercial-use rules, media-use conditions, termination provisions and liability terms in this license concern the Covered Software only. They do not govern third-party runtimes, fonts, libraries, separately licensed components or independently licensed portions of mixed files. Those works retain their respective terms. Copying or redistributing them can require retaining notices, providing source and preserving downstream freedoms. Nothing in this license requires a commercial license to use those independent permissions.
+
+To the extent the Licensor has rights in code distributed under another license, this license does not revoke, narrow or add a fee to those separate permissions. This license may not be applied to a combined work where doing so would conflict with an applicable upstream license.
+
+This license does not change earlier grants or impose conditions on earlier releases. It does not restrict rights under separate third-party licenses or applicable law. Independently licensed components, including any freely licensed, copyleft or permissively licensed code, data, models, fonts and tools, remain subject to their own terms. The Licensor cannot offer exceptions to rights it does not control.
+
+Nothing here transfers rights in your media, keys, metadata or output, or licenses anyone else’s content. Output that contains part of the Covered Software or third-party content remains subject to the rights in those parts. This license grants no trademark rights beyond truthful identification and no express patent or codec license. It does not authorize circumventing access controls or using a provider contrary to its terms.
+
+## 6. Duration and noncompliance
+
+This license continues for the term of the applicable copyright while you comply. Unlicensed commercial or organizational use is never permitted under this grant. If you breach a condition, stop the noncompliant activity at once. No cure period permits a continuing infringement, extends a media authorization or delays any duty under applicable law. For a first breach that can be remedied, permission ends if you fail to remedy it within 30 days of receiving written notice. Permission ends immediately for an irremediable breach or repeated breach of the same condition after notice. Later reinstatement requires written agreement.
+
+When permission ends, stop using the Covered Software and remove copies you control, except copies you may retain under independent rights or mandatory law. Termination does not affect prior separate licenses, third-party rights or your rights in your own output. Sections 5 and 7 continue to apply.
+
+## 7. Warranty and liability
+
+To the extent allowed by law, the Covered Software is provided as is, without express or implied warranties, including merchantability, fitness for a particular purpose, title and noninfringement. The Licensor does not guarantee successful playback, uninterrupted availability, security against all threats or recovery after key loss or provider changes. Keep independent backups.
+
+To the extent allowed by law, the Licensor and contributors are not liable for losses arising out of use or inability to use the Covered Software, including lost data, loss of access and incidental, indirect, special or consequential damages. Nothing excludes liability, statutory remedies or consumer protections that cannot lawfully be excluded or limited.
+
+## 8. General terms
+
+Only the specified release is covered. A later version may carry different terms without changing rights already granted for the specified release. If a provision is unenforceable, the rest remains effective to the extent permitted by law. A separate signed license controls any use it expressly covers. Contact the Licensor through the notice channel specified above for permission outside this grant.

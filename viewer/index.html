@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#101114">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; font-src 'self'; img-src 'self'; style-src 'self'; media-src 'self' blob:; connect-src 'self' https://*.cloudflarestream.com https://cloudflarestream.com https://videodelivery.net https://*.videodelivery.net; base-uri 'none'; form-action 'none'">
+<title>VEIL · Watch</title>
+<script src="/fragment.js"></script>
+<link rel="icon" href="/mark.svg">
+<link rel="stylesheet" href="/watch.css">
+<script defer src="/viewer-core.js"></script>
+<script defer src="/stores.js"></script>
+<script defer src="/bytes.js"></script>
+<script defer src="/watch.js"></script>
+</head>
+<body>
+<header><div class="brand"><img src="/veil.svg" class="wordmark" width="104" height="29" alt="VEIL" title="Video Encryption for Independent Libraries"><span>Watch</span></div>
+<div class="secure"><svg viewBox="0 0 24 24"><rect width="14" height="11" x="5" y="10" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg> Decrypted on this device</div></header>
+<main>
+<section class="screen">
+<canvas id="pattern" aria-hidden="true"></canvas>
+<div id="entry">
+ <div class="tile"><svg viewBox="0 0 24 24"><path d="M9 15l6-6m-8 2-2 2a4.2 4.2 0 0 0 6 6l2-2m-2-10 2-2a4.2 4.2 0 0 1 6 6l-2 2"/></svg></div>
+ <h1 id="title">Open a watch link</h1>
+ <p id="hint">Paste the complete link you received from VEIL.</p>
+ <form id="form" autocomplete="off">
+  <input id="link" aria-label="Watch link" type="password" maxlength="18000" placeholder="Paste watch link" required autocomplete="off" autocapitalize="off" spellcheck="false">
+  <button>Watch <svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+ </form>
+ <div id="unlock" hidden>
+  <form id="keyForm" autocomplete="off">
+   <input id="viewKey" type="password" aria-label="Viewing key" maxlength="128" placeholder="Paste viewing key" required autocomplete="off" autocapitalize="off" spellcheck="false">
+   <button>Unlock</button>
+  </form>
+  <div class="keyActions">
+   <label class="keyFile">Choose key file<input id="viewFile" aria-label="Choose key file" type="file"></label>
+   <button id="back" type="button">Go back</button>
+  </div>
+ </div>
+ <div id="progressArea" hidden><progress max="100" value="0" aria-label="Opening movie"></progress><button id="cancel">Cancel</button></div>
+ <p id="status" role="status"></p>
+</div>
+<video id="movie" playsinline controls hidden></video>
+</section>
+<div class="footer"><p id="caption">Keep watch links private. Anyone with both the link and key can keep the movie.</p><button id="another" hidden>Open another</button></div>
+<div class="credits"><a href="/VEIL-license.txt" target="_blank" rel="noopener noreferrer">Personal use license</a> · <a href="/VEIL-scope.txt" target="_blank" rel="noopener noreferrer">Scope</a> · <a href="/notices.txt" target="_blank" rel="noopener noreferrer">Notices</a> · <a href="/mp4-license.txt" target="_blank" rel="noopener noreferrer">MP4Box.js</a> · <a href="/sha256-license.txt" target="_blank" rel="noopener noreferrer">@noble/hashes</a> · <a href="/manrope-license.txt" target="_blank" rel="noopener noreferrer">Manrope</a></div>
+</main>
+</body>
+</html>

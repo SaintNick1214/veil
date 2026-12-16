@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" role="img" aria-labelledby="title">
+  <title id="title">VEIL</title>
+  <rect id="tile" width="16" height="16" rx="3.5" fill="#14161c"/>
+  <path id="signal" fill="#ff6364" d="M2 3h2v2H2zM2 9h2v2H2z"/>
+  <path id="fragments" fill="#ff874d" d="M4 5h2v2H4zM4 11h2v2H4z"/>
+  <path id="pixel" fill="#ffc262" d="M1 6.5h2v2H1z"/>
+  <path id="play" fill="#ffc262" d="M6 2.8Q6 2.1 6.65 2.5L14.35 7.45Q15.22 8 14.35 8.55L6.65 13.5Q6 13.9 6 13.2V11H7.8V9H6V7H7.8V5H6Z"/>
+</svg>

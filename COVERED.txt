@@ -1,0 +1,56 @@
+VEIL 6.0.0 | Personal Use License 1.0
+Original portions only, as published in tag v6.0.0.
+The watch site includes transformed copies of viewer and static files and
+a generated store allowlist. The wheel packages the odrm module.
+All independently licensed code, artwork, dependency metadata and third-party
+materials remain under their own terms. See THIRD_PARTY.md or notices.txt.
+
+.gitignore
+COMMERCIAL.md
+COVERED.txt
+LICENSE
+README.md
+SECURITY.md
+THIRD_PARTY.md
+brand/README.md
+brand/app-icon.svg
+brand/mark-mono.svg
+brand/mark-on-dark.svg
+brand/mark-on-light.svg
+brand/preview.svg
+brand/veil-mono.svg
+brand/veil-on-dark.svg
+brand/veil-on-light.svg
+docs/BUILD.md
+docs/FORMAT.md
+docs/HOSTING.md
+docs/OBJECTS.md
+docs/QUICKSTART.md
+odrm/__init__.py
+odrm/__main__.py
+odrm/files.py
+odrm/format.py
+odrm/http.py
+odrm/origins.py
+odrm/profiles.py
+odrm/s3.py
+package-lock.json
+package.json
+pyproject.toml
+static/mark.svg
+static/receive.js
+static/veil.svg
+static/viewer-core.js
+tests/byte_browser.py
+tests/byte_checks.py
+tests/byte_probe.js
+tests/object_checks.py
+viewer/__init__.py
+viewer/build.py
+viewer/bytes.js
+viewer/fragment.js
+viewer/index.html
+viewer/mux-source.js
+viewer/playback-worker.js
+viewer/watch.css
+viewer/watch.js

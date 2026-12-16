@@ -1,0 +1,30 @@
+# Build and test VEIL 6.0.0
+
+[Home](../README.md) · [File format](FORMAT.md) · [Licensing](../LICENSE)
+
+Use the source archive or the public v6.0.0 tag. The desktop application and plugin are independent of the standalone encoder and static player. The following commands use a POSIX shell. Start in the source root. Use Python 3.10 or newer, Node 20.19 or newer and npm.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install build '.[s3]'
+python -m build --wheel
+npm ci --ignore-scripts --no-audit --no-fund
+python viewer/build.py build/watch
+python tests/byte_checks.py -v
+python tests/object_checks.py -v
+```
+
+The wheel retains the package name `odrm-local` and installs the `veil-media` and `odrm` entry points. The static site build uses only the pinned JavaScript and font files in the allowlist. To publish it, keep every file under `build/watch/` together, including all notices. See [hosting](HOSTING.md) before changing the allowed origins.
+
+## Optional browser checks
+
+Only the automated fixture generator needs an external FFmpeg command with testsrc2, sine, libx264 and AAC. The encoder and player run without FFmpeg. Use an isolated account without live provider settings. Point `--chrome` to a local Chromium-compatible test browser with MP4 support.
+
+```sh
+python -m pip install playwright
+python tests/byte_browser.py --chrome /usr/bin/chromium --pressure --cases included,recipient,expired,tampered,missing,ignored-range,no-cors,late-loss
+python tests/byte_browser.py --chrome /usr/bin/chromium --no-worker --cases included,recipient
+```
+
+The browser tests create private synthetic objects and temporary services on two loopback origins. They check the correct and wrong keys, seeking, captions and failure behavior. The second command exercises the bounded memory fallback. Test data, instrumentation, owner credentials and private paths are excluded from the player build. A browser playback check does not replace a complete verified restore.
