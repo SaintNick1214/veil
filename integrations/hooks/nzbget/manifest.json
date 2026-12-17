@@ -1,0 +1,23 @@
+{
+  "main": "odrm.sh",
+  "name": "OdrmQueue",
+  "homepage": "https://github.com/SaintNick1214/veil",
+  "kind": "POST-PROCESSING",
+  "displayName": "VEIL local queue",
+  "version": "0.1.0",
+  "nzbgetMinVersion": "24",
+  "author": "VEIL",
+  "about": "Queue completed standalone jobs for local encryption.",
+  "requirements": [
+    "POSIX shell, odrm CLI and ODRM_QUEUE_CONFIG"
+  ],
+  "description": [
+    "Use for explicitly enabled standalone categories only. If Sonarr or Radarr imports the file, use its import event instead."
+  ],
+  "options": [],
+  "license": "LicenseRef-Proprietary",
+  "taskTime": "",
+  "queueEvents": "",
+  "commands": [],
+  "sections": []
+}

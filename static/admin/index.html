@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#101114" />
+    <title>Admin · VEIL</title>
+    <link rel="icon" href="/mark.svg" />
+    <link rel="stylesheet" href="/admin/admin.css" />
+    <script defer src="/keys.js"></script>
+    <script defer src="/admin/admin.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <aside>
+      <div class="brand">
+        <img src="/veil.svg" class="wordmark" width="104" height="29" alt="VEIL" title="Video Encryption for Independent Libraries"><span>Admin</span>
+      </div>
+      <button type="button" id="back">
+        <svg aria-hidden="true"><use href="/admin/icons.svg#back" /></svg>Back to comparison
+      </button>
+      <nav aria-label="Admin sections" id="navigation"></nav>
+      <div class="device">
+        <svg aria-hidden="true"><use href="/admin/icons.svg#security" /></svg>
+        <div><strong>Local session</strong><span>Only on this computer</span></div>
+      </div>
+    </aside>
+    <main id="main" tabindex="-1">
+      <header>
+        <div>
+          <h1 id="title">Overview</h1>
+          <p id="summary">Loading local settings…</p>
+        </div>
+        <button type="button" id="refresh" aria-label="Refresh status" title="Refresh status">
+          <svg aria-hidden="true"><use href="/admin/icons.svg#refresh" /></svg><span>Refresh</span>
+        </button>
+      </header>
+      <div id="notice" role="status" aria-atomic="true"></div>
+      <div id="content"></div>
+    </main>
+    <dialog id="prompt" aria-labelledby="prompt-title" aria-describedby="prompt-info">
+      <form id="answer" autocomplete="off">
+        <h2 id="prompt-title"></h2>
+        <p id="prompt-info"></p>
+        <div id="questions"></div>
+        <p id="prompt-error" role="alert"></p>
+        <div class="actions">
+          <button type="button" id="cancel">Cancel</button
+          ><button type="submit" id="continue" class="primary">Continue</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

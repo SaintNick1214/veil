@@ -1,0 +1,30 @@
+{
+  "emscripten_3.1.69+dfsg-3.dsc": [
+    "e73e46faab3524b399acc622d305b38ee271efb111c55e2b0ba6053a71c1776f",
+    "https://deb.debian.org/debian/pool/main/e/emscripten/emscripten_3.1.69+dfsg-3.dsc"
+  ],
+  "emscripten_3.1.69+dfsg.orig-Xtypes.tar.xz": [
+    "274d9ff5686f7e28fd00873fe04202f07fb8f5c950c978842f9e43c35d9baf03",
+    "https://deb.debian.org/debian/pool/main/e/emscripten/emscripten_3.1.69+dfsg.orig-Xtypes.tar.xz"
+  ],
+  "emscripten_3.1.69+dfsg.orig.tar.xz": [
+    "394804c47d38ca3f1fa37b0b12beba60c2b03e6d7d3140a4e658b6dc6fee4481",
+    "https://deb.debian.org/debian/pool/main/e/emscripten/emscripten_3.1.69+dfsg.orig.tar.xz"
+  ],
+  "emscripten_3.1.69+dfsg-3.debian.tar.xz": [
+    "460087dbab2fd0ae7452e78da3a9b2be25021c5d02b2715f350431351b49ff37",
+    "https://deb.debian.org/debian/pool/main/e/emscripten/emscripten_3.1.69+dfsg-3.debian.tar.xz"
+  ],
+  "mingw-w64_12.0.0-5.dsc": [
+    "534adcd192d222180ebdda13c8efa9270dcc94a560739944e8d91ea8b3f85ea1",
+    "https://deb.debian.org/debian/pool/main/m/mingw-w64/mingw-w64_12.0.0-5.dsc"
+  ],
+  "mingw-w64_12.0.0.orig.tar.bz2": [
+    "cc41898aac4b6e8dd5cffd7331b9d9515b912df4420a3a612b5ea2955bbeed2f",
+    "https://deb.debian.org/debian/pool/main/m/mingw-w64/mingw-w64_12.0.0.orig.tar.bz2"
+  ],
+  "mingw-w64_12.0.0-5.debian.tar.xz": [
+    "27513ca9c5730bc58eadda089022979b40fa1a5c05893ca3e339345d8c832dba",
+    "https://deb.debian.org/debian/pool/main/m/mingw-w64/mingw-w64_12.0.0-5.debian.tar.xz"
+  ]
+}

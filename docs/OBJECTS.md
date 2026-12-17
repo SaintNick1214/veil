@@ -7,7 +7,7 @@ Use the loopback server to try VEIL without a cloud account. The optional S3 com
 ## Prepare the player
 
 1. Start with the [first video](QUICKSTART.md) and a verified restore. Choose a short, authorized test recording.
-2. Install the optional dependencies from the source root with `python -m pip install '.[s3]'` or from the downloaded wheel with `python -m pip install './odrm_local-6.0.0-py3-none-any.whl[s3]'`.
+2. Install the optional dependencies from the source root with `python -m pip install '.[s3]'` or from the downloaded wheel with `python -m pip install './odrm_local-6.1.0-py3-none-any.whl[s3]'`.
 3. Use a dedicated private bucket and temporary bucket-scoped credentials. Never give a provider the movie key, signer or a complete viewing link. Keep local secrets outside every served or tracked folder.
 4. Build [Watch for a separate origin](HOSTING.md#separate-player-and-storage). Set `--storage-origin` to the precise HTTPS S3 endpoint used for reads, without a path. Use a path-style endpoint. Configure bucket CORS for the exact Watch origin, GET and HEAD, Range, and exposed Content-Range, Content-Length and Accept-Ranges.
 5. Replace `OBJECT_ID` in the examples with the random ID returned by encode. Replace `https://watch.example.org` with your player origin.

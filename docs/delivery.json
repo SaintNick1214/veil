@@ -1,0 +1,29 @@
+{
+  "source": 10530487,
+  "sha256": "809e75df40cad4f323ba1a7d0b3d7d0e808df60a9d91146496581131ffaa126d",
+  "seconds": 24,
+  "http": {
+    "upload": 10532335,
+    "exact": true,
+    "loadedDataMs": 45,
+    "seekMs": 196,
+    "atReady": 262728,
+    "atSeek": 2360136
+  },
+  "grid": {
+    "width": 1920,
+    "height": 1080,
+    "frames": 3270,
+    "records": 109,
+    "intactRows": 3270,
+    "verified": true,
+    "bytes": 10530487,
+    "delivered": 45562902,
+    "upload": 16053227,
+    "seconds": 109,
+    "loadedDataMs": 12516,
+    "seekMs": 11,
+    "atReady": 45563549,
+    "atSeek": 45563549
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "inbox": "/srv/odrm/inbox",
+  "owner": "/srv/odrm/owner",
+  "store": "/srv/odrm/objects",
+  "attempts": 5,
+  "delay": 30,
+  "sources": {
+    "sonarr": {
+      "root": "/media/series",
+      "tags": [
+        "odrm"
+      ]
+    },
+    "radarr": {
+      "root": "/media/movies",
+      "tags": [
+        "odrm"
+      ]
+    },
+    "manual": {
+      "root": "/media"
+    }
+  }
+}

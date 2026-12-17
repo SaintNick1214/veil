@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "odrm-local"
-version = "6.0.0"
+version = "6.1.0"
 description = "VEIL encoder, verified restore and signed byte-range storage for VEIL Watch"
 readme = "README.md"
 license = "LicenseRef-VEIL-Personal-1.0"
@@ -18,7 +18,7 @@ s3 = ["boto3>=1.40,<2", "httpx>=0.27,<1"]
 
 [project.urls]
 Homepage = "https://github.com/SaintNick1214/veil"
-Documentation = "https://github.com/SaintNick1214/veil/tree/v6.0.0/docs"
+Documentation = "https://github.com/SaintNick1214/veil/tree/v6.1.0/docs"
 
 [project.scripts]
 veil-media = "odrm.__main__:main"

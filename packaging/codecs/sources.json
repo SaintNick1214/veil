@@ -1,0 +1,10 @@
+{
+  "ffmpeg-8.1.4.tar.xz": ["8155bdaf6640bfcec206d543a152832d1737a225eb64edf7d9e4f912f0f04bac", "https://ffmpeg.org/releases/ffmpeg-8.1.4.tar.xz"],
+  "ffmpeg-8.1.4.tar.xz.asc": ["d794de75a9c52410b1c4bcebcd71ce1605e1745abcd210c3ffeb346f4ddce819", "https://ffmpeg.org/releases/ffmpeg-8.1.4.tar.xz.asc"],
+  "ffmpeg-5.1.11.tar.xz": ["e64f1d22416723f672da97db6f962d04e778f1826e46992d7ae10314d09ec999", "https://ffmpeg.org/releases/ffmpeg-5.1.11.tar.xz"],
+  "ffmpeg-5.1.11.tar.xz.asc": ["52a4556d1120983cff6dfdd98e87c2c9601499247678428548ec6627899e6b4f", "https://ffmpeg.org/releases/ffmpeg-5.1.11.tar.xz.asc"],
+  "ffmpeg.asc": ["397b3becedcd5a98769967ff1ff8501ddc89f8368b8f766e4701377d7dbaabe5", "https://ffmpeg.org/ffmpeg-devel.asc"],
+  "dav1d_1.5.1.orig.tar.xz": ["401813f1f89fa8fd4295805aa5284d9aed9bc7fc1fdbe554af4292f64cbabe21", "https://deb.debian.org/debian/pool/main/d/dav1d/dav1d_1.5.1.orig.tar.xz"],
+  "x264_0.164.3108+git31e19f9.orig.tar.gz": ["41606cb8e788a7f8c4514290646d4ba5c7bc68d9e1ccd1a73f446a90546913eb", "https://deb.debian.org/debian/pool/main/x/x264/x264_0.164.3108+git31e19f9.orig.tar.gz"],
+  "zlib-1.4.tar.xz": ["4f11c512053d7bab8d9e9b89bde3575add3e4c50a383b42ef6cb837035fc5a7c", "https://zlib.net/zlib-1.4.tar.xz"]
+}

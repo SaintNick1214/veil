@@ -1,0 +1,32 @@
+# One-shot jobs only. Do not give a media service access to the Docker socket.
+x-queue: &queue
+  build:
+    context: .
+    target: encoder
+  user: "${ODRM_UID:-10001}:${ODRM_GID:-10001}"
+  network_mode: none
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  environment:
+    ODRM_QUEUE_CONFIG: /etc/odrm.json
+    ODRM_BIN: /usr/local/bin/odrm
+
+services:
+  submit:
+    <<: *queue
+    volumes:
+      - &media "${ODRM_MEDIA:?set an input directory}:${ODRM_INPUT_MOUNT:-/media}:ro"
+      - &config "${ODRM_QUEUE_FILE:-./integrations/hooks/library.json}:/etc/odrm.json:ro"
+      - &inbox "${ODRM_HOME:?set a private directory}/inbox:/srv/odrm/inbox"
+      - "./integrations/hooks:/hooks:ro"
+    command: ["queue","--help"]
+  worker:
+    <<: *queue
+    volumes:
+      - *media
+      - *config
+      - *inbox
+      - "${ODRM_HOME}/owner:/srv/odrm/owner"
+      - "${ODRM_HOME}/objects:/srv/odrm/objects"
+    command: ["queue","work"]

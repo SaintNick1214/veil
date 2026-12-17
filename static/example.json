@@ -1,0 +1,28 @@
+{
+  "height": 1080,
+  "bytes": 3216197,
+  "received": 4151172,
+  "report": {
+    "layers": {
+      "main": {
+        "offset": 0,
+        "length": 591360,
+        "blocks": 8,
+        "intact": 240,
+        "corrections": 0
+      },
+      "base": {
+        "offset": 591360,
+        "length": 61824,
+        "blocks": 8,
+        "intact": 240,
+        "corrections": 0
+      }
+    },
+    "frames": 240
+  },
+  "main": 591094,
+  "base": 61505,
+  "n": 8,
+  "source": 3627378
+}

@@ -1,0 +1,33 @@
+VEIL 6.1.0 | Portable comparison app
+
+Created by Nicholas Geil. Licensed by Saint Nick LLC for individual, noncommercial use. Read LICENSE, COVERED.txt and NOTICES.md in this folder. For commercial use see COMMERCIAL.md. Third parties retain their own terms.
+
+Windows x64 automatically uses the installed Microsoft Visual C++ v14 runtime. If missing, install the current x64 Redistributable from https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist and rerun the launcher. Linux needs system libstdc++.so.6 and libgcc_s.so.1. The Mac archive is for Apple Silicon and has no Developer ID signature or notarization.
+
+Use media you have permission to process. Check the rights for each upload and share. The portable app, media commands and source are included. No codec download is required. Open How it works > Software and source for license notices and the matching source ZIP.
+
+1. Extract this entire archive to a local, writable folder.
+2. On an Apple Silicon Mac, double-click Start VEIL.command. Windows x64 users can double-click Start VEIL.cmd. On Linux x86-64, run ./VEIL from the extracted folder.
+3. Leave that console open. Use Safari or a current desktop Chromium browser at http://127.0.0.1:8765/. Press Ctrl+C in the console to quit.
+4. In Settings > Movie keys, enter a new passphrase twice, select Generate & save key, then Back up key. Protect the .odrmkey backup and store its passphrase separately. Keys are specific to the browser profile and local address.
+5. Pick a movie. Choose Whole video and select Preview. With the default Original settings every byte is preserved. Audio and subtitles are encrypted unless changed. The experimental Grid encoder packs the same protected blocks into a smaller H.264 upload. Choose Classic to compare with version 5.1. Run local test measures the actual upload size and verifies playback. The test can take several minutes.
+6. For local files, choose Encrypt to file after previewing with a saved key. To keep the verified Stream test movie, choose Save encrypted movie. Use Settings > Movie keys > Open encrypted movie with the matching unlocked key to play the .odrm file. Keep both the .odrm file and the key backup.
+7. For an optional private upload, go to Settings > Cloudflare Stream. Enter the account ID and a scoped Stream API token. Choose Verify & connect to check read access. Stream verifies edit permission during upload. To keep the token after restarting, select Save encrypted on this device and enter a strong passphrase. Back up the encrypted .odrmstream file separately from movie keys. If a reservation is declined, use Fix connection and Review upload to retry the existing preparation. Preview and local playback work offline. Confirming an upload creates a private asset in your account and can incur charges.
+
+8. After a verified private upload, choose Share stream. Encrypted video creates a one-hour signed Cloudflare player URL or HLS URL for the moving blocks. These links contain no decryption key. Anyone with the link may hear audio you kept clear. A one-hour watch link includes a viewing key. Anyone with the link can view or save the movie. For separate delivery, share the Stream URL, protected viewing key and its passphrase by different channels. Keep the owner backup private.
+9. Choose Open stream to paste a watch link. For a separate signed URL, first import its viewing key in Settings > Movie keys > Import key.
+
+The desktop starts Watch and signed storage automatically. In Admin > Destinations > Local storage choose Open Watch. Both run only on this computer. VEIL prefers ports 8910 and 8911 and shows any alternate addresses in Admin. A changed address requires a new link. Press Ctrl+C in the app console to stop all three services.
+
+The playback folder contains objects/ and a private signing.key that authorizes signed reads. Protect it and back up your movie keys separately. The app keeps this folder across launches. Use --local-dir with a separate private path or --no-local-services to skip both services.
+
+Mac     ~/Library/Application Support/O-DRM/Playback
+Windows %LOCALAPPDATA%\O-DRM\Playback
+Linux   $XDG_DATA_HOME/o-drm/playback or ~/.local/share/o-drm/playback
+
+Admin opens the local owner console. Choose Destinations to test a service, Integrations to define import rules, Jobs for local status, or Setup for CLI commands and the queue configuration. No provider receives media during a connection check. Saving a backup encrypts it in this browser. Keep the passphrase separately. The CLI encoder and library worker are separate installs. The comparison upload button always uses Cloudflare Stream.
+
+No credentials, personal videos, stored keys or saved tests ship in this app.
+
+Upgrade from O-DRM
+Keep the same browser profile, owner address and playback directory. Legacy paths and launch shortcuts still work inside the new folder. Back up your keys and profiles before installing. Extract into a new folder and stop the previous app before launching VEIL.

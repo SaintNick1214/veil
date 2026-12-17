@@ -1,0 +1,25 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>Jellyfin.Plugin.OdrmWatch</AssemblyName>
+    <Version>0.1.1</Version>
+    <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
+    <Description>VEIL Watch for Jellyfin · GPL-3.0-only</Description>
+    <Deterministic>true</Deterministic>
+    <DebugType>none</DebugType>
+    <IsPackable>false</IsPackable>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(ApiDirectory)' != ''">
+    <Reference Include="MediaBrowser.Common" HintPath="$(ApiDirectory)/MediaBrowser.Common.dll" Private="false" />
+    <Reference Include="MediaBrowser.Controller" HintPath="$(ApiDirectory)/MediaBrowser.Controller.dll" Private="false" />
+    <Reference Include="MediaBrowser.Model" HintPath="$(ApiDirectory)/MediaBrowser.Model.dll" Private="false" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(ApiDirectory)' == ''">
+    <PackageReference Include="Jellyfin.Controller" Version="10.11.5" ExcludeAssets="runtime" />
+    <PackageReference Include="Jellyfin.Model" Version="10.11.5" ExcludeAssets="runtime" />
+  </ItemGroup>
+</Project>

@@ -1,6 +1,6 @@
 # Commercial and institutional licensing
 
-[VEIL 6.0.0](LICENSE) is source-available for individuals using it privately and noncommercially. Copyright © 2026 Nicholas Geil. Project credit goes to Nicholas Geil and Saint Nick LLC.
+[VEIL 6.1.0](LICENSE) is source-available for individuals using it privately and noncommercially. Saint Nick LLC is the licensor. VEIL was created by Nicholas Geil. The separately licensed Jellyfin extension, codecs, file adapter and other independent components retain their own permissions, including any commercial permissions. See [third-party terms](THIRD_PARTY.md).
 
 | Intended use | Permission |
 | --- | --- |

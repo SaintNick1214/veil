@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101114">
+<title>VEIL · Video comparison</title>
+<link rel="icon" href="/mark.svg">
+<link rel="stylesheet" href="/app.css">
+<script defer src="/sha256.js"></script>
+<script defer src="/viewer-core.js"></script>
+<script defer src="/client.js"></script>
+<script defer src="/media.js"></script>
+<script defer src="/plan.js"></script>
+<script defer src="/keys.js"></script>
+<script defer src="/vault.js"></script>
+<script defer src="/settings.js"></script>
+<script defer src="/share.js"></script>
+<script defer src="/app.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="defs" aria-hidden="true">
+<symbol id="admin-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+<symbol id="adjust" viewBox="0 0 24 24"><path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></symbol>
+<symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.3"/><path d="M9.45 9a2.6 2.6 0 0 1 5.2 0C14.65 11 12 11 12 13.6M12 17v.1"/></symbol>
+<symbol id="film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 4v16m10-16v16M3 9h4m10 0h4M3 15h4m10 0h4"/></symbol>
+<symbol id="unlock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8-1M12 14v3"/></symbol>
+<symbol id="add" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3 8 8 11 5-3 8-6 8-11V5zM8.5 11.5l2.7 2.7L16 9"/></symbol>
+<symbol id="up" viewBox="0 0 24 24"><path d="M6 18H5A4.5 4.5 0 0 1 4.5 9a7.5 7.5 0 0 1 14.6 1A4 4 0 0 1 19 18h-1m-6 3V10m-4 4 4-4 4 4"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4.8C6 3 7.4 2.5 8.7 3.3L21 11c.9.6.9 1.5 0 2L8.7 20.7C7.4 21.5 6 21 6 19.2z"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+<symbol id="reset" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></symbol>
+<symbol id="full" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+<symbol id="vol" viewBox="0 0 24 24"><path d="m11 4-6 5H2v6h3l6 5zM15 9q3 3 0 6m3-9q6 6 0 12"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="m11 4-6 5H2v6h3l6 5zM16 10l5 5m-5 0 5-5"/></symbol>
+<symbol id="monitor" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol>
+<symbol id="link" viewBox="0 0 24 24"><path d="m9 15 6-6m-7 2-3 3a4.24 4.24 0 0 0 6 6l3-3m2-4 3-3a4.24 4.24 0 0 0-6-6l-3 3"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="trim" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8 8 13 13M8 16 21 3"/></symbol>
+</svg>
+<header>
+<div class="wrap nav">
+ <div class="brand"><img src="/veil.svg" class="wordmark" width="104" height="29" alt="VEIL" title="Video Encryption for Independent Libraries"><span>Video comparison</span></div>
+ <div class="navright"><span class="binding"><i id="dot"></i><span id="binding">Checking Stream</span></span><button class="plain" id="openStream" title="Open shared stream" aria-label="Open shared stream" disabled><svg><use href="#link"/></svg><span>Open stream</span></button><button class="plain" id="openAdmin" aria-label="Admin" title="Admin" hidden disabled><svg><use href="#admin-icon"/></svg><span>Admin</span></button><button class="plain" id="openSettings" aria-label="Settings" title="Settings" disabled><svg><use href="#adjust"/></svg><span>Settings</span></button><button class="plain" id="about" aria-label="How it works"><svg><use href="#help"/></svg><span>How it works</span></button></div>
+</div>
+</header>
+<main class="wrap">
+<div class="workspace">
+<div class="review">
+<div class="intro">
+ <div class="filename"><div class="fileicon"><svg><use href="#film"/></svg></div><div><h1 id="filename">Orbit.mp4</h1><small id="fileinfo">Local example</small></div></div>
+ <div class="chooser"><button class="secondary" id="showCipher" aria-pressed="false" disabled><svg><use href="#film"/></svg><span>Show encrypted video</span></button><button class="light" id="choose"><svg><use href="#add"/></svg>Choose video</button><input type="file" id="file" accept="video/*,.mkv,.mov,.m4v,.mp4,.webm,.avi,.wmv,.asf,.mpeg,.mpg,.ts,.mts,.m2ts,.ogv,.flv,.mxf,.3gp" hidden></div>
+</div>
+<section id="deck" aria-label="Comparison player">
+ <div class="panes">
+  <div class="pane">
+   <div class="panehead"><svg><use href="#film"/></svg><h2>Original</h2><button id="sourceCC" class="cc" aria-label="Cycle original subtitles" hidden>CC</button><span class="dim mono" id="dimA"></span></div>
+   <div class="screen"><video id="left" muted playsinline preload="auto"></video></div>
+  </div>
+  <div class="pane" id="cipherPane" hidden>
+   <div class="panehead"><svg><use href="#shield"/></svg><h2>Encrypted</h2><span class="mono" id="cipherOrigin"></span><span class="dim mono" id="dimC"></span><button id="dismissCipher" aria-label="Hide encrypted video" title="Hide encrypted video" class="icon"><svg><use href="#close"/></svg></button></div>
+   <div class="screen"><video id="cipher" muted playsinline preload="auto" aria-label="Encrypted carrier"></video></div>
+  </div>
+  <div class="pane">
+   <div class="panehead"><svg><use href="#unlock"/></svg><h2 id="rightTitle">Decrypted</h2><span id="preflightTag" hidden>Before encryption</span><span id="verified" hidden><svg><use href="#check"/></svg>Verified</span><button id="cc" class="cc" aria-label="Cycle movie subtitles" hidden>CC</button><span class="dim mono" id="dimB"></span></div>
+   <div class="screen"><video id="right" muted playsinline preload="auto"></video>
+    <div class="placeholder" id="placeholder" hidden><svg><use href="#shield"/></svg><strong id="waiting">Ready for a test</strong><p id="waitInfo">Run a local test or upload privately to Stream.</p></div>
+   </div>
+  </div>
+ </div>
+ <div class="transport">
+  <button class="circle" id="toggle" title="Play or pause (Space)" aria-label="Play"><svg><use href="#play"/></svg></button>
+  <button class="icon" id="restart" title="Restart" aria-label="Restart"><svg><use href="#reset"/></svg></button>
+  <label class="timeline"><span class="mono" id="clock">00:00</span><input aria-label="Playback position" type="range" id="seek" min="0" max="8" value="0" step="0.01"><span class="mono" id="total">00:08</span></label>
+  <span class="divider"></span>
+  <label class="selectwrap sound" title="Listen to one audio track"><svg><use id="audioIcon" href="#mute"/></svg><span id="audLabel">Muted</span><svg class="down"><use href="#down"/></svg>
+  <select id="audio" aria-label="Audio track"><option value="none">Muted</option><option value="left">Original</option><option value="right">Decrypted</option></select></label>
+  <label class="selectwrap speed"><span id="speedLabel">1×</span><select id="speed" aria-label="Playback speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+  <button class="icon" id="fullscreen" aria-label="Full screen" title="Full screen"><svg><use href="#full"/></svg></button>
+ </div>
+</section>
+
+<div id="notice" role="status" hidden><div><span id="status"></span><span id="pct" class="mono"></span></div><progress id="progress" max="100" value="0"></progress></div>
+<div class="context"><span id="context">Local example · No Cloudflare upload</span><button class="plain" id="restore" hidden>Load example</button></div>
+
+<section class="results" id="results">
+ <div class="headline"><h2>Test results</h2>
+  <button id="shareStream" class="secondary" hidden><svg><use href="#link"/></svg>Share stream</button>
+  <button id="saveMovie" class="secondary" hidden>Save encrypted movie</button>
+  <label id="which" hidden>Stream resolution <select id="rendition" aria-label="Carrier resolution"></select></label>
+  <span id="tag" class="mono">LOCAL EXAMPLE</span>
+ </div>
+ <div class="metrics">
+  <div><span>Encoded movie</span><strong id="movieSize">–</strong><small id="quality">Video + audio</small></div>
+  <div><span>Encrypted carrier</span><strong id="carrierSize">–</strong><small id="carrierDetail">1080p · 30 fps</small></div>
+  <div><span>Returned media</span><strong id="delivery">–</strong><small id="receivedDetail">After transcode</small></div>
+  <div><span>Authenticated blocks</span><strong id="blocks">–</strong><small id="checkDetail">AES-256-GCM</small></div>
+  <button id="frame" class="preview"><img id="mini" alt=""><span>Encrypted frame <svg><use href="#arrow"/></svg></span></button>
+ </div>
+</section>
+</div>
+<aside class="planner" id="settings" aria-labelledby="planTitle">
+ <div class="editorTitle">
+  <h2 id="planTitle">Output settings</h2>
+  <button id="keyButton" class="plain"><svg><use href="#unlock"/></svg><span id="keyLabel">Temporary key</span></button>
+ </div>
+ <div class="choice scope" role="group" aria-label="Video range">
+   <button id="fullMode" aria-pressed="true"><svg><use href="#film"/></svg>Whole video</button>
+   <button id="compactMode" aria-pressed="false"><svg><use href="#trim"/></svg>Compact clip</button>
+ </div>
+ <div id="mediaOptions">
+   <div class="optionRow"><label for="resolution">Resolution</label><select id="resolution"><option value="original">Original</option></select></div>
+   <div class="optionRow"><span id="optLabel">Reduce size</span>
+    <div class="choice" role="group" aria-labelledby="optLabel">
+      <button id="resolutionMode" title="Preserve every byte at Original with both track options set to Encrypt and no added subtitles." aria-pressed="true">Off</button>
+      <button id="targetMode" title="Set a score from 5 to 100 at the selected resolution." aria-pressed="false">Quality target</button>
+      <button id="allMode" title="Repack without dropping video frames. Some metadata and silence may be removed." aria-pressed="false">All frames</button>
+    </div>
+   </div>
+   <div id="slideBox" hidden>
+    <span class="mono">5</span>
+    <input type="range" id="target" min="5" max="100" step="1" value="95" aria-label="Target picture quality" aria-describedby="planText">
+    <span class="mono">100</span>
+    <output id="targetNumber" class="mono" for="target">95</output>
+   </div>
+   <div class="optionRow"><span id="audioTitle">Audio</span>
+    <div id="audioPolicy" class="choice" role="group" aria-labelledby="audioTitle">
+     <button data-value="encrypt" aria-pressed="true">Encrypt</button>
+     <button data-value="clear" title="Leave all audio tracks unencrypted." aria-pressed="false">Keep clear</button>
+     <button data-value="remove" aria-pressed="false">Remove</button>
+    </div>
+   </div>
+   <p id="clearNotice" hidden>Audio can be heard without a key. Stream may drop extra tracks. Playback here uses your local sound.</p>
+   <div class="optionRow"><span id="subTitle">Subtitles</span>
+    <div class="subtitleLine">
+     <div id="subPolicy" class="choice" role="group" aria-labelledby="subTitle">
+      <button data-value="encrypt" aria-pressed="true">Encrypt</button>
+      <button data-value="remove" aria-pressed="false">Remove</button>
+     </div>
+     <button class="plain" id="addText">+ SRT / VTT</button>
+     <input type="file" hidden id="sidecar" accept=".srt,.vtt,text/vtt,application/x-subrip">
+    </div>
+   </div>
+   <button id="attached" class="plain" hidden></button>
+ </div>
+ <div class="fields" id="clipFields" hidden>
+  <label>Start <span><input id="start" aria-label="Start in seconds" value="0" type="number" min="0" step=".1"> s</span></label>
+  <label>Length <span><input id="length" aria-label="Length in seconds" value="8" type="number" min=".1" max="36000" step=".1"> s</span></label>
+  <label>Resolution<select id="res" aria-label="Movie resolution"><option value="360">360p</option><option value="720">720p</option><option value="1080">1080p</option></select></label>
+ </div>
+ <div class="optionRow" id="carrierOptions">
+  <span id="carrierLabel">Carrier</span>
+  <div class="choice" role="group" aria-labelledby="carrierLabel" aria-describedby="carrierNote">
+   <button id="gridMode" aria-pressed="false" disabled title="Experimental H.264 encoder for smaller uploads">Grid <small>Beta</small></button>
+   <button id="classicMode" aria-pressed="true" title="The x264 encoder used in version 5.1">Classic</button>
+  </div>
+ </div>
+ <div class="planInfo">
+  <p id="planText"></p>
+  <p id="planStats" hidden></p>
+  <button class="plain" id="inspectHold" hidden>View weakest frame <svg><use href="#arrow"/></svg></button>
+  <button class="secondary" id="cancelAnalysis" hidden>Cancel analysis</button>
+ </div>
+ <div class="forecast" aria-live="polite">
+  <div><span id="priceLabel">Estimated upload</span><strong id="price">—</strong></div>
+  <div id="growth"><span id="sizeChange"></span><span id="carrierTime" class="mono"></span></div>
+  <div id="wholeFile" hidden></div>
+  <div id="carrierNote" hidden></div>
+ </div>
+ <div class="stepActions">
+  <button id="previewPlan" class="primary"><svg><use href="#play"/></svg>Preview</button>
+  <button id="exportLocal" class="secondary">Set up movie key</button>
+ </div>
+ <div class="actions">
+  <button id="local" class="secondary">Run local test</button>
+  <button id="upload" class="secondary" aria-describedby="planText"><svg><use href="#up"/></svg><span id="uploadLabel">Upload to Stream</span></button>
+  <button id="checkStatus" class="primary" hidden>Check Stream again</button>
+ </div>
+</aside>
+</div>
+<footer><svg><use href="#shield"/></svg><span>Your movie keys stay in the browser. Edits run on this device. Only the carrier and any audio you choose to leave clear go to Stream.</span></footer>
+</main>
+<div id="drop" hidden>Drop your video to compare</div>
+<dialog id="shareCard" class="linkSheet" aria-labelledby="shareTitle">
+ <button class="icon close" aria-label="Close sharing"><svg><use href="#close"/></svg></button>
+ <h2 id="shareTitle">Share stream</h2>
+ <div class="settingTabs" role="group" aria-label="Share format">
+  <button id="watchMode" aria-pressed="true">Watch link</button>
+  <button id="keyMode" aria-pressed="false">Separate key</button>
+  <button id="encryptedMode" aria-pressed="false">Encrypted video</button>
+ </div>
+ <p id="shareNote"></p>
+ <p class="warn" id="shareClear" hidden>The shared player omits the separate audio. Anyone with Stream access may still hear the clear track.</p>
+ <form id="shareForm" autocomplete="off">
+  <div id="viewerPassFields" hidden>
+   <label>New viewing passphrase<input type="password" id="sharePass" maxlength="512" autocomplete="new-password" placeholder="At least 12 characters"></label>
+   <label>Repeat passphrase<input type="password" id="shareAgain" maxlength="512" autocomplete="new-password"></label>
+  </div>
+  <button type="submit" class="primary" id="issueLink">Create watch link</button>
+ </form>
+ <section id="shareOutput" hidden>
+  <label id="shareExpiry" for="issuedLink"></label>
+  <input id="issuedLink" spellcheck="false" readonly autocomplete="off" aria-label="Private link">
+  <button id="copyLink" class="secondary">Copy watch link</button>
+  <details id="hlsOutput" hidden>
+   <summary>Signed HLS URL for media players</summary>
+   <input id="issuedHls" spellcheck="false" readonly autocomplete="off" aria-label="Signed HLS URL">
+   <button type="button" id="copyHls" class="secondary">Copy HLS URL</button>
+  </details>
+ </section>
+ <p id="shareStatus" role="status"></p>
+</dialog>
+<dialog id="openLink" class="linkSheet" aria-labelledby="openTitle">
+ <button class="icon close" aria-label="Close shared playback"><svg><use href="#close"/></svg></button>
+ <h2 id="openTitle">Open shared stream</h2>
+ <form id="receiveForm" autocomplete="off">
+  <label>Watch link or signed Stream URL<input type="text" id="linkInput" required maxlength="18000" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Paste a link from Share stream"></label>
+  <p id="viewKeyInfo"></p>
+  <p>Playback fetches the encrypted video from Cloudflare and verifies it here.</p>
+  <div class="buttons">
+   <button id="manageViewer" type="button" class="secondary">Import key</button>
+   <button type="submit" id="readStream" class="primary">Open stream</button>
+  </div>
+  <p id="openStatus" role="status"></p>
+ </form>
+</dialog>
+<dialog id="adminPanel" aria-label="VEIL Admin"><iframe id="adminFrame" title="VEIL Admin"></iframe><button class="close icon" id="adminEscape" aria-label="Close Admin"><svg><use href="#close"/></svg></button></dialog>
+<dialog id="preferences" aria-labelledby="settingsTitle">
+ <button class="icon close" aria-label="Close settings"><svg><use href="#close"/></svg></button>
+ <h2 id="settingsTitle">Settings</h2>
+ <div class="settingTabs"><button id="streamTab" aria-pressed="true">Cloudflare Stream</button><button id="keysTab" aria-pressed="false">Movie keys</button></div>
+ <section id="connectionPanel">
+ <div class="connectionRow">
+  <span id="connectionInfo" class="mono"></span>
+  <button type="button" class="plain" id="resetConnection" hidden>Disconnect</button>
+ </div>
+ <form id="credentials" autocomplete="off">
+  <div id="manualConnection">
+   <label>Account ID<input type="text" id="accountId" required maxlength="32" pattern="[a-fA-F0-9]{32}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="32-character Cloudflare account ID"></label>
+   <label>Stream API token<input id="streamToken" type="password" required minlength="12" maxlength="512" autocomplete="new-password" spellcheck="false" placeholder="Stream-only API token"></label>
+   <p>Use a token with Stream read and edit access. Verification checks account access without uploading. Cloudflare checks edit access on upload.</p>
+   <div id="saveLocally" hidden>
+    <label class="remember"><input type="checkbox" id="rememberConnection">Save encrypted on this device</label>
+    <div id="protectConnection" hidden>
+     <label>New token passphrase<input type="password" id="tokenPass" minlength="12" maxlength="512" autocomplete="new-password" placeholder="At least 12 characters"></label>
+     <label>Repeat passphrase<input type="password" id="tokenAgain" maxlength="512" autocomplete="new-password"></label>
+    </div>
+   </div>
+  </div>
+  <div id="savedConnection" hidden>
+   <h3 id="savedConnectionTitle">Saved Stream connection</h3>
+   <label>Token passphrase<input type="password" id="tokenUnlock" maxlength="512" autocomplete="off" placeholder="Unlock the saved connection"></label>
+  </div>
+  <p id="connectionPrivacy"></p>
+  <p id="connectionStatus" role="status" aria-live="polite"></p>
+  <button type="submit" class="primary" id="saveConnection">Verify &amp; connect</button>
+ </form>
+ <div id="connectionTools" class="connectionRow" hidden>
+  <button class="plain" id="switchConnection" hidden>Enter another token</button>
+  <button class="plain" id="backupConnection" hidden>Back up</button>
+  <button class="plain" id="importConnection">Import backup</button>
+  <button class="plain" id="forgetConnection" hidden>Forget saved token</button>
+  <input type="file" hidden id="connectionFile" accept=".odrmstream">
+ </div>
+ </section>
+ <section id="keyPanel" hidden>
+  <p id="keyInfo"></p>
+  <label>Movie key<select id="savedKey"><option value="">Generate a new key</option></select></label>
+  <label id="passLabel">Passphrase<input type="password" id="keyPass" autocomplete="new-password" placeholder="At least 12 characters" maxlength="512"></label>
+  <label id="againLabel">Repeat passphrase<input type="password" id="keyAgain" autocomplete="new-password" maxlength="512"></label>
+  <p id="keyHelp">A random 256-bit key will be stored in this browser, encrypted with your passphrase. Save a backup for other devices. Lost passphrases cannot be recovered.</p>
+  <div class="buttons keyControls">
+   <button class="primary" id="generateKey">Generate &amp; save key</button>
+   <button class="primary" id="unlockKey" hidden>Unlock key</button>
+   <button class="secondary" id="lockKey" hidden>Lock key</button>
+   <button class="secondary" id="exportKey" hidden>Back up key</button>
+   <button class="secondary" id="importKey">Import key</button>
+   <button class="secondary" id="openByKey" hidden>Open shared stream</button>
+   <input id="keyFile" type="file" hidden accept=".odrmkey,application/json">
+  </div>
+  <p id="keyStatus" role="status"></p>
+  <div class="keyOpen">
+   <h3>Offline playback</h3>
+   <p>With a saved key unlocked, run a test and choose <b>Save encrypted movie</b>. Reopen that file here with the same key, even on another computer.</p>
+   <button class="secondary" id="openMovie" disabled>Open encrypted movie</button>
+   <input id="movieFile" type="file" hidden accept=".odrm,application/octet-stream">
+  </div>
+ </section>
+</dialog>
+<dialog id="playSaved">
+ <button class="icon close" aria-label="Close playback"><svg><use href="#close"/></svg></button>
+ <h2>Verified movie <button class="cc" id="savedCC" aria-label="Cycle saved subtitles" hidden>CC</button></h2>
+ <p id="savedDetails"></p>
+ <video controls playsinline id="savedPlayback"></video>
+</dialog>
+<dialog id="guide">
+ <button class="icon close" aria-label="Close"><svg><use href="#close"/></svg></button>
+ <h2>How it works</h2>
+ <p>Use media you have the right to process. Check permission for each upload and recipient before sharing.</p>
+ <p>Choose a video. The desktop app can prepare a temporary MP4 for playback if your browser needs it. At the default Original settings, encryption still uses your source file. Choose Whole video or Compact clip, then select a resolution and press Preview to estimate the 1080p encrypted carrier. The size change compares the upload with the original file in decimal MB. Only the local test can measure the exact upload size. Stream can return a different size.
+ </p>
+ <h3>Which quality should I choose?</h3>
+ <p><b>Whole video</b> defaults to Original. Resolution controls picture dimensions. Reduce size offers a quality target or repacking with All frames. With the default track choices, the app encrypts the whole file unchanged. Smaller sizes use a local H.264 encode. Editing tracks at Original copies the video packets into MP4. Keep all sound encrypted, leave it readable without a key, or remove it. Text subtitles can stay embedded or come from an SRT or WebVTT file. Press CC to cycle tracks and switch them off.</p>
+ <p>Choose <b>Encrypt to file</b> after previewing with an unlocked key to save an encrypted archive locally. Available disk space and browser storage determine how large it can be. This skips Stream. Clear audio is readable in that file. An edited movie and clear audio may use temporary disk space during local processing. Compact clips always use the first audio track in mono and omit subtitles.</p>
+ <p><b>Compact clip</b> re-encodes the selected interval at your chosen resolution and adds a 144p fallback. Its size range is a rough guide. It has no VMAF target.</p>
+ <p><b>5–99</b> sets a VMAF target for the whole video. Below 90, the app tests a new H.264 encode. At 90–99, it checks which frame intervals it can hold while preserving the original video packets for the retained pictures. A higher number allows less change. Each target is a minimum average video score in successive windows of about one second. The score is out of 100 and can vary by frame. A kept frame may display for one extra interval. Look for momentary stutter in the preview.</p>
+ <p><b>All frames</b> preserves the video packets. It shares the VMAF modes’ repacking step, which copies sound, removes confirmed digital silence and may discard metadata. <b>100</b> skips further compression. Original with both track settings on Encrypt and no added subtitles preserves all source bytes.</p>
+ <p>Scoring uses the selected resolution and display times. Try desktop Chrome with an 8-bit SDR H.264 MP4, constant frame rate, up to 4,000 frames and 4.5 megapixels. The app checks retained packets and timing or scores the new encode against the original. A preview is the planned movie before encryption. Only authenticated playback receives a Verified badge.</p>
+ <p>Whole movies need a high carrier rendition. They have no fallback and can take much longer to process. Each carrier second holds 96,892 bytes. Cloudflare allows up to 36,000 seconds per direct upload. Videos of 200 MB or more use resumable uploads. The size estimate uses prior local encodes and may vary.</p>
+ <p><b>Carrier</b> controls how the encrypted blocks are stored as video. <b>Grid</b> uses a specialized H.264 encoder for smaller uploads. It is experimental. Try <b>Classic</b> to compare with the previous encoder. Both keep the same movie, error correction and 30 fps timing. Stream may produce a larger download. Test a short clip before committing a longer one.</p>
+ <h3>1. Encode and encrypt in the browser</h3>
+ <p>The browser encrypts the movie with AES-256-GCM. The app turns ciphertext into a 1080p pattern. Choosing clear audio adds it as ordinary audio tracks.</p>
+ <h3>2. Choose where to test</h3>
+ <p><b>Run local test</b> simulates a transcode in your private workspace. <b>Upload to Stream</b> runs that check first and asks you to confirm the actual private upload. Stream usage may cost money.</p>
+ <h3>Share a verified stream</h3>
+ <p>After a successful Stream upload, choose <b>Share stream</b>. A watch link includes a movie-specific key. Anyone who gets the link can watch or save the movie. For separate delivery, send a signed Stream URL, its viewing key and the passphrase separately. Import the viewing key in Settings → Movie keys, then paste the URL in <b>Open stream</b>. Choose <b>Encrypted video</b> to share just the moving blocks in Cloudflare’s player or as a signed HLS URL. These links omit the movie key. Anyone with a link can hear audio you kept clear. Signed links last one hour. Expiry cannot revoke copies already saved.</p>
+ <h3>3. Watch the encrypted video</h3>
+ <p>Use <b>Show encrypted video</b> to add the actual returned rendition as a third panel. Playback starts when you open the panel. Hide the panel with its × button or Escape. The encrypted panel is muted. Its timeline scales to your movie, with sampled frames at extreme playback speeds.</p>
+ <h3>4. Check what came back</h3>
+ <p>The app reads a complete rendition. Each decrypted block must authenticate and the file must match the encoded movie’s SHA-256 digest. Compact clips may return a 144p fallback at lower resolutions. The original and encoded pictures can differ.</p>
+ <p>The default temporary keys disappear when you replace the test or close this tab. Use Settings → Movie keys before testing to keep a password-protected key. Save the encrypted movie to reopen the verified rendition later. Private uploads remain in your Stream dashboard. Choose a fresh test to upload another clip.</p>
+ <p>VEIL 6.1.0 · Video Encryption for Independent Libraries</p>
+ <h3>Software and source</h3>
+ <p>Created by Nicholas Geil. Saint Nick LLC licenses VEIL for personal, noncommercial use. <a href="/VEIL-license.txt" target="_blank" rel="noopener">License</a> · <a href="/VEIL-scope.txt" target="_blank" rel="noopener">Covered files</a> · <a href="/notices.txt" target="_blank" rel="noopener">Notices</a></p>
+ <p>The desktop and browser encoders use <a href="/codec-notices.txt" target="_blank" rel="noopener">FFmpeg and x264</a> under the <a href="/ffmpeg-license.txt" target="_blank" rel="noopener">GPL</a>. <a href="/codecs-source.zip" download>Download matching codec source</a> or view the <a href="/codec-build.json" target="_blank" rel="noopener">build record</a>.</p>
+ <p>Other licenses · <a href="/sha256-license.txt" target="_blank" rel="noopener">hash-wasm</a> · <a href="/noble-license.txt" target="_blank" rel="noopener">@noble/hashes</a> · <a href="/manrope-license.txt" target="_blank" rel="noopener">Manrope</a> · <a href="/mono-license.txt" target="_blank" rel="noopener">IBM Plex Mono</a> · <a href="/worker-LICENSE.txt" target="_blank" rel="noopener">file adapter</a></p>
+ <p>Scoring uses <a href="/vmaf-license.txt" target="_blank" rel="noopener">libvmaf</a> with model v0.6.1 and <a href="/mp4-license.txt" target="_blank" rel="noopener">MP4Box.js</a>.</p>
+</dialog>
+<dialog id="confirm">
+ <button class="icon close" aria-label="Cancel"><svg><use href="#close"/></svg></button>
+ <h2>Upload privately to Stream?</h2><p id="summary"></p>
+ <div id="testName" class="mono"></div>
+ <p>Only upload media you have permission to store and share. Signed playback is required. The encrypted asset stays on your account and may incur storage and delivery charges. Keep this tab open to keep the decryption keys.</p>
+ <div class="buttons"><button class="secondary close">Cancel</button><button class="primary" id="send"><svg><use href="#up"/></svg>Upload privately</button></div>
+</dialog>
+<dialog id="viewer">
+ <button class="icon close" aria-label="Close"><svg><use href="#close"/></svg></button>
+ <h2>Encrypted frame</h2><p id="frameInfo"></p><img id="big" alt="A still frame of the recovered encrypted pattern"><p>The brightness patterns carry encrypted data. Any audio you explicitly leave clear travels as separate sound tracks.</p>
+ <div class="buttons"><button class="secondary" id="filmFromStill">Show encrypted video</button></div>
+</dialog>
+</body>
+</html>

@@ -92,8 +92,10 @@ def parser():
     http.add_argument("--viewer", type=Path, help="dedicated static build directory")
     http.add_argument("--watch", help="allowed Watch origin, for CORS")
     http.set_defaults(run=serve)
-    from . import s3
+    from . import library, queue, s3
     s3.register(cmd)
+    library.register(cmd)
+    queue.register(cmd)
     return cli
 
 

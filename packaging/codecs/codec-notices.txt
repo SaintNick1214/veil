@@ -1,0 +1,29 @@
+FFmpeg commands in VEIL
+
+The native command is built from FFmpeg 8.1.4 with x264, dav1d and zlib.
+The browser command is built from FFmpeg 5.1.11 with x264 and the
+Emscripten runtime. A browser-only installation omits the native command.
+FFmpeg is Copyright (c) the FFmpeg developers. Both builds include GPL
+features and report GNU General Public License version 2 or later. The
+x264 project also licenses its encoder under GPL version 2 or later.
+There is no warranty, including for merchantability or fitness.
+
+The commands are independently replaceable. You may study, modify,
+rebuild and redistribute their code under the applicable licenses.
+No VEIL personal-use or commercial terms limit those rights. The
+standalone file worker and build recipes in this directory use the
+MIT license in worker-LICENSE.txt.
+
+See ffmpeg-license.txt and the full upstream texts in codecs-source.zip,
+including the notices for dav1d (BSD-2-Clause), zlib (zlib), Emscripten
+and its runtime dependencies. The Windows build includes MinGW-w64
+runtime source and notices. The GCC runtime uses the GCC Runtime Library
+Exception where applicable. Standard system libraries and development
+tools are supplied by the build host.
+
+Open codecs-source.zip for the actual source archives, runtime sources,
+shell and Python build instructions, configure records and SHA-256
+inventory. codec-build.json identifies the matching outputs.
+https://ffmpeg.org/  https://www.videolan.org/developers/x264.html
+https://code.videolan.org/videolan/dav1d  https://zlib.net/
+https://emscripten.org/  https://www.mingw-w64.org/

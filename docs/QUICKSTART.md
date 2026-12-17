@@ -6,17 +6,17 @@ Use a private local directory on a filesystem that supports hard links. Use a fr
 
 ## Check the downloads
 
-Get the wheel, Watch ZIP and checksum file from the [same release](https://github.com/SaintNick1214/veil/releases/tag/v6.0.0). Compare each file's digest to its line in SHA256SUMS.txt. A matching hash confirms the copy relative to that reference. It does not authenticate the publisher independently.
+Get the wheel, Watch ZIP and checksum file from the [same release](https://github.com/SaintNick1214/veil/releases/tag/v6.1.0). Compare each file's digest to its line in SHA256SUMS.txt. A matching hash confirms the copy relative to that reference. It does not authenticate the publisher independently.
 
 ```sh
 # macOS
-shasum -a 256 odrm_local-6.0.0-py3-none-any.whl VEIL-Watch-6.0.0.zip
+shasum -a 256 odrm_local-6.1.0-py3-none-any.whl VEIL-Watch-6.1.0.zip
 # Linux
-sha256sum odrm_local-6.0.0-py3-none-any.whl VEIL-Watch-6.0.0.zip
+sha256sum odrm_local-6.1.0-py3-none-any.whl VEIL-Watch-6.1.0.zip
 ```
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\odrm_local-6.0.0-py3-none-any.whl,.\VEIL-Watch-6.0.0.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\odrm_local-6.1.0-py3-none-any.whl,.\VEIL-Watch-6.1.0.zip
 ```
 
 Use Python 3.10 or later. The install uses pip to fetch cryptography and any required dependencies. Pip may need an updated version to find the appropriate package for your system. Watch is prebuilt. No Node installation is needed to run it.
@@ -31,8 +31,8 @@ Open PowerShell in a private NTFS folder with the downloads and a compatible vid
 
 ```powershell
 py -3 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install .\odrm_local-6.0.0-py3-none-any.whl
-.\.venv\Scripts\python.exe -m zipfile -e .\VEIL-Watch-6.0.0.zip watch
+.\.venv\Scripts\python.exe -m pip install .\odrm_local-6.1.0-py3-none-any.whl
+.\.venv\Scripts\python.exe -m zipfile -e .\VEIL-Watch-6.1.0.zip watch
 $veil = '.\.venv\Scripts\veil-media.exe'
 & $veil init-signer --out private/signing.key
 & $veil encode example.mp4 --store objects --key-out private/movie.odrk

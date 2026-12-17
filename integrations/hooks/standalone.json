@@ -1,0 +1,23 @@
+{
+  "inbox": "/srv/odrm/inbox",
+  "owner": "/srv/odrm/owner",
+  "store": "/srv/odrm/objects",
+  "attempts": 5,
+  "delay": 30,
+  "sources": {
+    "nzbget": {
+      "root": "/complete/nzbget",
+      "categories": [
+        "private-video"
+      ],
+      "standalone": true
+    },
+    "sabnzbd": {
+      "root": "/complete/sabnzbd",
+      "categories": [
+        "private-video"
+      ],
+      "standalone": true
+    }
+  }
+}

@@ -9,27 +9,44 @@
 
 <p align="center">Encrypt a video on your computer. Keep the original bytes. Share a private player link.</p>
 <p align="center">
-  <a href="https://github.com/SaintNick1214/veil/releases/tag/v6.0.0">Download 6.0.0</a> ·
+  <a href="https://github.com/SaintNick1214/veil/releases/tag/v6.1.0">Download 6.1.0</a> ·
   <a href="docs/QUICKSTART.md">First video</a> ·
   <a href="docs/HOSTING.md">Host Watch</a> ·
   <a href="docs/FORMAT.md">File format</a> ·
   <a href="SECURITY.md">Security</a>
 </p>
 
-**VEIL 6.0.0** pairs a command-line encoder with a static browser player. It writes an encrypted object and a separate viewing key. Watch reads just the authenticated ranges it needs to play and seek. Restore verifies the entire requested track against its encrypted SHA-256 digest.
+**VEIL 6.1.0** includes a portable desktop, a command-line encoder and a static browser player. It writes an encrypted object and a separate viewing key. Watch reads just the authenticated ranges it needs to play and seek. Restore verifies the entire requested track against its encrypted SHA-256 digest.
 
 This is **source-available software for individual, noncommercial use**. Read the [personal license](LICENSE) and [commercial licensing guide](COMMERCIAL.md). Process and share only media you have permission or another lawful basis to use.
 
-## Pick a download
+![A synthetic landscape before encryption, the encrypted video carrier and the authenticated picture after recovery](docs/wiki/images/panes.png)
+
+## Desktop and media libraries
+
+[**Desktop quick start**](docs/wiki/Desktop.md) · [First movie](docs/wiki/First-movie.md) · [Admin Center](docs/wiki/Admin.md) · [All guides](docs/wiki/README.md) · [Upgrading from O-DRM](docs/wiki/Upgrade.md)
+
+Download a portable archive and [checksums](https://github.com/SaintNick1214/veil/releases/download/v6.1.0/SHA256SUMS.txt). Extract the entire folder and open the launcher. Try the included eight-second Orbit clip in **Run local test** before connecting any service. The owner app, Admin, Watch and signed storage run locally. Both FFmpeg commands and their matching source are included.
+
+| Download | How to start | Platform notes |
+| --- | --- | --- |
+| [Mac · Apple Silicon](https://github.com/SaintNick1214/veil/releases/download/v6.1.0/VEIL-Mac-arm64.zip) | `Start VEIL.command` | No Developer ID signature or Apple notarization |
+| [Windows · x64](https://github.com/SaintNick1214/veil/releases/download/v6.1.0/VEIL-Windows-x64.zip) | `Start VEIL.cmd` | Automatically uses the installed [Microsoft Visual C++ v14 x64 runtime](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist) |
+| [Linux · x64](https://github.com/SaintNick1214/veil/releases/download/v6.1.0/VEIL-Linux-x64.tar.gz) | `./VEIL` | Current glibc distribution with libgcc and libstdc++ |
+| [Jellyfin · 0.1.1](https://github.com/SaintNick1214/veil/releases/download/v6.1.0/VEIL-Jellyfin-0.1.1.zip) | [Install and map a movie](docs/wiki/Jellyfin.md) | Separate GPL-3.0-only plugin with source, no server bundled |
+
+The desktop archive does **not** install the CLI, queue worker, hooks or Jellyfin plugin. Use the wheel below for the CLI and [POSIX worker](docs/wiki/Queue.md). See [import clients](docs/wiki/Hook-setup.md), [Plex and Silo companions](docs/wiki/Companions.md), the [desktop reference](README-DESKTOP.md) and the [compatibility matrix](docs/wiki/Compatibility.md).
+
+## Standalone encoder and Watch
 
 | Download | Use it for | Requirements |
 | --- | --- | --- |
-| [Encoder wheel](https://github.com/SaintNick1214/veil/releases/download/v6.0.0/odrm_local-6.0.0-py3-none-any.whl) | Encrypt, restore, create links and serve signed byte ranges | Python 3.10+ and the pip-installed cryptography dependency |
-| [Watch ZIP](https://github.com/SaintNick1214/veil/releases/download/v6.0.0/VEIL-Watch-6.0.0.zip) | Play in a browser from the loopback server or a dedicated HTTPS origin | A current browser with Web Crypto and support for your video codec |
-| [Source ZIP](https://github.com/SaintNick1214/veil/releases/download/v6.0.0/VEIL-Source-6.0.0.zip) | Read the code, build a custom Watch origin list and run tests | Python 3.10+, Node 20.19+ and npm for the site build |
-| [Checksums](https://github.com/SaintNick1214/veil/releases/download/v6.0.0/SHA256SUMS.txt) | Check each of the three downloads | SHA-256 utility |
+| [Encoder wheel](https://github.com/SaintNick1214/veil/releases/download/v6.1.0/odrm_local-6.1.0-py3-none-any.whl) | Encrypt, restore, create links and serve signed byte ranges | Python 3.10+ and the pip-installed cryptography dependency |
+| [Watch ZIP](https://github.com/SaintNick1214/veil/releases/download/v6.1.0/VEIL-Watch-6.1.0.zip) | Play in a browser from the loopback server or a dedicated HTTPS origin | A current browser with Web Crypto and support for your video codec |
+| [Source ZIP](https://github.com/SaintNick1214/veil/releases/download/v6.1.0/VEIL-Source-6.1.0.zip) | Read the code, build a custom Watch origin list and run tests | Python 3.10+, Node 20.19+ and npm for the site build |
+| [Checksums](https://github.com/SaintNick1214/veil/releases/download/v6.1.0/SHA256SUMS.txt) | Check the release downloads | SHA-256 utility |
 
-Use **both** the wheel and Watch ZIP to play locally. The standalone release needs no service account, FFmpeg installation, browser codec download or plugin. Identifiers such as `odrm-local`, the `odrm` command, ODRB v2 and existing Watch fragments are retained for compatibility.
+Use **both** the wheel and Watch ZIP to play locally. The standalone wheel and Watch ZIP need no service account, FFmpeg installation, browser codec download or plugin. The source archive includes all tools, licenses, integration code, tests and the synthetic demo. Identifiers such as `odrm-local`, the `odrm` command, ODRB v2 and existing Watch fragments are retained for compatibility.
 
 ## First run
 
@@ -38,8 +55,8 @@ Download the wheel and Watch ZIP into a new private directory. On macOS or Linux
 ```sh
 umask 077
 python3 -m venv .venv
-.venv/bin/python -m pip install ./odrm_local-6.0.0-py3-none-any.whl
-.venv/bin/python -m zipfile -e VEIL-Watch-6.0.0.zip watch
+.venv/bin/python -m pip install ./odrm_local-6.1.0-py3-none-any.whl
+.venv/bin/python -m zipfile -e VEIL-Watch-6.1.0.zip watch
 .venv/bin/veil-media init-signer --out private/signing.key
 .venv/bin/veil-media encode example.mp4 --store objects --key-out private/movie.odrk
 .venv/bin/veil-media share --watch http://127.0.0.1:8787 --signing-key private/signing.key --key private/movie.odrk --out private/watch.link
@@ -61,4 +78,4 @@ Open **http://127.0.0.1:8787/** on that computer. Paste the complete link saved 
 
 [Restore and verify](docs/QUICKSTART.md#restore-and-verify) · [Captions and compatibility copies](docs/QUICKSTART.md#captions-and-playback-copies) · [Build and test](docs/BUILD.md) · [License scope](COVERED.txt) · [Third-party notices](THIRD_PARTY.md) · [Brand assets](brand/README.md)
 
-VEIL is a project by Nicholas Geil, with credit to Saint Nick LLC.
+VEIL was created by Nicholas Geil. The licensor is Saint Nick LLC.

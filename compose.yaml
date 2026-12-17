@@ -1,0 +1,49 @@
+# Set ODRM_HOME to a new private working directory with the named subdirectories.
+x-locked: &locked
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp:rw,noexec,nosuid,nodev,mode=1777"]
+x-owner: &owner
+  <<: *locked
+  build:
+    context: .
+    target: encoder
+  user: "${ODRM_UID:-10001}:${ODRM_GID:-10001}"
+  profiles: ["tools"]
+  network_mode: none
+
+services:
+  signer:
+    <<: *owner
+    command: ["init-signer","--out","/signing/read.key"]
+    volumes:
+      - "${ODRM_HOME:?set ODRM_HOME}/signing:/signing"
+  encoder:
+    <<: *owner
+    volumes:
+      - "${ODRM_HOME}/input:/input:ro"
+      - "${ODRM_HOME}/objects:/objects"
+      - "${ODRM_HOME}/owner:/owner"
+      - "${ODRM_HOME}/signing:/signing:ro"
+  store:
+    <<: *locked
+    build:
+      context: .
+      target: encoder
+    user: "${ODRM_UID:-10001}:${ODRM_GID:-10001}"
+    command: ["serve","--bind","0.0.0.0","--port","8787","--store","/objects",
+              "--signing-key","/signing/read.key","--watch","${WATCH_ORIGIN:-http://127.0.0.1:8910}"]
+    ports: ["127.0.0.1:${STORE_PORT:-8911}:8787"]
+    volumes:
+      - "${ODRM_HOME}/objects:/objects:ro"
+      - "${ODRM_HOME}/signing:/signing:ro"
+  watch:
+    <<: *locked
+    build:
+      context: .
+      target: watch
+      args:
+        WATCH_MUX: "${WATCH_MUX:-0}"
+        STORAGE_ORIGIN: "${STORE_ORIGIN:-http://127.0.0.1:8911}"
+    ports: ["127.0.0.1:${WATCH_PORT:-8910}:8080"]
