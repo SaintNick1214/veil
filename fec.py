@@ -1,4 +1,4 @@
-"""Erasure code for 24 data shards and six recovery shards."""
+"""Systematic Cauchy erasures for 24 data shards and up to 10 repair shards."""
 import struct
 from itertools import combinations
 from functools import lru_cache
@@ -31,8 +31,17 @@ def make_gf_tables():
 
 MUL, INV = make_gf_tables()
 # A systematic Reed-Solomon erasure code using a Cauchy parity matrix.
-GEN = np.vstack((np.eye(K, dtype=np.uint8),
-                 INV[np.arange(K, N)[:, None] ^ np.arange(K)]))
+MAX_REPAIR = 10
+GEN_ALL = np.vstack((np.eye(K, dtype=np.uint8),
+                     INV[np.arange(K, K + MAX_REPAIR)[:, None] ^ np.arange(K)]))
+# Compatibility: legacy nearest-bit repair uses the original 30-row code.
+GEN = GEN_ALL[:N]
+
+
+def generator(repair):
+    if type(repair) is not int or not 0 <= repair <= MAX_REPAIR:
+        raise ValueError('Expected 0 to 10 repair frames.')
+    return GEN_ALL[:K + repair]
 
 
 def invert(matrix):

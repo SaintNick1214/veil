@@ -6,6 +6,8 @@
 
 ### Before switching
 
+For VEIL 6.2, update any separately hosted Watch before sharing newly encoded Grid or Classic carriers. Existing carriers still play in 6.2. Watch 6.1 and earlier cannot read ODC6/7, even when the new encode selects six repair frames. ODRB is unchanged.
+
 1. Finish active comparisons and uploads. Save anything you need from a temporary session while it is open. A restart discards that session.
 2. In **Settings → Movie keys**, export each matching encrypted `.odrmkey` backup. Keep its passphrase separately. Check one backup by opening a disposable sample in a fresh browser profile. Preserve encrypted provider profiles separately.
 3. Keep your exact browser profile and owner URL, normally `http://127.0.0.1:8765/`. Browser storage belongs to the scheme, host and port. `localhost` and `127.0.0.1` can show different keys.

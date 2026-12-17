@@ -48,9 +48,9 @@ def test():
                 now=time.monotonic()
                 t.make_carrier(path,n,(4038,0),packet,lambda p:None)
                 mid=time.monotonic()
-                t.add_audio(path,files[1].read_bytes(),n)
+                t.add_audio(path,files[1].read_bytes(),t.duration(n,t.DEFAULT_REPAIR))
                 t.local_pass(path,received,1920,1080)
-                report,data=t.extract(received,1920,1080,n,(4038,0),lambda p:None)
+                report,data=t.extract(received,1920,1080,n,(4038,0),lambda p:None,repair=t.DEFAULT_REPAIR)
                 assert packet==data and len(media.inspect(received)['audio'])==2
                 print('Carrier',n,'s, threads',t.THREADS,'encode',round(mid-now,2),'s, total',round(time.monotonic()-now,2),'s',report,flush=True)
 if __name__=='__main__':test()

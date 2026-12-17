@@ -22,7 +22,7 @@ The reference HTTP server is read-only. Keep it behind a TLS gateway. Do not exp
 
 ## Separate player and storage
 
-Start from the VEIL 6.1.0 source root. Supply each trusted object origin separately. Never supply a full signed URL to the build.
+Start from the VEIL 6.2.0 source root. Supply each trusted object origin separately. Never supply a full signed URL to the build.
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund

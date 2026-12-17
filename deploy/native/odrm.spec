@@ -1,5 +1,5 @@
 Name:           odrm-local
-Version:        6.1.0
+Version:        6.2.0
 Release:        1
 Summary:        Local VEIL encoder, restore and signed HTTP origin
 License:        LicenseRef-VEIL-Personal-1.0

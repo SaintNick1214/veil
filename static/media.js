@@ -18,8 +18,8 @@ const LocalMedia=(()=>{
   const current=m=>prepared?.id===m?prepared:null
   const combined=m=>!native(m)&&m!=='compact'&&m!=='exact'
   const split=m=>current(combined(m)?id():m)?.clear||null
-  const secondsFor=(m,n)=>Math.max(n,split(m)?Math.ceil(left.duration):0)
-  const over=m=>secondsFor(m,seconds(payload(m)))>cap()
+  const secondsFor=(m,n)=>Math.max(n,split(m)?Math.ceil(left.duration*30/(24+repairFrames)):0)
+  const over=m=>secondsFor(m,seconds(payload(m)))>maxCarrierGroups()
   function dimensions(width,height){
     const short=Math.min(width,height)
     const even=x=>Math.max(2,Math.round(x/2)*2)

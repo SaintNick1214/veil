@@ -1,4 +1,4 @@
-"""ODC3/ODC4 Original mode for the existing desktop Grid carrier.
+"""ODC3/4 and ODC6 Original mode for the desktop Grid carrier.
 
 The delivery adapter receives an encrypted Carrier only. This module keeps
 the verification record with the owner and authenticates recovered bytes.
@@ -26,7 +26,7 @@ from odrm.format import Invalid, b64, output, regular, save_private
 @dataclass(frozen=True)
 class Carrier:
     path: Path
-    seconds: int
+    seconds: float
     digest: str
 
     @property
@@ -42,16 +42,19 @@ def checksum(path):
     return h.hexdigest()
 
 
-def geometry(size):
+def geometry(size,repair=t.LEGACY_REPAIR):
     n = (size + 96891) // 96892
-    if not 1 <= n <= t.LIMIT:
+    if not 1 <= n <= t.LIMIT or n*t.frame_count(repair)>30*t.SINGLE_LIMIT:
         raise Invalid("Outside the single-upload Grid duration range.")
     width = ((size + n - 1) // n + 20 + 23) // 24
     return n, width, width * 24 - 20
 
 
-def meta_for(ident, size, i):
-    n, width, _ = geometry(size)
+def meta_for(ident, size, i, repair=None):
+    n, width, _ = geometry(size, t.LEGACY_REPAIR if repair is None else repair)
+    if repair is not None:
+        # Always wide. The cadence byte is covered by every record's AES-GCM tag.
+        return struct.pack(">4s16sBBHIHH", b"ODC6", ident, 0, repair, width, size, n, i)
     # The browser's ODC4 layout splits the last word into count and index.
     return struct.pack(
         ">4s16sBBHII",
@@ -65,6 +68,14 @@ def meta_for(ident, size, i):
     )
 
 
+def unique_fields(pairs):
+    result={}
+    for key,value in pairs:
+        if key in result:raise ValueError("Duplicate verification field.")
+        result[key]=value
+    return result
+
+
 @dataclass(frozen=True)
 class Proof:
     size: int
@@ -72,16 +83,26 @@ class Proof:
     uploaded: str
     ident: bytes
     key: bytes = field(repr=False)
+    repair: int | None = None
+
+    @property
+    def repair_frames(self):
+        return t.LEGACY_REPAIR if self.repair is None else self.repair
+
+    @property
+    def seconds(self):
+        return t.duration(geometry(self.size,self.repair_frames)[0],self.repair_frames)
 
     def save(self, path):
         doc = dict(
-            v=1,
+            v=1 if self.repair is None else 2,
             size=self.size,
             digest=self.digest,
             uploaded=self.uploaded,
             id=self.ident.hex(),
             secret=self.key.hex(),
         )
+        if self.repair is not None:doc["repair"]=self.repair
         save_private(path, json.dumps(doc).encode())
 
     @classmethod
@@ -89,17 +110,22 @@ class Proof:
         if regular(path).st_size > 2048:
             raise Invalid("Expected a small owner verification file.")
         try:
-            doc = json.loads(path.read_bytes())
+            doc = json.loads(path.read_bytes(),object_pairs_hook=unique_fields)
+            version=doc["v"]
+            if type(version) is not int or version not in (1,2) or (("repair" in doc)!=(version==2)):
+                raise ValueError
+            repair=doc["repair"] if version==2 else None
+            if version==2:t.frame_count(repair)
             proof = cls(
                 doc["size"],
                 doc["digest"],
                 doc["uploaded"],
                 bytes.fromhex(doc["id"]),
                 bytes.fromhex(doc["secret"]),
+                repair,
             )
             if (
-                doc["v"] != 1
-                or len(proof.ident) != 16
+                len(proof.ident) != 16
                 or len(proof.key) != 32
                 or type(proof.size) is not int
                 or any(
@@ -107,8 +133,8 @@ class Proof:
                 )
             ):
                 raise ValueError
-            geometry(proof.size)
-        except (ValueError, KeyError, TypeError):
+            geometry(proof.size,proof.repair_frames)
+        except (ValueError, KeyError, TypeError,t.Problem):
             raise Invalid("Invalid Grid verification file.") from None
         return proof
 
@@ -116,11 +142,11 @@ class Proof:
         regular(path)
         if not secrets.compare_digest(self.uploaded, checksum(path)):
             raise Invalid("This carrier does not match the local owner record.")
-        return Carrier(path, geometry(self.size)[0], self.uploaded)
+        return Carrier(path,self.seconds,self.uploaded)
 
     def watch(self, url, expires, height):
         """A v1 included-key grant for verified Cloudflare HLS or Mux MP4. Never log this."""
-        _, width, _ = geometry(self.size)
+        _, width, _ = geometry(self.size,self.repair_frames)
         header = dict(
             v=1,
             a=width,
@@ -131,7 +157,7 @@ class Proof:
             clear=False,
             url=url,
             link=hashlib.sha256(url.encode()).hexdigest(),
-            meta=meta_for(self.ident, self.size, 0).hex(),
+            meta=meta_for(self.ident,self.size,0,self.repair).hex(),
             hash=self.digest,
         )
         return "#watch=" + b64(
@@ -139,10 +165,11 @@ class Proof:
         )
 
 
-def seal(source: Path, dest: Path, keyfile: Path) -> Carrier:
+def seal(source: Path, dest: Path, keyfile: Path, *, repair=t.DEFAULT_REPAIR) -> Carrier:
     """Read a local file explicitly chosen by the owner. Only ciphertext reaches Grid."""
     before = regular(source)
-    n, width, cap = geometry(before.st_size)
+    t.frame_count(repair)
+    n, width, cap = geometry(before.st_size,repair)
     secret = AESGCM.generate_key(bit_length=256)
     aes, ident, digest = AESGCM(secret), secrets.token_bytes(16), hashlib.sha256()
     if dest.resolve() == keyfile.resolve() or keyfile.exists():
@@ -156,7 +183,7 @@ def seal(source: Path, dest: Path, keyfile: Path) -> Carrier:
                 plain = struct.pack(">I", len(data)) + data.ljust(cap, b"\0")
                 sealed.write(
                     aes.encrypt(
-                        i.to_bytes(12, "big"), plain, meta_for(ident, before.st_size, i)
+                        i.to_bytes(12, "big"), plain, meta_for(ident,before.st_size,i,repair)
                     )
                 )
             after = regular(source)
@@ -175,14 +202,15 @@ def seal(source: Path, dest: Path, keyfile: Path) -> Carrier:
                 blocks,
                 lambda _: None,
                 encoder="grid",
+                repair=repair,
             )
         finally:
             del blocks
         with (root / "video.mp4").open("rb") as src:
             shutil.copyfileobj(src, target)
         uploaded = checksum(root / "video.mp4")
-        Proof(before.st_size, digest.hexdigest(), uploaded, ident, secret).save(keyfile)
-    return Carrier(dest, n, uploaded)
+        Proof(before.st_size,digest.hexdigest(),uploaded,ident,secret,repair).save(keyfile)
+    return Carrier(dest,t.duration(n,repair),uploaded)
 
 
 def validate_video(file: Path) -> tuple[int, int]:
@@ -224,21 +252,21 @@ def validate_video(file: Path) -> tuple[int, int]:
 
 def recover(path: Path, proof: Proof, dest: Path):
     width, height = validate_video(path)
-    n, columns, cap = geometry(proof.size)
+    n, columns, cap = geometry(proof.size,proof.repair_frames)
     aes, digest = AESGCM(proof.key), hashlib.sha256()
     with output(dest) as target, tempfile.TemporaryDirectory(dir=dest.parent) as temp:
         report, raw = t.extract(
-            path, width, height, n, (columns, 0), lambda _: None, Path(temp) / "sealed"
+            path, width, height, n, (columns, 0), lambda _: None, Path(temp) / "sealed",repair=proof.repair_frames
         )
         main = report["layers"]["main"]
         if main["blocks"] != n or main["length"] != n * columns * 24:
-            raise Invalid(f"Recovered only {main['blocks']} of {n} Grid seconds.")
+            raise Invalid(f"Recovered only {main['blocks']} of {n} Grid records.")
         with raw.open("rb") as src:
             for i in range(n):
                 block = aes.decrypt(
                     i.to_bytes(12, "big"),
                     src.read(columns * 24),
-                    meta_for(proof.ident, proof.size, i),
+                    meta_for(proof.ident,proof.size,i,proof.repair),
                 )
                 count = int.from_bytes(block[:4], "big")
                 if count > cap or count != min(cap, max(0, proof.size - i * cap)):
@@ -254,6 +282,7 @@ def recover(path: Path, proof: Proof, dest: Path):
         height=height,
         frames=report["frames"],
         records=n,
+        repairFrames=proof.repair_frames,
         intactRows=main["intact"],
         verified=True,
         bytes=proof.size,

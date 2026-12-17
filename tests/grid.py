@@ -53,7 +53,7 @@ def roundtrip(folder, a, b, n):
     cipher = hashlib.shake_256(b'Generated transport test').digest(n * 24 * (a + b))
     path = folder / 'grid.mp4'
     progress = []
-    t.make_carrier(path, n, (a, b), cipher, progress.append, encoder='grid')
+    t.make_carrier(path, n, (a, b), cipher, progress.append, encoder='grid', repair=6)
     assert progress == [(s + 1) / n for s in range(n)]
     fields = 'stream=codec_name,width,height,profile,pix_fmt,color_space,color_range,nb_frames,avg_frame_rate,duration'
     info = json.loads(subprocess.check_output(

@@ -15,7 +15,7 @@ The executable lives at `tools/odrm-grid` or `tools/odrm-grid.exe`. Rebuild afte
 
 ## Wire format
 
-Run `odrm-grid MAIN_WIDTH BASE_WIDTH` with decimal widths in bytes. The main width is 1–4,038, the base width is 0–438, and zero means single layer. A frame has a main row of 4,050 bytes and, for Compact, a base row of 450 bytes. Each row consists of an 8-byte header, the specified number of protected bytes, a 4-byte CRC and zero fill. The transport supplies 24 data and six repair frames per group. Symbols are read most significant bit first.
+Run `odrm-grid MAIN_WIDTH BASE_WIDTH` with decimal widths in bytes. The main width is 1–4,038, the base width is 0–438, and zero means single layer. A frame has a main row of 4,050 bytes and, for Compact, a base row of 450 bytes. Each row consists of an 8-byte header, the specified number of protected bytes, a 4-byte CRC and zero fill. The transport supplies 24 data frames and 0–10 configured repair frames per group (default 2), at 30 frames per second. ODC6/7 carry the setting in the header and bind it to the authenticated records. ODC2–5 always have six repair frames. Symbols are read most significant bit first.
 
 * Whole movies have 240 × 135 squares of 8 × 8 samples. Zero and one use luma 72 and 180.
 * Compact overlays 80 × 45 coarse squares. The four luma values are 30, 78, 174 and 222. The existing reader uses its original decision thresholds of 54, 126 and 198.

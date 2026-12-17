@@ -16,10 +16,10 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def archive(staging, directory, name):
-    path = directory / (name + "-6.1.0.tar.gz")
+    path = directory / (name + "-6.2.0.tar.gz")
     with tarfile.open(path, mode="x:gz") as out:
         out.add(staging, arcname=name)
-    return f'  url "{path.as_uri()}"\n  version "6.1.0"\n  sha256 "{hashlib.sha256(path.read_bytes()).hexdigest()}"'
+    return f'  url "{path.as_uri()}"\n  version "6.2.0"\n  sha256 "{hashlib.sha256(path.read_bytes()).hexdigest()}"'
 
 
 def build():

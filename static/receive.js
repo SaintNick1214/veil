@@ -47,7 +47,7 @@ async function download({url,height,n}){
   return {init:init?(await get(init)).blob:null,urls}
 }
 
-// Mirrors fec.py. Each second carries 24 data rows and 6 Cauchy parity rows.
+// Mirrors fec.py: 24 data rows and 0–10 Cauchy repair rows. Legacy cadence is 30 frames.
 const exp=new Uint8Array(510),log=new Uint8Array(256)
 for(let i=0,x=1;i<255;i++){
   exp[i]=exp[i+255]=x;log[x]=i;x<<=1
@@ -60,9 +60,9 @@ const crcTable=Uint32Array.from({length:256},(_,i)=>{
   for(let j=0;j<8;j++)i=(i>>>1)^(i&1?0xedb88320:0)
   return i
 })
-function valid(row,step,n){
+function valid(row,step,n,count){
   const view=new DataView(row.buffer,row.byteOffset,row.length)
-  if(row[0]!==79||row[1]!==68||row[2]!==step||view.getUint32(3)>=n||row[7]>=30)return false
+  if(row[0]!==79||row[1]!==68||row[2]!==step||view.getUint32(3)>=n||row[7]>=count)return false
   let crc=0xffffffff
   for(let j=0;j<row.length-4;j++)crc=crcTable[(crc^row[j])&255]^(crc>>>8)
   return view.getUint32(row.length-4)===((crc^0xffffffff)>>>0)
@@ -160,7 +160,7 @@ function sampler(w,h,{index,b}){
   }
 }
 async function extract(bytes,geometry,accept,readSample=null){
-  const {height,n,a,b,index}=geometry,width=index?b:a
+  const {height,n,a,b,index,repair}=geometry,width=index?b:a,count=24+repair
   const mp4=createFile()
   let malformed=false
   mp4.onError=()=>{malformed=true}
@@ -171,7 +171,7 @@ async function extract(bytes,geometry,accept,readSample=null){
   if(malformed||tracks.length!==1||!/^avc[13]\./i.test(v.codec)||v.video.height!==height||
      v.video.width>1920||Math.abs(v.video.width/height-16/9)>.06)fail('This player requires a compatible H.264 MP4 rendition.')
   const samples=mp4.getTrackSamplesInfo(v.id),box=samples[0]?.description?.avcC
-  if(!box||samples.length>n*30+32)fail('Incomplete or unsupported video frames.')
+  if(!box||samples.length>n*count+32)fail('Incomplete or unsupported video frames.')
   const config={codec:v.codec,codedWidth:v.video.width,codedHeight:height,
     description:bytes.slice(box.start+box.hdr_size,box.start+box.size)}
   if(!self.VideoDecoder||!(await VideoDecoder.isConfigSupported(config)).supported)
@@ -218,12 +218,20 @@ async function extract(bytes,geometry,accept,readSample=null){
 // full compressed rendition or a movie-sized JS array.
 async function recover(data){
   const {n,a,b,index}=data,width=index?b:a
+  // Internal callers may omit cadence only for original 30-frame messages.
+  const repairFrames=data.repair===undefined?6:data.repair,count=24+repairFrames
+  if(!Number.isInteger(repairFrames)||repairFrames<0||repairFrames>10||
+      !Number.isSafeInteger(n)||n<1||n>36000||n*count>30*36000||
+      !Number.isSafeInteger(a)||a<1||a>4038||
+      !Number.isSafeInteger(b)||b<0||b>438||
+      !Number.isInteger(index)||index<0||index>(b?1:0))fail('Invalid carrier geometry.')
+  data={...data,repair:repairFrames}
   const parts=new Array(n),groups=new Map(),aligned=[]
   let frames=0,repaired=false
   const accept=row=>{
-    if(++frames>n*30+32)fail('Unexpected number of carrier frames.')
+    if(++frames>n*count+32)fail('Unexpected number of carrier frames.')
     const payload=row.subarray(8,8+width)
-    if(valid(row,index?24:8,n)){
+    if(valid(row,index?24:8,n,count)){
       const seq=new DataView(row.buffer).getUint32(3)
       if(!parts[seq]){
         const set=groups.get(seq)||new Map()
@@ -233,18 +241,21 @@ async function recover(data){
         }else groups.set(seq,set)
       }
     }
-    aligned.push(payload)
-    if(aligned.length===30){
-      const seq=frames/30-1
-      if(seq<n&&!parts[seq]){
-        try{
-          parts[seq]=new Blob(repair(aligned.map(x=>x.slice()),width))
-          groups.delete(seq);repaired=true
-        }catch(e){if(!e.safe)throw e}
+    // Keep the original aligned bit-repair algorithm only for its 30-row code.
+    if(repairFrames===6){
+      aligned.push(payload)
+      if(aligned.length===count){
+        const seq=frames/count-1
+        if(seq<n&&!parts[seq]){
+          try{
+            parts[seq]=new Blob(repair(aligned.map(x=>x.slice()),width))
+            groups.delete(seq);repaired=true
+          }catch(e){if(!e.safe)throw e}
+        }
+        aligned.length=0
       }
-      aligned.length=0
     }
-    if(frames%15===0)progress('Recovering movie data',5+Math.round(89*Math.min(frames/(n*30),1)))
+    if(frames%15===0)progress('Recovering movie data',5+Math.round(89*Math.min(frames/(n*count),1)))
   }
   if(data.mux){
     const {muxSource}=await import('./mux-source.js')
@@ -259,7 +270,7 @@ async function recover(data){
       await extract(await segment.arrayBuffer(),data,accept)
     }
   }
-  if((repaired&&frames!==n*30)||parts.includes(undefined))fail('Too many missing frames to verify this movie.')
+  if((repaired&&frames!==n*count)||parts.includes(undefined))fail('Too many missing frames to verify this movie.')
   return new Blob(parts)
 }
 self.onmessage=async({data})=>{

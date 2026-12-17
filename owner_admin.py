@@ -145,6 +145,7 @@ def comparison_status(jobs):
                 if phase in ("working", "failed", "ready")
                 else "unknown",
                 "progress": int(status["progress"]),
+                "repairFrames": getattr(job,"repair",None),
                 "issue": issue,
             }
         )

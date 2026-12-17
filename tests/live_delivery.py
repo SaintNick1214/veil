@@ -48,7 +48,7 @@ def receipt(args, config, proof):
 def check(path, proof):
     # Capture transport statistics even on rejected full-file recovery.
     real = transport.extract
-    n = geometry(proof.size)[0]
+    n = geometry(proof.size,proof.repair_frames)[0]
     result = {"bytes": path.stat().st_size, "expected": n, "exact": False}
 
     def inspect(*args, **kwargs):
@@ -177,7 +177,7 @@ def cloudflare(cfg, ref, proof, privacy, folder):
         info = stream.private(ref)
         if not info.get("readyToStream"):
             raise Invalid("Not ready")
-        job = adapter.Job(geometry(proof.size)[0])
+        job = adapter.Job(proof.seconds)
         job.uid = ref
         if not privacy:
             tracks, _ = stream.renditions(job, info)
@@ -223,7 +223,7 @@ def mux(cfg, ref, proof, privacy, folder):
     try:
         if not privacy:
             dest = folder / "highest.mp4"
-            provider.fetch(ref, geometry(proof.size)[0], dest)
+            provider.fetch(ref,proof.seconds,dest)
             return check(dest, proof)
         upload = provider.api("GET", "uploads/" + ref)
         item = provider.api("GET", "assets/" + opaque(upload["asset_id"]))

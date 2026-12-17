@@ -5,7 +5,7 @@
 
 # Video Encryption for Independent Libraries
 
-[**6.1.0 downloads**](https://github.com/SaintNick1214/veil/releases/tag/v6.1.0)  ·  [Start here](docs/wiki/README.md)  ·  [Migrate from O-DRM](docs/wiki/Upgrade.md)  ·  [What works](docs/wiki/Compatibility.md)  ·  [Build](packaging/BUILD.md)
+[**6.2.0 downloads**](https://github.com/SaintNick1214/veil/releases/tag/v6.2.0)  ·  [Start here](docs/wiki/README.md)  ·  [Migrate from O-DRM](docs/wiki/Upgrade.md)  ·  [What works](docs/wiki/Compatibility.md)  ·  [Build](packaging/BUILD.md)
 
 Encrypt a movie locally, keep its key and verify the result before sharing. Use a byte-preserving store for fast startup and exact recovery. If a video service transcodes uploads, compare the original with a video carrier and check the returned rendition. The local workflow needs no cloud account.
 

@@ -1,5 +1,5 @@
 """One private direct upload per explicit request. No account listing or deletes."""
-import base64, shutil, os, re, time, logging, secrets
+import base64, shutil, os, re, time, logging, secrets, math
 from urllib.parse import urljoin,urlsplit
 import httpx
 from transport import BASIC_UPLOAD, SINGLE_LIMIT, Problem
@@ -90,7 +90,9 @@ def private(uid):
 TUS={'Tus-Resumable':'1.0.0'}
 CHUNK=16*1024**2  # a multiple of 256 KiB, within Stream's 5–200 MiB range
 
-def reserve_seconds(job):return min(SINGLE_LIMIT,max(10,job.n+2))
+def seconds(job):return getattr(job,'seconds',job.n)
+
+def reserve_seconds(job):return min(SINGLE_LIMIT,max(10,math.ceil(seconds(job))+2))
 
 def tus_reserve(job):
     def b64(value):return base64.b64encode(str(value).encode()).decode()
@@ -178,7 +180,7 @@ def direct_send(job):
     if not 200<=r.status_code<300:raise Problem('Upload returned HTTP '+str(r.status_code)+'. Check this test again. No automatic retry was made.')
 
 def wait(job):
-    for i in range(max(80,job.n)):
+    for i in range(max(80,math.ceil(seconds(job)))):
         info=private(job.uid)
         status=info.get('status') or {}
         if status.get('state')=='error':raise Problem('Stream reported an encoding error for this carrier.')
@@ -252,7 +254,7 @@ def renditions(job,info):
     base=info['playback']['hls']
     require_url(base)
     if '/'+uid+'/' not in base:raise Problem('Playback URL does not match this test.')
-    token=api('POST',uid+'/token',{'exp':int(time.time())+max(600,min(86_399,job.n*2))})['token']
+    token=api('POST',uid+'/token',{'exp':int(time.time())+max(600,min(86_399,math.ceil(seconds(job)*2)))})['token']
     root,lines=manifest(base.replace('/'+uid+'/','/'+token+'/'))
     tracks={}
     for i,line in enumerate(lines[:-1]):
@@ -283,7 +285,7 @@ def download(job,path,requested,initial=False):
         else:name=line
         if not name:raise Problem('Missing HLS segment.')
         urls.append(urljoin(base,name))
-    if not 1<=len(urls)<=max(68,job.n+4):raise Problem('Unexpected number of HLS segments.')
+    if not 1<=len(urls)<=max(68,math.ceil(seconds(job))+4):raise Problem('Unexpected number of HLS segments.')
     with path.open('wb') as fp:
         for i,u in enumerate(urls):
             fetch(u,token.encode(),fp)
