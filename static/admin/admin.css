@@ -525,8 +525,7 @@ header p {
   background: #362920;
 }
 .tile.s3,
-.tile.sonarr,
-.tile.companion {
+.tile.sonarr {
   color: #9ccaf8;
   background: #202f40;
 }

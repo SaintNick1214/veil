@@ -64,4 +64,4 @@ Give the server read access to just the maps and test library using the matching
 
 ---
 
-[← SABnzbd](SABnzbd.md)  ·  [All guides](README.md)  ·  [Plex and Silo →](Companions.md)
+[← SABnzbd](SABnzbd.md)  ·  [All guides](README.md)

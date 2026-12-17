@@ -36,7 +36,7 @@ Download a portable archive and [checksums](https://github.com/SaintNick1214/vei
 | [Linux · x64](https://github.com/SaintNick1214/veil/releases/download/v6.1.0/VEIL-Linux-x64.tar.gz) | `./VEIL` | Current glibc distribution with libgcc and libstdc++ |
 | [Jellyfin · 0.1.1](https://github.com/SaintNick1214/veil/releases/download/v6.1.0/VEIL-Jellyfin-0.1.1.zip) | [Install and map a movie](docs/wiki/Jellyfin.md) | Separate GPL-3.0-only plugin with source, no server bundled |
 
-The desktop archive does **not** install the CLI, queue worker, hooks or Jellyfin plugin. Use the wheel below for the CLI and [POSIX worker](docs/wiki/Queue.md). See [import clients](docs/wiki/Hook-setup.md), [Plex and Silo companions](docs/wiki/Companions.md), the [desktop reference](README-DESKTOP.md) and the [compatibility matrix](docs/wiki/Compatibility.md).
+The desktop archive does **not** install the CLI, queue worker, hooks or Jellyfin plugin. Use the wheel below for the CLI and [POSIX worker](docs/wiki/Queue.md). See [import clients](docs/wiki/Hook-setup.md), the [desktop reference](README-DESKTOP.md) and the [compatibility matrix](docs/wiki/Compatibility.md).
 
 ## Standalone encoder and Watch
 

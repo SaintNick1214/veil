@@ -76,7 +76,6 @@ docs/safari-ranges.md
 docs/wiki/Admin.md
 docs/wiki/CLI.md
 docs/wiki/Cloudflare-Stream.md
-docs/wiki/Companions.md
 docs/wiki/Compatibility.md
 docs/wiki/Contributing.md
 docs/wiki/Desktop.md
@@ -197,8 +196,6 @@ tests/byte_checks.py
 tests/byte_probe.js
 tests/codecs.py
 tests/companion_file.py
-tests/companion_probe.py
-tests/companion_servers.py
 tests/compare_delivery.py
 tests/compose_local.py
 tests/desktop_browser.py

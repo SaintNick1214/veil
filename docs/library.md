@@ -47,10 +47,6 @@ volumes:
 
 Map names are the lowercase SHA-256 of the exact UTF-8 POSIX item path plus `.json`. A path hash is guessable. The v1 JSON includes only object ID, original size, modification time in milliseconds, expiry and a read signature. Treat it as private authorization data. The plugin reconstructs a v2 link using its configured origins and narrow field validation. It never accepts a destination URL or a decryption key from a map. Missing, malformed, expired, symlinked and visibly changed entries yield no link once the server sees the change. Docker Desktop can lag behind a host rename. One repeat still displayed the old link immediately after replacing a synthetic file. In the instrumented repeat three server-side probes saw the old size. The new size became visible after 537 ms including Docker command overhead, and the first API query after that hid the link. Before switching versions, move the relevant map to a private directory outside the mount and reload the item until the server stops offering the link. Previous grants can still be used until they expire. An invalid signature is rejected by the object origin. A same-size replacement with the original millisecond timestamp kept the old link in **both** server tests. The owner rejected a refresh against its changed digest. For a changed title, keep the old map withdrawn, encode the replacement with a new key, verify a full restore and publish a new map. Treat mappings as part of the upgrade process. Keep map writers trusted. A malicious party with library administration rights could put a different external link in a library. Check the Watch origin before entering any key.
 
-## Plex and Silo
-
-[Plex removed support for plugin playback](https://support.plex.tv/articles/201053748-overview/). [Silo Server](https://github.com/Silo-Server/silo-server) advertises a Jellyfin-compatible API and is pre-release. API compatibility does not establish support for a Jellyfin .NET plugin. For either, run the same owner command with `--companion /private/links/example.html` in place of `--maps` and `--as-path`. It writes an independent HTML link to the same separate-key Watch player. Open it in a browser or distribute it privately. No scripts, API token, title, source path or decryption key are embedded. The signed grant is sensitive. Choose a new file to renew. This companion does not modify either server.
-
 ## Verification
 
 `python tests/jellyfin_local.py` uses a local Docker engine, the plugin built above, FFmpeg, npm dependencies, Python browser dependencies and Chromium. Set `CHROME_BIN` when using an existing executable. It initializes an isolated server from scratch in a network namespace with only loopback. The host sees no exposed Jellyfin port. Generated media and maps are mounted read-only, and owner keys remain outside the server.
@@ -85,28 +81,10 @@ python tests/jellyfin_local.py --server-version 12.4 --http-companion
 
 The optional `--http-companion` serves exactly the generated HTML through one in-memory browser route for managed Chromium installations that restrict file URLs. Omit it to check a local HTML file directly. The Linux lab flattened the pinned official images to fit Docker's copy-based storage driver. It placed scratch configuration and cache on temporary memory filesystems. Server binaries, plugin, Web client, media and Watch code were unchanged.
 
-### Plex and Silo companion qualification
-
-On 16 December 2026, each test started a fresh service and mounted a six-second synthetic MP4 read-only. A separate owner process encrypted the same source, issued an expiring HTML handoff and verified an exact restore. The server never received the ODRK, signing key, grant or store mount. A clean Chromium session opened the generated page through a private in-memory HTTP route, clicked **Open in Watch**, rejected a wrong key, accepted the correct file, showed the caption, decoded audio and continued after a seek. The original remained byte-identical and the sole file in the test library.
-
-| Service | What the real application did | Scope |
-| --- | --- | --- |
-| [Plex Media Server 1.43.6.11212](https://github.com/plexinc/pms-docker) | Returned the expected unclaimed identity and served the bundled Web HTML. The configured service UID could read the sample. | No account claim, signed-in library scan, Plex player or native plugin was exercised. The companion runs in the browser. |
-| [Silo Server build 3532](https://github.com/Silo-Server/silo-server/tree/5de016e815a186e8b0f0f626de83b60d53e1805a) | Started with PostgreSQL and Redis. The native v2 API set up a disposable local account, created a Movies library, accepted a scan and returned the single expected movie in that library. | Indexing and standalone companion verified. No native .NET plugin or Silo player integration was tested. |
-
-Use a local, unprivileged Docker environment with sufficient space, the [development setup](compatibility.md#reproduce-the-combined-checks), FFmpeg and Chromium with H.264/AAC support. These commands accept no server address, account credentials or existing media. Initial image downloads need network access. Each server and its API probe run together in a network namespace with only loopback. The probes receive no host ports. Local configuration and catalog data are disposable. Run the server tests one at a time.
-
-```sh
-python tests/companion_servers.py plex
-python tests/companion_servers.py silo
-```
-
-The Linux test used the pinned upstream filesystems flattened for a copy-based Docker driver. The Silo test staged the same image's `/usr/local` and `/usr/share` trees in temporary memory before launching its supplied `/init`. No application binary was patched. The scripts use upstream images directly on standard Docker installations. A future server upgrade or a managed browser's local file policy can change results.
-
 ### Direct HTML file check
 
 Use the [development environment](compatibility.md#reproduce-the-combined-checks) on a POSIX host. Install FFmpeg with libx264, Python Playwright and a Chrome or Chromium build with H.264/AAC support. Set `CHROME_BIN` to that executable and install the Watch assets with `npm ci --ignore-scripts --no-audit --no-fund`. Run `python tests/companion_file.py` as an unprivileged user. The check needs neither Docker nor an existing server. It creates two disposable loopback origins, so keep outbound traffic to those origins available.
 
 On Apple Silicon, Chrome 152.0.7977.83 opened the generated `file:` URL, followed **Open in Watch** and cleared the link fragment before prompting for a key. Two clean contexts rejected a wrong key for the correct movie ID. One then accepted an `.odrk` file and the other accepted the equivalent text. Each played the 12-second 1280×720 H.264/AAC sample through the range worker, displayed the first WebVTT cue, sought to eight seconds and advanced into the second cue. The test checked decoded audio bytes. It also verified the complete movie and WebVTT against separate SHA-256 digests.
 
-A blocked local file is a browser or deployment constraint. The server tests above serve the same HTML privately over HTTP. They exercise link handling without establishing that a particular browser accepts `file:` navigation.
+A blocked local file is a browser or deployment constraint. The Jellyfin regression checks above can serve the same HTML privately over HTTP. That verifies link handling without establishing that a particular browser accepts `file:` navigation.

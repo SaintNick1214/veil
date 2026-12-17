@@ -60,7 +60,6 @@ The test starts temporary listeners on loopback. It uses isolated profiles, gene
 | Docker and native packages | `python tests/compose_local.py` and [package verification](../deployment.md#verification) |
 | Queue and native dispatch | `python tests/queue_container.py` and the [isolated service fixtures](../hook-clients.md#reproduce-native-checks) |
 | Jellyfin | [Plugin checks](../library.md#verification) · [Two-version Web checks](../library.md#earlier-linux-x86-64-tests-and-two-server-releases) |
-| Plex and Silo | [Direct HTML check](Companions.md#check-direct-file-opening-without-a-server-installation) · [Independent companion checks](../library.md#plex-and-silo-companion-qualification) |
 | Video adapter | [Offline Grid recovery](Provider-CLI.md#offline-first) and [provider tests](../../tests/provider_checks.py) |
 
 Several optional Docker harnesses use the local Unix socket at `/var/run/docker.sock`. Verify that it belongs to a disposable test engine before running them. Some integration tests build or pull images. Live provider scripts can create assets or incur charges. Use them only for a separately authorized, scoped test.

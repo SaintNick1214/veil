@@ -8,7 +8,7 @@
 | --- | --- |
 | **Desktop** | Comparison, local archives, Cloudflare Stream, Admin, built-in Watch and signed loopback storage. Extract the [portable archive](Desktop.md) for your platform. |
 | **Separate downloads and source tools** | CLI, static Watch builds, Docker, local preview packages, object and video adapters, POSIX worker, submission clients and Jellyfin extension. |
-| **Since O-DRM 5.3.0** | [Cloudflare R2](R2.md) via the owner CLI and [additional Jellyfin Web, Plex and Silo checks](../library.md#verification). |
+| **Since O-DRM 5.3.0** | [Cloudflare R2](R2.md) via the owner CLI and [additional Jellyfin Web checks](../library.md#verification). |
 | **Migration tests** | [Upgrade, rollback and compatibility](Upgrade.md) using local synthetic media. See [how to repeat the checks](Contributing.md). |
 | **Unverified** | A passing check applies to the configuration and version tested. Check each service and client independently. |
 
@@ -73,7 +73,6 @@ The local and Stream times used a warm Chromium player on different network path
 | Component | What passed | Limits |
 | --- | --- | --- |
 | [Jellyfin](Jellyfin.md) 10.11.5 and 12.4.0 | Jellyfin Web sign-in, mapped link, separate key, audio decoding, captions, seek and full restore. | Withdraw the map before changing a file. Equal size and mtime retained the old link. Direct Play still serves the original. |
-| [Plex and Silo](Companions.md) | Companion playback beside unclaimed Plex 1.43.6.11212 and Silo build 3532. The Silo scan found the synthetic movie. Direct HTML with file and text keys passed separately on macOS Chrome 152. | No Plex account claim, signed-in Plex scan or native Plex or Silo plugin playback. |
 | [Sonarr](Sonarr.md) 4.0.20.3014 and [Radarr](Radarr.md) 7.0.3.10918 | Tagged imports and replacements in disposable service images. | Successful import events only. Validate your tags and file mounts. |
 | [NZBGet](NZBGet.md) 26.3 and [SABnzbd](SABnzbd.md) 5.2.0 | Successful standalone completion and excluded-category checks with generated local fixtures. | Use the downstream importer instead if it manages the library. |
 | [Queue and worker](Queue.md) | Six native dispatches, two unique outputs, four reuses, six exact restores. Separate hard-link, retry and scope tests. | One local POSIX worker. Network filesystems and distributed workers unverified. |

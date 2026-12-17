@@ -60,14 +60,6 @@ const services = {
       'Check the Jellyfin server identity. The plugin reads a separate folder of signed links. Set up the plugin and read-only mount on your server.',
     fields: 'endpoint maps watch storage ttl',
   },
-  companion: {
-    title: 'Companion page',
-    summary: 'Plex and other libraries',
-    description:
-      'Create a private HTML handoff to Watch. This works alongside your library as a separate link. A native playback plugin is not required.',
-    fields: 'watch storage ttl',
-    icon: 'companion',
-  },
   sonarr: {
     title: 'Sonarr',
     summary: 'Series import or upgrade',
@@ -446,7 +438,7 @@ function form(k) {
  <div class="remember"><label class="checkbox"><input type="checkbox" id="remember">Save an encrypted copy in this browser</label>
  <p>Session only by default. Saving a copy requires a passphrase.</p></div>
  <div class="actions">${button('test', k === 'queue' ? 'Test paths' : 'Test settings', '', 'activity')}
- <button type="submit" class="primary">${k === 'queue' || k === 'local' || k === 'companion' ? 'Save settings' : svc.hook ? 'Check & save' : 'Verify & connect'}</button>${state(k).configured ? button('cancelEdit', 'Cancel', 'quiet') : ''}</div>
+ <button type="submit" class="primary">${k === 'queue' || k === 'local' ? 'Save settings' : svc.hook ? 'Check & save' : 'Verify & connect'}</button>${state(k).configured ? button('cancelEdit', 'Cancel', 'quiet') : ''}</div>
  <p class="formNote" role="status" id="formNote"></p>
  </form>`
 }
@@ -526,8 +518,6 @@ function delivery(k) {
     return h`<p>Use the original at library/input.mp4. Install the Watch plugin separately. Map the private directory read-only into Jellyfin as <code>/odrm-maps</code>. Replace the example library path with the path inside Jellyfin.</p>
  ${commands('Plugin environment', [`ODRM_MAP_DIR=/odrm-maps`, `ODRM_WATCH_ORIGIN=${watch}`, `ODRM_STORAGE_ORIGIN=${storage}`])}
  ${commands('Map an encoded item', [`${library} --maps ${quoted(maps)} --as-path '/media/input.mp4'`])}`
-  if (k === 'companion')
-    return h`<p>Keep the handoff outside the source library. Put the original at library/input.mp4 and use the matching movie key and store signing key.</p>${commands('Create a private page for an encoded item', [`${library} --companion open.html`])}`
   if (!matchesBackup(k))
     return h`<p>For CLI delivery, save an encrypted copy as you connect or unlock the saved copy you want to use. This ensures the download matches the current connection.</p>${link('destinations/' + k, 'Review connection')}`
   const file = filename(k)

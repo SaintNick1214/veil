@@ -81,7 +81,7 @@ In **Admin → Integrations**, configure **Local queue** and the desired sources
 
 Keep inbox, owner, inputs and objects separate. Make owner state mode 0700. Mount the inputs read-only for the worker. The submitter needs access to its selected input and inbox only. Configure `ODRM_QUEUE_CONFIG` in both environments. Run `odrm queue work --follow --interval 5` under the owner account. Use one worker per local state directory.
 
-Watch playback requires browser-compatible media. For a separate compatible track, use [manual encoding](Encode-and-restore.md). For a mapped link, continue to [Jellyfin](Jellyfin.md) or [Plex and Silo](Companions.md).
+Watch playback requires browser-compatible media. For a separate compatible track, use [manual encoding](Encode-and-restore.md). For a mapped link, continue to [Jellyfin](Jellyfin.md).
 
 ---
 

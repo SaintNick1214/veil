@@ -22,7 +22,7 @@ Encrypt a video on your computer, keep the key and see what a recipient can reco
 | Configure services and monitor processing | [Admin Center](Admin.md) · [Jobs and recovery](Jobs.md) · [Security and backups](Security.md) |
 | Put encrypted data in object storage | [S3 and RustFS](S3.md) · [Cloudflare R2](R2.md) (CLI) · [Self-host Watch](HTTPS.md) |
 | Use a provider that converts uploaded video | [Cloudflare Stream](Cloudflare-Stream.md) · [Mux](Mux.md) · [PeerTube](PeerTube.md) · [Grid provider CLI](Provider-CLI.md) |
-| Open a library item in Watch | [Jellyfin](Jellyfin.md) · [Plex and Silo](Companions.md) |
+| Open a library item in Watch | [Jellyfin](Jellyfin.md) |
 | Encrypt a finished import | [Queue and worker](Queue.md) → [Hook setup](Hook-setup.md) → [Sonarr](Sonarr.md) or [Radarr](Radarr.md) |
 | Process standalone completions | [NZBGet](NZBGet.md) or [SABnzbd](SABnzbd.md) |
 | Deploy headlessly | [Docker Compose](Docker.md) · [Homebrew, apt and dnf](Packages.md) |

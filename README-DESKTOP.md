@@ -39,7 +39,7 @@ Open **Admin** from the comparison app to check destinations, choose the default
 
 [Deploy the CLI, signed store and Watch separately](docs/deployment.md) with Compose, local Homebrew formulas or staged Debian and Fedora packages.
 
-[Open a mapped Jellyfin item in Watch](docs/library.md) or generate a separate-key HTML link for a companion workflow.
+[Open a mapped Jellyfin item in Watch](docs/library.md).
 
 [Queue completed library imports for local encryption](docs/queue.md) with Sonarr, Radarr or standalone NZBGet and SABnzbd hooks. The originals stay read-only.
 

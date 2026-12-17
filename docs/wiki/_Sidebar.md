@@ -37,7 +37,6 @@
 - [NZBGet](NZBGet.md)
 - [SABnzbd](SABnzbd.md)
 - [Jellyfin](Jellyfin.md)
-- [Plex and Silo](Companions.md)
 
 **Deploy**
 

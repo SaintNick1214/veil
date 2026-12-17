@@ -14,7 +14,6 @@
   <symbol id="mux" viewBox="0 0 24 24"><path d="M3 18V6l5 7 5-7v12m3-8 6 8m0-8-6 8"/></symbol>
   <symbol id="peertube" viewBox="0 0 24 24"><path d="M4 3v9l8-4.5zm0 9v9l8-4.5zM12 7.5v9l8-4.5z"/></symbol>
   <symbol id="jellyfin" viewBox="0 0 24 24"><path d="M12 3C10 3 2 18 3 20s17 2 18 0S14 3 12 3ZM12 11l-3 5h6z"/></symbol>
-  <symbol id="companion" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2.5"/><path d="M8 21h8m-4 0v-4m-2-4V7l5 3z"/></symbol>
   <symbol id="sonarr" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 7 6 5-6 5"/></symbol>
   <symbol id="radarr" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m10 7 7 5-7 5z"/></symbol>
   <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 16v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/></symbol>
