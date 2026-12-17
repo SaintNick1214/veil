@@ -18,13 +18,13 @@ LINK = re.compile(r"\]\(([^)\s]+)\)")
 # Keep the exporter from treating a missing or unsafe local path as a
 # link to a published file. The guides may point to code and fixtures too.
 PROJECT_LINK = re.compile(
-    r"(?:README(?:-DESKTOP)?\.md|CHANGELOG\.md|compose(?:\.queue)?\.yaml"
+    r"(?:README(?:-DESKTOP)?\.md|CHANGELOG\.md|LICENSE|COMMERCIAL\.md|THIRD_PARTY\.md|compose(?:\.queue)?\.yaml"
     r"|(?:deploy|docs|grid|integrations|odrm|packaging|tests)/(?:[\w-]+/)*[\w-]+\.(?:md|py|json|cs|conf)"
     r"|integrations/jellyfin/LICENSE|static/orbit\.mp4)"
 )
 
 
-def project_link(target: str) -> str | None:
+def project_link(target: str, ref: str) -> str | None:
     if target.startswith("../../"):
         path = target[6:]
     elif target.startswith("../"):
@@ -37,10 +37,10 @@ def project_link(target: str) -> str | None:
     candidate = root / path
     if candidate.resolve() != candidate or not candidate.is_file():
         return None
-    return REPO + "/blob/main/" + path
+    return f"{REPO}/blob/{ref}/{path}"
 
 
-def render():
+def render(ref: str = "main"):
     files = {src.name: src for src in SOURCE.glob("*.md")}
     pages = set(files) - {"_Sidebar.md", "_Footer.md"}
     content = {}
@@ -63,7 +63,7 @@ def render():
             elif path in pages:
                 nav.add(path)
                 link = WIKI if path == "README.md" else WIKI + "/" + Path(path).stem
-            elif source_link := project_link(path):
+            elif source_link := project_link(path, ref):
                 link = source_link
             else:
                 raise ValueError(f"{name}: unresolved local reference {path}")
@@ -84,8 +84,14 @@ def render():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination", type=Path, help="New output directory")
+    parser.add_argument(
+        "--release",
+        help="Pin repository links to a published version such as v6.1.0 (default: main)",
+    )
     args = parser.parse_args()
-    content, images = render()
+    if args.release is not None and not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", args.release):
+        parser.error("--release must be a version tag such as v6.1.0")
+    content, images = render(args.release or "main")
     dest = args.destination.resolve()
     if dest.is_relative_to(SOURCE.resolve()) or dest.exists():
         parser.error("Use a new destination outside the source guide directory.")

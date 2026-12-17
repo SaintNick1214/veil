@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 import sys
@@ -13,9 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 EXPORTER = ROOT / "deploy" / "wiki.py"
 
 
-def run_export(script, dest):
+def run_export(script, dest, *options):
     return subprocess.run(
-        [sys.executable, "-B", script, dest],
+        [sys.executable, "-B", script, dest, *options],
         capture_output=True,
         check=False,
         text=True,
@@ -49,6 +50,43 @@ class WikiExport(unittest.TestCase):
             index.write_text("keep this", encoding="utf-8")
             self.assertNotEqual(run_export(EXPORTER, dest).returncode, 0)
             self.assertEqual(index.read_text(encoding="utf-8"), "keep this")
+
+    def test_release_links(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "wiki"
+            for value in ("main", "v6.1", "../v6.1.0", "v6.1.0?next=other", ""):
+                with self.subTest(value=value):
+                    result = run_export(EXPORTER, dest, "--release", value)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertFalse(dest.exists())
+            result = run_export(EXPORTER, dest, "--release", "v6.1.0")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            prefix = "https://github.com/SaintNick1214/veil/blob/v6.1.0/"
+            footer = (dest / "_Footer.md").read_text(encoding="utf-8")
+            for filename in ("LICENSE", "COMMERCIAL.md", "THIRD_PARTY.md"):
+                self.assertIn(prefix + filename + ")", footer)
+            for page in dest.glob("*.md"):
+                text = page.read_text(encoding="utf-8")
+                self.assertNotIn("/veil/blob/main/", text)
+                self.assertNotIn("/veil/blob/v6.1.0/docs/wiki/", text)
+
+    def test_guide_sections(self):
+        # The guides use simple ATX section titles. Check local references
+        # before they are rewritten as absolute Wiki and repository links.
+        for page in (ROOT / "docs/wiki").glob("*.md"):
+            text = page.read_text(encoding="utf-8")
+            for path, section in re.findall(r"\]\(([^):\s#]*\.md)#([^)]+)\)", text):
+                target = (page.parent / path).resolve()
+                self.assertTrue(target.is_relative_to(ROOT))
+                headings = re.findall(
+                    r"^#{1,6} +(.+)$", target.read_text(encoding="utf-8"), re.M
+                )
+                anchors = {
+                    re.sub(r"[^\w -]", "", title.lower()).strip().replace(" ", "-")
+                    for title in headings
+                }
+                with self.subTest(page=page.name, target=path, section=section):
+                    self.assertIn(section, anchors)
 
     def test_isolated_references(self):
         with tempfile.TemporaryDirectory() as tmp:

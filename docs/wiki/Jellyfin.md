@@ -60,7 +60,7 @@ Give the server read access to just the maps and test library using the matching
 2. Replace the source, encode the new bytes with a fresh object and key and restore to a separate file. Compare the restore with the new source.
 3. Issue a new map without `--refresh`. Reload the item, follow the link and select the new key. An automatic import job does not rewrite the map.
 
-**What passed** · In clean libraries the plugin mapped one movie while omitting a second hard-linked title. Jellyfin Web sign-in, item selection, link click, separate key, audio decoding, a visible caption and a jump to four seconds passed. Malformed, expired and visibly changed entries were hidden. The owner renewed a valid map without restarting the server. Existing grants remain valid until expiry. [Release implementation](../library.md) · [Two-version test and reproduction steps](../library.md#linux-x86-64-and-two-server-releases).
+**What passed** · In clean libraries the plugin mapped one movie while omitting a second hard-linked title. Jellyfin Web sign-in, item selection, link click, separate key, audio decoding, a visible caption and a jump to four seconds passed. Malformed, expired and visibly changed entries were hidden. The owner renewed a valid map without restarting the server. Existing grants remain valid until expiry. [Release implementation](../library.md) · [Two-version test and reproduction steps](../library.md#earlier-linux-x86-64-tests-and-two-server-releases).
 
 ---
 

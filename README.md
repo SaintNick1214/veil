@@ -10,6 +10,7 @@
 <p align="center">Encrypt a video on your computer. Keep the original bytes. Share a private player link.</p>
 <p align="center">
   <a href="https://github.com/SaintNick1214/veil/releases/tag/v6.1.0">Download 6.1.0</a> ·
+  <a href="https://github.com/SaintNick1214/veil/wiki">Wiki</a> ·
   <a href="docs/QUICKSTART.md">First video</a> ·
   <a href="docs/HOSTING.md">Host Watch</a> ·
   <a href="docs/FORMAT.md">File format</a> ·
