@@ -1,4 +1,4 @@
-VEIL 6.1.0 | Portable comparison app
+VEIL 6.2.0 | Portable comparison app
 
 Created by Nicholas Geil. Licensed by Saint Nick LLC for individual, noncommercial use. Read LICENSE, COVERED.txt and NOTICES.md in this folder. For commercial use see COMMERCIAL.md. Third parties retain their own terms.
 

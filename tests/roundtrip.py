@@ -287,11 +287,11 @@ def exercise():
         # Browser tooling omits Blob request bodies. Inspect bytes received by
         # the isolated server, after transport layout validation and before FFmpeg.
         encode=transport.make_carrier
-        def capture(path,n,widths,cipher,progress,*,encoder):
+        def capture(path,n,widths,cipher,progress,*,encoder,repair):
             assert encoder==('grid' if transport.grid_available() else 'classic')
             data=bytes(cipher)
             packets.append(len(data)==24*n*sum(widths) and b'orbit.mp4' not in data and b'ftyp' not in data[:60])
-            return encode(path,n,widths,cipher,progress,encoder=encoder)
+            return encode(path,n,widths,cipher,progress,encoder=encoder,repair=repair)
         transport.make_carrier=capture
         page.on('request',check)
         page.set_default_timeout(100000)

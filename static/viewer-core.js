@@ -1,10 +1,18 @@
 'use strict';
 const write32=(a,i,v)=>new DataView(a.buffer,a.byteOffset,a.byteLength).setUint32(i,v);
-// ODC2/3 store an 8-bit count. ODC4/5 split the last four authenticated
-// bytes between the count and the block index. Nonces still use all 32 bits.
-const wideMeta=meta=>meta[3]===52||meta[3]===53
+// ODC2/3 store an 8-bit count; ODC4–7 authenticate a wide count/index.
+// ODC2–5 always have six repair frames. ODC6/7 authenticate cadence at byte 21.
+const wideMeta=meta=>meta[3]>=52&&meta[3]<=55
 const blockCount=(meta,v)=>wideMeta(meta)?v.getUint16(28):meta[21]
+const cadenceMeta=meta=>{
+  const kind=meta[3],repair=kind>=54?meta[21]:6
+  if(meta.length!==32||meta[0]!==79||meta[1]!==68||meta[2]!==67||
+      kind<50||kind>55||repair>10||!Number.isInteger(repair))throw Error('Invalid carrier metadata.')
+  return {repair,dual:kind===50||kind===53||kind===55}
+}
 async function recoverMovie(cipher,detail,n){
+  const {repair}=cadenceMeta(detail.meta);
+  if(n*(24+repair)>30*36000||n!==blockCount(detail.meta,new DataView(detail.meta.buffer,detail.meta.byteOffset,32)))throw Error('Invalid encrypted carrier length.')
   const size=detail.width*24;
   if((cipher.size??cipher.length)!==size*n)throw Error('The selected layer has missing blocks.');
   const {sha256}=await import('./sha2.js')
@@ -64,12 +72,13 @@ const Viewer=(()=>{
       const {a,b,height,expires,mime,link,clear,url}=obj
       const meta=raw(obj.meta,32),hash=raw(obj.hash,32),v=new DataView(meta.buffer)
       const index=meta[20],n=blockCount(meta,v),width=v.getUint16(22),length=v.getUint32(24)
+      const {repair,dual}=cadenceMeta(meta)
       if(obj.v!==1||![a,b,height,expires].every(Number.isSafeInteger)||a<1||a>4038||b<0||b>438||
-          height<200||height>1080||n<1||n>36000||index>(b?1:0)||v.getUint32(0)!==(b?(wideMeta(meta)?0x4f444335:0x4f444332):(wideMeta(meta)?0x4f444334:0x4f444333))||
+          height<200||height>1080||n<1||n>36000||n*(24+repair)>30*36000||index>(b?1:0)||dual!==!!b||
           width!==(index?b:a)||!length||length>n*(width*24-20)||typeof clear!=='boolean'||
           typeof link!=='string'||!/^[0-9a-f]{64}$/.test(link)||!/^video\/[\w.+-]{1,60}$/.test(mime))throw Error()
       const key=await crypto.subtle.importKey('raw',bytes.subarray(0,32),{name:'AES-GCM'},false,['decrypt'])
-      return {url,link,expires,mime,clear,params:{n,a,b,index,height},detail:{meta,hash,width,length,key}}
+      return {url,link,expires,mime,clear,params:{n,a,b,index,height,repair},detail:{meta,hash,width,length,key}}
     }catch{throw Error('Invalid or incomplete viewing key.')}
     finally{bytes.fill(0)}
   }

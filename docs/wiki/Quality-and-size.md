@@ -28,7 +28,7 @@ Subtitles can be encrypted or removed. Add one external SRT or WebVTT file to em
 
 - **Prepared movie** is what the app encrypts. **Estimated upload** includes transport overhead. The percentage and multiplier compare the estimate with the file you selected.
 - **Measured upload** is the carrier after a local test. **Returned media** counts the bytes delivered by the transcode. Video providers can charge by carrier duration as well as delivered bytes.
-- With one whole-movie layer and encrypted or removed sound, carrier seconds equal `ceil(prepared bytes / 96892)`. Clear audio can require more time. A 1080p carrier can contain a higher- or lower-resolution original.
+- With one whole-movie layer and encrypted or removed sound, estimated carrier seconds equal `ceil(prepared bytes / 96892) × (24 + repair frames) / 30`. Use the measured duration to allow for transport padding. Clear audio can require more time. A 1080p carrier can contain a higher- or lower-resolution original.
 - Grid and Classic use the same recovery format. Grid writes H.264 directly and usually costs fewer upload bytes. Classic uses x264. Recheck the chosen carrier after switching.
 
 For example, this 3.63 MB Orbit source at 95 produced a 3.23 MB plan and **4.95 MB estimated** upload. With unchanged Original, the [measured local upload](First-movie.md) was **5.54 MB**. A [byte store](S3.md) avoids carrier expansion entirely.
@@ -45,7 +45,7 @@ Use decimal units here. Assume exactly **700,000,000 prepared bytes**, encrypted
 | Grid carrier | **About 1.064 GB** | Measured on a 700 MB synthetic example in the [release notes on Grid](../../README-DESKTOP.md#choose-a-carrier). |
 | Delivered Grid media | **About 3.022 GB** | Local 1080p transcode of that example. Actual providers can differ. |
 
-A 700,000,000-byte payload uses **7,225 carrier seconds**, or **2 h 00 min 25 s**. Changing Grid to Classic changes upload bytes while keeping the same single-layer duration. Reducing the prepared movie changes both. For a billing estimate, check the measured carrier duration before confirming a provider upload.
+The historical test used six repair frames per group and ran for **7,225 carrier seconds**, or **2 h 00 min 25 s**. At the current two-frame default, the same group count would last about 1 h 44 min 22 s. Changing Grid to Classic changes upload bytes while keeping the same single-layer duration. Reducing the prepared movie changes both. For a billing estimate, check the measured carrier duration before confirming a provider upload.
 
 For comparison, a separate [RustFS experiment](../object-qualification.md#local-s3-compatible-storage) encrypted a 698,565,484-byte synthetic 1080p title with a 96-byte caption track. The object measured 698,651,428 bytes. Its first picture needed about 1.7 MB of local traffic. These tests used different files. See [the matched short-clip comparison](Compatibility.md#how-much-did-delivery-cost-in-bytes) for a single input across providers.
 

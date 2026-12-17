@@ -47,8 +47,8 @@ lock=threading.RLock()
 jobs={}
 expires=3600
 class Job:
-    def __init__(self,n,widths,encoder='classic'):
-        self.n=n;self.widths=widths;self.ident=secrets.token_hex(20)
+    def __init__(self,n,widths,encoder='classic',repair=t.DEFAULT_REPAIR):
+        self.n=n;self.widths=widths;self.repair=repair;self.head_size=t.START.size;self.ident=secrets.token_hex(20)
         self.tmp=media.TemporaryMedia(tempfile.TemporaryDirectory(prefix='odrm-'))
         self.path=Path(self.tmp.name)
         self.carrier=self.path/'encrypted.mp4'
@@ -57,10 +57,14 @@ class Job:
         self.name='odrm-test-'+secrets.token_hex(4)
         self.state=dict(name=self.name,phase='working',mode='local',options=[1080,360],height=1080,progress=0,
             encoder=encoder,stage='Building '+encoder.title()+' carrier',bytes=0,received=0,report=None,error=None)
+    @property
+    def seconds(self):return t.duration(self.n,self.repair)
+    @property
+    def frames(self):return self.n*t.frame_count(self.repair)
     def update(self,**items):
         with lock:self.state.update(items);self.touched=time.time()
     def view(self):
-        with lock:return dict(self.state,id=self.ident,attempted=self.attempted,reserved=bool(self.uid),resumable=bool(self.tus_url or self.direct_url))
+        with lock:return dict(self.state,id=self.ident,repairFrames=self.repair,carrierSeconds=self.seconds,attempted=self.attempted,reserved=bool(self.uid),resumable=bool(self.tus_url or self.direct_url))
 
 def cleanup():
     with lock:
@@ -81,13 +85,13 @@ def work(job,action,cipher=None,height=None,clear=None):
     out=job.path/'rendition.mp4'
     try:
         if action=='prepare':
-            data=np.memmap(cipher,mode='r',dtype=np.uint8,offset=t.START.size)
+            data=np.memmap(cipher,mode='r',dtype=np.uint8,offset=job.head_size)
             # With Grid the simulated rendition takes most of the local check.
             built=6 if job.state['encoder']=='grid' else 64
             try:t.make_carrier(job.carrier,job.n,job.widths,data,lambda p:job.update(progress=int(built*p)),
-                               encoder=job.state['encoder'])
+                               encoder=job.state['encoder'],repair=job.repair)
             finally:del data;cipher.unlink(missing_ok=True)
-            if clear:t.add_audio(job.carrier,clear,job.n)
+            if clear:t.add_audio(job.carrier,clear,job.seconds)
             job.update(bytes=job.carrier.stat().st_size,clearAudio=bool(clear))
             height=1080
         if action=='send':
@@ -102,11 +106,11 @@ def work(job,action,cipher=None,height=None,clear=None):
             begin=built if action=='prepare' else 0
             job.update(stage='Simulating a video transcode',height=h,mode='local',progress=begin)
             t.local_pass(job.carrier,out,w,h,lambda frame:job.update(
-                stage=f'Simulating a video transcode · {min(job.n,frame//30)} of {job.n} s',
-                progress=begin+min(75-begin,int((76-begin)*frame/(job.n*30)))))
+                stage=f'Simulating a video transcode · {min(job.seconds,frame/30):.1f} of {job.seconds:.1f} s',
+                progress=begin+min(75-begin,int((76-begin)*frame/job.frames))))
         job.update(stage='Recovering encrypted blocks',progress=76,received=out.stat().st_size)
         job.poster=t.thumbnail(out)
-        report,job.result=t.extract(out,w,h,job.n,job.widths,lambda p:job.update(progress=76+int(23*p)),job.path/'verified.bin')
+        report,job.result=t.extract(out,w,h,job.n,job.widths,lambda p:job.update(progress=76+int(23*p)),job.path/'verified.bin',repair=job.repair)
         job.update(report=report,height=h,phase='ready',stage='Ready for authentication',progress=100)
     except stream.AccessDenied as e:
         with lock:
@@ -154,7 +158,7 @@ async def guard(request,call):
 @app.get('/api/config')
 async def config(req:Request):
     with lock:
-        return dict(csrf=csrf,limit=t.LIMIT,singleLimit=t.SINGLE_LIMIT,hosted=bool(ORIGIN),
+        return dict(csrf=csrf,limit=t.LIMIT,singleLimit=t.SINGLE_LIMIT,defaultRepairFrames=t.DEFAULT_REPAIR,hosted=bool(ORIGIN),
                     admin=owner_admin.allowed(req,PORT,ORIGIN),gridAvailable=t.grid_available(),**stream.settings())
 
 @app.post('/api/settings')
@@ -260,7 +264,7 @@ async def execute(action:str,req:Request):
         extra=int(extra);size=int(size)
         if extra and not local_editor(req):return error('Separate audio needs the local app.',403)
         split=size-extra
-        if not t.START.size<=split<=t.START.size+24*t.LIMIT*sum(t.CAP):
+        if not t.START.size<=split<=t.START.size+1+24*t.LIMIT*sum(t.CAP):
             return error('Invalid encrypted payload or more than 36,000 carrier seconds for one Stream upload.',413)
         cleanup()
         with lock:
@@ -282,7 +286,7 @@ async def execute(action:str,req:Request):
                     count+=len(chunk)
                 if count!=size:return error('Incomplete encrypted upload.')
                 dest.seek(0)
-                j.n,j.widths=t.layout(dest.read(t.START.size),split)
+                j.n,j.widths,j.repair,j.head_size=t.layout_info(dest.read(t.START.size+1),split)
                 if audio:
                     audio.seek(4)
                     if j.widths[1] or audio.read(4)!=b'ftyp':return error('Invalid separate audio.')

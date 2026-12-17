@@ -159,6 +159,10 @@
    <button id="classicMode" aria-pressed="true" title="The x264 encoder used in version 5.1">Classic</button>
   </div>
  </div>
+ <label for="repairFrames">Repair frames per 24 data frames
+  <select id="repairFrames" aria-describedby="repairHint"><option value="0">0</option><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select>
+ </label>
+ <small id="repairHint">More repair frames can recover more missing frames. They increase upload size and duration. Raw encrypted files are unchanged.</small>
  <div class="planInfo">
   <p id="planText"></p>
   <p id="planStats" hidden></p>
@@ -311,7 +315,7 @@
  <p><b>All frames</b> preserves the video packets. It shares the VMAF modes’ repacking step, which copies sound, removes confirmed digital silence and may discard metadata. <b>100</b> skips further compression. Original with both track settings on Encrypt and no added subtitles preserves all source bytes.</p>
  <p>Scoring uses the selected resolution and display times. Try desktop Chrome with an 8-bit SDR H.264 MP4, constant frame rate, up to 4,000 frames and 4.5 megapixels. The app checks retained packets and timing or scores the new encode against the original. A preview is the planned movie before encryption. Only authenticated playback receives a Verified badge.</p>
  <p>Whole movies need a high carrier rendition. They have no fallback and can take much longer to process. Each carrier second holds 96,892 bytes. Cloudflare allows up to 36,000 seconds per direct upload. Videos of 200 MB or more use resumable uploads. The size estimate uses prior local encodes and may vary.</p>
- <p><b>Carrier</b> controls how the encrypted blocks are stored as video. <b>Grid</b> uses a specialized H.264 encoder for smaller uploads. It is experimental. Try <b>Classic</b> to compare with the previous encoder. Both keep the same movie, error correction and 30 fps timing. Stream may produce a larger download. Test a short clip before committing a longer one.</p>
+ <p><b>Carrier</b> controls how the encrypted blocks are stored as video. <b>Grid</b> uses a specialized H.264 encoder for smaller uploads. It is experimental. Try <b>Classic</b> to compare with the previous encoder. Both keep the same encrypted movie and use the selected repair count at 30 fps. Stream may produce a larger download. Test a short clip before committing a longer one.</p>
  <h3>1. Encode and encrypt in the browser</h3>
  <p>The browser encrypts the movie with AES-256-GCM. The app turns ciphertext into a 1080p pattern. Choosing clear audio adds it as ordinary audio tracks.</p>
  <h3>2. Choose where to test</h3>
@@ -323,7 +327,7 @@
  <h3>4. Check what came back</h3>
  <p>The app reads a complete rendition. Each decrypted block must authenticate and the file must match the encoded movie’s SHA-256 digest. Compact clips may return a 144p fallback at lower resolutions. The original and encoded pictures can differ.</p>
  <p>The default temporary keys disappear when you replace the test or close this tab. Use Settings → Movie keys before testing to keep a password-protected key. Save the encrypted movie to reopen the verified rendition later. Private uploads remain in your Stream dashboard. Choose a fresh test to upload another clip.</p>
- <p>VEIL 6.1.0 · Video Encryption for Independent Libraries</p>
+ <p>VEIL 6.2.0 · Video Encryption for Independent Libraries</p>
  <h3>Software and source</h3>
  <p>Created by Nicholas Geil. Saint Nick LLC licenses VEIL for personal, noncommercial use. <a href="/VEIL-license.txt" target="_blank" rel="noopener">License</a> · <a href="/VEIL-scope.txt" target="_blank" rel="noopener">Covered files</a> · <a href="/notices.txt" target="_blank" rel="noopener">Notices</a></p>
  <p>The desktop and browser encoders use <a href="/codec-notices.txt" target="_blank" rel="noopener">FFmpeg and x264</a> under the <a href="/ffmpeg-license.txt" target="_blank" rel="noopener">GPL</a>. <a href="/codecs-source.zip" download>Download matching codec source</a> or view the <a href="/codec-build.json" target="_blank" rel="noopener">build record</a>.</p>

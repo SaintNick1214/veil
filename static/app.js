@@ -266,14 +266,15 @@ async function onSettings(){
 function showResults(state,layer,photo,isExample=false){
   const cloud=state.mode==='stream';
   const n=isExample?state.n:enc.n;
+  const carrierTime=isExample?n:state.carrierSeconds;
   const count=isExample?state.main:enc[layer].length;
   const fallback=layer==='base';
   filmReady=true;paired=true;$('dimB').textContent=dim(right);
   $('placeholder').hidden=true;$('verified').hidden=false;$('results').hidden=false;
   $('tag').textContent=isExample?'LOCAL EXAMPLE':cloud?'CLOUDFLARE STREAM':'LOCAL TEST';
   $('movieSize').textContent=size(count);$('quality').textContent=LocalMedia.picture(right)[1]+'p'+(fallback?' fallback':' movie')+LocalMedia.note(right);
-  $('carrierSize').textContent=size(state.bytes);$('carrierDetail').textContent=carrierName(state.encoder)+' · 1080p · '+n+' s · 30 fps';
-  $('delivery').textContent=size(state.received);$('receivedDetail').textContent=state.height+'p · '+(state.received*8/n/1e6).toFixed(2)+' Mbps';
+  $('carrierSize').textContent=size(state.bytes);$('carrierDetail').textContent=carrierName(state.encoder)+' · 1080p · '+spanLabel(carrierTime)+' · 30 fps';
+  $('delivery').textContent=size(state.received);$('receivedDetail').textContent=state.height+'p · '+(state.received*8/carrierTime/1e6).toFixed(2)+' Mbps';
   $('checkDetail').classList.remove('failure');$('blocks').textContent=n+' / '+n;$('checkDetail').textContent='AES-GCM · SHA-256';
   $('mini').src=photo;$('frameInfo').textContent=(cloud?'Private Stream':'Local transcode')+' · '+state.height+'p carrier. Open the encrypted video for synchronized playback.';
   const details=state.report.layers[layer];
@@ -303,7 +304,7 @@ async function readResult(s){
     $('results').hidden=false;setRenditions(s);
     $('tag').textContent=s.mode==='stream'?'CLOUDFLARE STREAM':'LOCAL TEST';
     $('movieSize').textContent='—';$('quality').textContent='No verified movie';
-    $('carrierSize').textContent=size(s.bytes);$('carrierDetail').textContent=carrierName(s.encoder)+' · 1080p · '+enc.n+' s · 30 fps';
+    $('carrierSize').textContent=size(s.bytes);$('carrierDetail').textContent=carrierName(s.encoder)+' · 1080p · '+spanLabel(s.carrierSeconds)+' · 30 fps';
     $('delivery').textContent=size(s.received);$('receivedDetail').textContent=s.height+'p';
     $('blocks').textContent='Failed';$('checkDetail').textContent='Playback blocked';$('checkDetail').classList.add('failure');
     urlPhoto=replaceURL(urlPhoto,photo);$('mini').src=urlPhoto;$('frameInfo').textContent='Still frame from the unverified rendition.';
@@ -356,7 +357,7 @@ function canReuseUpload(){
     enc.keyId===Vault.id&&api.state?.phase==='ready'&&!api.state.attempted
 }
 async function prepare(forStream=false){
-  if(busy||!ready||pendingPlan()||whole()&&(!payload()||LocalMedia.over(mode)))return;
+  if(busy||!ready||pendingPlan()||(whole()?(!payload()||LocalMedia.over(mode)):Math.ceil(duration-.00001)>maxCarrierGroups()))return;
   pause();
   if(forStream&&canReuseUpload()){review();return;}
   hold(true);await clearJob();example=false;
@@ -367,7 +368,7 @@ async function prepare(forStream=false){
     const file=await plannedFile();
     const clear=LocalMedia.split(mode)
     const temporary=Vault.key?null:await MovieCrypto.temporary();
-    enc=await encodeFile({file,start,duration,minSeconds:clear?Math.ceil(duration):0,resolution:Number($('res').value),single:whole(),limit:cap(),master:Vault.key||temporary},(msg,pct)=>notify(msg,pct*(whole() ? .05 : .4)));
+    enc=await encodeFile({file,start,duration,minSeconds:clear?Math.ceil(duration*30/(24+repairFrames)):0,repair:repairFrames,resolution:Number($('res').value),single:whole(),limit:cap(),master:Vault.key||temporary},(msg,pct)=>notify(msg,pct*(whole() ? .05 : .4)));
     enc.keyId=Vault.id;enc.temporary=temporary;
     enc.clear=clear
     const fields={'X-Encoder':carrier}
@@ -380,7 +381,7 @@ async function prepare(forStream=false){
 function review(){
   if(!api.config?.enabled||!api.state||!paired||!carrierMatches()||api.state.attempted)return;
   approvedConnection=api.config.revision;
-  $('summary').textContent='Send the '+size(api.state.bytes)+' encrypted '+carrierName(api.state.encoder)+' carrier ('+enc.n+' s) to the Cloudflare account ending in '+api.config.hint+'. The clear original and keys stay here.'+(enc.single?' This is the full movie with no fallback. A high rendition is required.':'');
+  $('summary').textContent='Send the '+size(api.state.bytes)+' encrypted '+carrierName(api.state.encoder)+' carrier ('+spanLabel(api.state.carrierSeconds)+') to the Cloudflare account ending in '+api.config.hint+'. The clear original and keys stay here.'+(enc.single?' This is the full movie with no fallback. A high rendition is required.':'');
   if(api.state.bytes>=200000000)$('summary').textContent+=' This upload uses resumable chunks. Keep this tab and app open.'
   $('summary').textContent+=' '+(enc.keyId?'Save the encrypted movie and a key backup to play it later.':'This test uses a temporary key. Closing the tab loses it.');
   if(enc.clear)$('summary').textContent+=' The audio is UNENCRYPTED. Anyone with playback access can hear it without the movie key. Stream may retain only one track.'

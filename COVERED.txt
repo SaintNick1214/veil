@@ -1,6 +1,6 @@
-VEIL 6.1.0 | Personal Use License 1.0
+VEIL 6.2.0 | Personal Use License 1.0
 Licensor — Saint Nick LLC. Created by Nicholas Geil.
-Only the original portions of the following files in tag v6.1.0 and their
+Only the original portions of the following files in tag v6.2.0 and their
 corresponding compiled forms, including the owner app, wheel and Watch client.
 Upstream licenses apply to independent material in mixed files, including
 third-party metadata, tables, VMAF libraries and models, fonts and code.
@@ -243,6 +243,8 @@ tests/quality.py
 tests/queue_container.py
 tests/queue_local.py
 tests/release_contents.py
+tests/repair_browser.py
+tests/repair_cadence.py
 tests/resumable.py
 tests/roundtrip.py
 tests/rustfs_local.py

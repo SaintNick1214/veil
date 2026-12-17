@@ -3,7 +3,7 @@ set -eu
 mkdir -p /out /cli/DEBIAN /site/DEBIAN
 cat > /cli/DEBIAN/control <<'EOF'
 Package: odrm-local
-Version: 6.1.0-1
+Version: 6.2.0-1
 Section: video
 Priority: optional
 Architecture: all
@@ -14,7 +14,7 @@ Description: Local VEIL encoder, restore and signed HTTP origin
 EOF
 cat > /site/DEBIAN/control <<'EOF'
 Package: odrm-watch
-Version: 6.1.0-1
+Version: 6.2.0-1
 Section: video
 Priority: optional
 Architecture: all

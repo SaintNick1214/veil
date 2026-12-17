@@ -18,7 +18,7 @@ from odrm.format import Invalid, save_private
 from odrm.http import origin
 from odrm.s3 import settings
 from .adapters import Cloudflare, Mux, PeerTube
-from .grid import Proof, geometry, recover, seal
+from .grid import Proof, recover, seal
 
 PROVIDERS = {"cloudflare": Cloudflare, "mux": Mux, "peertube": PeerTube}
 
@@ -47,8 +47,8 @@ def credentials(a):
 
 def run(a):
     if a.action == "grid":
-        result = seal(a.source, a.out, a.proof)
-        return {"carrierBytes": result.size, "seconds": result.seconds}
+        result = seal(a.source,a.out,a.proof,repair=a.repair_frames)
+        return {"carrierBytes":result.size,"seconds":result.seconds,"repairFrames":a.repair_frames}
     proof = Proof.read(a.proof)
     if a.action == "check":
         return recover(a.rendition, proof, a.out)
@@ -120,7 +120,7 @@ def run(a):
             p.exists() for p in outputs
         ):
             raise Invalid("Choose separate, new private output files.")
-        seconds = geometry(proof.size)[0]
+        seconds = proof.seconds
         with tempfile.TemporaryDirectory() as tmp:
             file = Path(tmp) / "delivery.mp4"
             delivery = provider.fetch(receipt["reference"], seconds, file)
@@ -143,6 +143,12 @@ def run(a):
             provider.close()
 
 
+def repair_count(value):
+    if value not in tuple(map(str,range(11))):
+        raise argparse.ArgumentTypeError("expected one integer from 0 through 10")
+    return int(value)
+
+
 def main():
     p = argparse.ArgumentParser(prog="python -m destinations")
     subs = p.add_subparsers(dest="action", required=True)
@@ -150,6 +156,8 @@ def main():
         "grid", help="create a Grid video and a separate private proof"
     )
     enc.add_argument("source", type=Path)
+    enc.add_argument("--repair-frames",type=repair_count,action="append",metavar="0..10",
+                     help=f"repair frames per 24 data frames (default: {transport.DEFAULT_REPAIR})")
     test = subs.add_parser("check", help="authenticate an existing local MP4 rendition")
     test.add_argument("rendition", type=Path)
     put = subs.add_parser(
@@ -188,6 +196,10 @@ def main():
     read.add_argument("--watch")
     read.add_argument("--include-key", action="store_true")
     args = p.parse_args()
+    if args.action=="grid":
+        if args.repair_frames is None:args.repair_frames=transport.DEFAULT_REPAIR
+        elif len(args.repair_frames)!=1:p.error("--repair-frames can only be supplied once")
+        else:args.repair_frames=args.repair_frames[0]
     try:
         print(json.dumps(run(args)))
         return 0

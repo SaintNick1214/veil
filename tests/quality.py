@@ -48,8 +48,8 @@ with sync_playwright() as p:
    window.fetch=async (url,opt)=>{
      if(url==='/api/prepare'){
        const body=new Blob([opt.body])
-       const prefix=new Uint8Array(await body.slice(0,10).arrayBuffer())
-       window.packetOK=['ODC3','ODC4'].includes(await body.slice(0,4).text())&&prefix[8]===0&&prefix[9]===0&&
+       const prefix=new Uint8Array(await body.slice(0,11).arrayBuffer())
+       window.packetOK=(await body.slice(0,4).text())==='ODC6'&&prefix[8]===0&&prefix[9]===0&&prefix[10]===2&&
           !(await body.text()).includes(selected.name)
      }
      return send(url,opt)

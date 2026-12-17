@@ -1,8 +1,8 @@
-[VEIL](README.md)  /  **Start here**  /  6.1.0
+[VEIL](README.md)  /  **Start here**  /  6.2.0
 
 ## Install the command-line tools
 
-The [encoder wheel](https://github.com/SaintNick1214/veil/releases/download/v6.1.0/odrm_local-6.1.0-py3-none-any.whl) installs the CLI including the queue worker and the library mapping commands. Use the [first-video guide](../QUICKSTART.md) for setup in a virtual environment. The [prebuilt player](https://github.com/SaintNick1214/veil/releases/download/v6.1.0/VEIL-Watch-6.1.0.zip) needs no Node installation. Use the full source download for hook scripts, a custom player or optional adapters.
+The [encoder wheel](https://github.com/SaintNick1214/veil/releases/download/v6.2.0/odrm_local-6.2.0-py3-none-any.whl) installs the CLI including the queue worker and the library mapping commands. Use the [first-video guide](../QUICKSTART.md) for setup in a virtual environment. The [prebuilt player](https://github.com/SaintNick1214/veil/releases/download/v6.2.0/VEIL-Watch-6.2.0.zip) needs no Node installation. Use the full source download for hook scripts, a custom player or optional adapters.
 
 The desktop archive starts Watch and storage. To create `.odrb` objects, manage a queue or generate library links, install the owner CLI from the same source tree. The examples use a POSIX shell on macOS or Linux. For a container-only workflow, see [Docker Compose](Docker.md).
 

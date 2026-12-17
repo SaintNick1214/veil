@@ -3,7 +3,7 @@
 const grant=/^https:\/\/stream\.mux\.com\/[a-zA-Z0-9_-]{1,256}\/highest\.mp4\?token=[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+$/
 const windowSize=4*1024*1024
 
-export async function muxSource({url,n},fail){
+export async function muxSource({url,n,repair=6},fail){
   if(typeof url!=='string'||url.length>8192||!grant.test(url))fail('Invalid signed Mux URL.')
   let total=0,base=0,bytes=new Uint8Array()
   const broken=()=>fail('Mux did not return a complete byte range.')
@@ -49,7 +49,7 @@ export async function muxSource({url,n},fail){
   await request(0,windowSize)
   // Only fast-start, single-track, non-fragmented H.264 from this adapter.
   // Bound untrusted box lengths by the carrier's maximum frame count.
-  const maxHeader=1024*1024+128*(n*30+32)
+  const maxHeader=1024*1024+128*(n*(24+repair)+32)
   let pos=0
   while(pos<Math.min(maxHeader,total)){
     const header=await slice(pos,8)

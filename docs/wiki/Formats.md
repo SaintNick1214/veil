@@ -24,7 +24,7 @@ A desktop archive, an object for range playback and an ordinary-looking carrier 
 
 **Desktop archives** · ODR4 saves verified encrypted carrier records with an authenticated encrypted header. ODR5 supports direct file encryption and separate clear audio. It uses a fresh salt, HKDF-derived archive key, authenticated manifest and 4 MiB AES-GCM chunks. Verify all records before playback. See [First movie](First-movie.md).
 
-**Video carriers** · Grid and Classic use the same record reader. Older ODC2 and ODC3 data remain readable. ODC4 and ODC5 support longer single and dual layers. The video channel can introduce errors. The decoder corrects what it can, then verifies every required authenticated record and the selected movie digest. V1 `#watch=` links carry receiver metadata. See [Grid provider CLI](Provider-CLI.md).
+**Video carriers** · Grid and Classic use the same record reader. Older ODC2 and ODC3 data remain readable. ODC4 and ODC5 support longer single and dual layers. New ODC6 and ODC7 carriers carry an authenticated repair-frame count; upgrade Watch before opening them. The video channel can introduce errors. The decoder corrects what it can, then verifies every required authenticated record and the selected movie digest. V1 `#watch=` links carry receiver metadata. See [Grid provider CLI](Provider-CLI.md).
 
 **Byte-preserving storage** · ODRB v2 uses a fresh 16-byte object ID and a fresh 32-byte key per immutable object. The 24-byte prefix and 528-byte sealed manifest precede the data. Each encrypted record adds a 16-byte authentication tag. Each track starts a new record. The default record size is 128 KiB.
 
@@ -44,7 +44,7 @@ The desktop can preview common MP4, MOV, MKV, WebM, AVI, WMV, MPEG, Ogg, FLV and
 
 ### What the squares mean
 
-A whole-movie carrier represents each bit as an 8 × 8 patch at one of two gray levels. Compact combines a fine grid with a coarser fallback and uses four levels. The patterns carry encrypted bytes, so most symbols do not repeat predictably. Grid saves space by expressing the known block geometry directly in H.264. Each second contains 24 data frames and six repair frames. A provider can still alter enough cells to make a layer unrecoverable. See the [wire layout](../../grid/README.md#wire-format) and [Quality and size](Quality-and-size.md).
+A whole-movie carrier represents each bit as an 8 × 8 patch at one of two gray levels. Compact combines a fine grid with a coarser fallback and uses four levels. The patterns carry encrypted bytes, so most symbols do not repeat predictably. Grid saves space by expressing the known block geometry directly in H.264. Each group contains 24 data frames and 0–10 repair frames (default 2) at 30 frames per second. Existing ODC2–5 carriers keep six repair frames. A provider can still alter enough cells to make a layer unrecoverable. See the [wire layout](../../grid/README.md#wire-format) and [Quality and size](Quality-and-size.md).
 
 ---
 

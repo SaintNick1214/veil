@@ -38,9 +38,9 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
     report=page.evaluate("""async()=>{
       const {active:key}=await MovieCrypto.generate('offline validation only')
       const enc=await encodeFile({file:selected,single:true,master:key.key})
-      const cipher=enc.packet.slice(10)
-      const head=new Uint8Array(await enc.packet.slice(0,10).arrayBuffer())
-      if(head[3]!==52||new DataView(head.buffer).getUint16(4)!==1078)throw Error('bad header')
+      const cipher=enc.packet.slice(11)
+      const head=new Uint8Array(await enc.packet.slice(0,11).arrayBuffer())
+      if(head[3]!==54||head[10]!==2||new DataView(head.buffer).getUint16(4)!==1078)throw Error('bad header')
       const file=await recoverMovie(cipher,enc.main,enc.n)
       const digest=async b=>Viewer.hex(new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer())))
       if(await digest(file)!==await digest(selected))throw Error('round trip')
@@ -55,7 +55,7 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
       try{await recoverMovie(corrupt,enc.main,enc.n);throw Error('tampering accepted')}catch(e){if(e.message==='tampering accepted')throw e}
       return [file.size,enc.n,enc.packet.size]
     }""")
-    assert report==[104390000,1078,104419402],report
+    assert report==[104390000,1078,104419403],report
     print('Large Original enabled. Exact GCM/SHA, watch header, saved archive and late tamper rejection',report,flush=True)
     pick('exact')
     assert page.is_enabled('#local') and page.is_enabled('#upload')

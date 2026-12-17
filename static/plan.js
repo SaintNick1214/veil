@@ -22,13 +22,23 @@ const profile=(m=mode)=>LocalMedia.native(m)?LocalMedia.current(m):
   analysis?.recipe===LocalMedia.id()?analysis?.profiles[m]:null
 const payload=(m=mode)=>m==='exact'||LocalMedia.exact(m)?sourceBytes():profile(m)?.blob?.size||0
 const seconds=bytes=>Math.ceil(bytes/perBlock)
-let carrier='classic'
+let carrier='classic',repairFrames=2
+const carrierSpan=(n,repair=repairFrames)=>n*(24+repair)/30
+const spanLabel=n=>Number(n.toFixed(2)).toLocaleString()+' s'
+const maxCarrierGroups=()=>Math.min(36000,Math.floor(30*cap()/(24+repairFrames)))
+const repairControl=document.getElementById('repairFrames')
+repairControl.onchange=()=>{
+  const value=repairControl.value
+  if(busy||checking||!/^(?:[0-9]|10)$/.test(value)){repairControl.value=String(repairFrames);return}
+  repairFrames=Number(value)
+  updateButtons()
+}
 const carrierName=value=>value==='grid'?'Grid':'Classic'
 const resultCarrier=()=>example?'classic':api.state?.encoder
-const carrierMatches=()=>resultCarrier()===carrier
+const carrierMatches=()=>resultCarrier()===carrier&&(example||(api.state?.repairFrames??enc?.repair)===repairFrames)
 function forecast(bytes,n=seconds(bytes),kind=carrier){
   if(!bytes||!n)return 0
-  if(kind==='classic')return Math.round(bytes*5439014/1634741)
+  if(kind==='classic')return Math.round(bytes*5439014/1634741*(24+repairFrames)/30)
   // seal() pads each group to 24 equal rows. Grid trims complete unused
   // macroblock rows (60 packet bytes each), including on long clear audio.
   const width=Math.ceil((Math.ceil(bytes/n)+20)/24)
@@ -36,7 +46,8 @@ function forecast(bytes,n=seconds(bytes),kind=carrier){
   // Measured H.264 picture and container costs, one IDR every 120 pictures.
   const inter=rows===68?4860:103+70.2*rows
   const idr=555+2.37*width
-  return Math.round(890+30*n*(inter+4)+Math.ceil(n/4)*(idr-inter+4))
+  const frames=n*(24+repairFrames)
+  return Math.round(890+frames*(inter+4)+Math.ceil(frames/120)*(idr-inter+4))
 }
 function chooseCarrier(kind){
   if(busy||checking||kind===carrier||kind==='grid'&&!api.config?.gridAvailable)return
@@ -68,21 +79,22 @@ function compactRange(n,relative=false){
 function renderPlan(){
   const next=requestMode(),active=!pendingPlan(),full=next!=='compact',slider=LocalMedia.method()==='target'
   const native=LocalMedia.native(next),p=profile(next),bytes=payload(next),n=LocalMedia.secondsFor(next,seconds(bytes))
-  const excess=LocalMedia.over(next)
+  const excess=full?LocalMedia.over(next):Math.ceil((+$('length').value||8)-.00001)>maxCarrierGroups()
   const available=!!api.config?.gridAvailable
   $('gridMode').disabled=busy||checking||!available
   $('classicMode').disabled=busy||checking
+  repairControl.disabled=busy||checking
   $('gridMode').setAttribute('aria-pressed',String(carrier==='grid'))
   $('classicMode').setAttribute('aria-pressed',String(carrier==='classic'))
   const measured=active&&paired&&!previewing&&carrierMatches()&&(example?exampleStats?.bytes:enc&&api.state?.bytes)
   const clearBytes=LocalMedia.split(next)?.size||0
   const expected=full&&bytes?forecast(bytes,n)+clearBytes:0
-  const span=full?n:Math.ceil((+$('length').value||8)-.00001)
+  const span=carrierSpan(full?n:Math.ceil((+$('length').value||8)-.00001))
   const other=carrier==='grid'?'classic':'grid'
   let note=''
   if(!available&&api.config)note='Classic only. Install the complete app or build Grid from source.'
   else if(ready&&paired&&!previewing&&!example&&enc&&!carrierMatches())
-    note='Showing the '+carrierName(resultCarrier())+' result. Run a new test for '+carrierName(carrier)+'.'
+    note='Showing the '+carrierName(resultCarrier())+' result. Run a new test for '+carrierName(carrier)+' with '+repairFrames+' repair frames.'
   else if(ready&&expected&&!excess)
     note=carrierName(other)+' estimate · '+size(forecast(bytes,n,other)+clearBytes)
   $('carrierNote').textContent=note
@@ -90,7 +102,7 @@ function renderPlan(){
   $('priceLabel').textContent=measured?'Measured upload':'Estimated upload'
   $('price').textContent=!ready?'—':measured?size(measured):expected?'≈ '+size(expected):full?(scan?'Analyzing…':p?.unavailable?'Unavailable':'Preview for size'):compactRange(span)
   $('price').title=measured?measured.toLocaleString()+' bytes':expected?'Estimated from a prior local encode. Small differences may be within estimation error.':''
-  $('carrierTime').textContent=ready&&span?span+' s carrier':''
+  $('carrierTime').textContent=ready&&span?spanLabel(span)+' carrier':''
   $('sizeChange').textContent=!ready?'':!full&&!measured?
     compactRange(span,true):
     describeChange(measured||expected)
@@ -111,19 +123,19 @@ function renderPlan(){
   $('cancelAnalysis').hidden=!scan
   $('inspectHold').hidden=busy||!active||!paired||!Number.isFinite(p?.minAt)
   let msg='',details=''
-  if(full&&(!bytes||excess))$('local').disabled=true
+  if(excess||full&&!bytes)$('local').disabled=true
   if(native){
     msg=LocalMedia.exact(next)?'Original preserves every byte, including metadata.':
       $('resolution').value==='original'?'Keep the original picture and edit tracks in MP4.':'Scale down on this device. The smaller picture is encoded as H.264.'
     if(!LocalMedia.local())msg+=' Track edits and smaller sizes are available in the local app.'
     if(p&&p.audio!==undefined)details=p.audio+' audio · '+p.subs+' subtitle tracks'+(p.clear?' · '+size(p.clear.size)+' clear audio':'')
-    if(excess)msg+=' This selection needs '+n.toLocaleString()+' carrier seconds. Stream allows '+cap().toLocaleString()+' per direct upload. Choose a smaller output or encrypt to file.'
+    if(excess)msg+=' This selection needs '+spanLabel(carrierSpan(n))+' of carrier time. Stream allows '+cap().toLocaleString()+' s per direct upload. Choose a smaller output or encrypt to file.'
     else if(!p)msg+=bytes?' Ready for local testing or private upload.':' Preview to calculate size.'
     if(p?.clear&&!excess)details+=' · Upload estimate includes audio. Longer audio may increase carrier size.'
   }else if(!full){
-    msg='Includes a 144p fallback. Uses the first audio track in mono and omits subtitles. Size is compared with the full source.'
+    msg=excess?'Shorten the selection or use fewer repair frames; the carrier exceeds the upload duration limit.':'Includes a 144p fallback. Uses the first audio track in mono and omits subtitles. Size is compared with the full source.'
   }else if(excess){
-    msg='This video needs '+n.toLocaleString()+' carrier seconds. Stream allows '+cap().toLocaleString()+' per direct upload. Reduce resolution or encrypt to file.'
+    msg='This video needs '+spanLabel(carrierSpan(n))+' of carrier time. Stream allows '+cap().toLocaleString()+' s per direct upload. Reduce resolution or encrypt to file.'
   }else if(next==='exact'){
     msg='100 keeps the entire original file unchanged.'
   }else if(p?.unavailable){

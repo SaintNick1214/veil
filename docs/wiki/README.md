@@ -1,6 +1,6 @@
 # VEIL · Video Encryption for Independent Libraries
 
-[**Download VEIL 6.1.0**](https://github.com/SaintNick1214/veil/releases/tag/v6.1.0)  ·  [Upgrade from O-DRM](Upgrade.md)  ·  [Install the desktop app](Desktop.md)  ·  [Open a shared movie](Watch.md)  ·  [Check support](Compatibility.md)
+[**Download VEIL 6.2.0**](https://github.com/SaintNick1214/veil/releases/tag/v6.2.0)  ·  [Upgrade from O-DRM](Upgrade.md)  ·  [Install the desktop app](Desktop.md)  ·  [Open a shared movie](Watch.md)  ·  [Check support](Compatibility.md)
 
 ![Original, encrypted carrier and verified recovery of the same synthetic scene in VEIL](images/panes.png)
 
@@ -10,7 +10,7 @@ Encrypt a video on your computer, keep the key and see what a recipient can reco
 
 **Where will playback happen?** The built-in Watch and store work on **this computer only**. A phone opening `127.0.0.1` reaches the phone itself. For another device, use [a reachable HTTPS player and store](HTTPS.md) or a [verified Stream watch link](Cloudflare-Stream.md).
 
-**First launch** · [Run from source](CLI.md#desktop-from-source) or use a verified archive. [Get VEIL 6.1.0](https://github.com/SaintNick1214/veil/releases/tag/v6.1.0). In **Admin → Destinations → Local storage**, check for **Verified** and choose **Open Watch**. Start with a short sample to verify recovery locally before connecting a provider. Keep an independent backup of each movie key.
+**First launch** · [Run from source](CLI.md#desktop-from-source) or use a verified archive. [Get VEIL 6.2.0](https://github.com/SaintNick1214/veil/releases/tag/v6.2.0). In **Admin → Destinations → Local storage**, check for **Verified** and choose **Open Watch**. Start with a short sample to verify recovery locally before connecting a provider. Keep an independent backup of each movie key.
 
 ## Find your starting point
 

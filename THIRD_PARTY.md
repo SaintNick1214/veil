@@ -1,6 +1,6 @@
 # Third-party notices
 
-VEIL 6.1.0 is source-available for personal, noncommercial use under its own license. These independent components keep their own licenses. VEIL's personal-use and commercial-license conditions do not restrict them.
+VEIL 6.2.0 is source-available for personal, noncommercial use under its own license. These independent components keep their own licenses. VEIL's personal-use and commercial-license conditions do not restrict them.
 
 ## Watch
 
@@ -22,8 +22,8 @@ Third-party service and product names identify interoperability. No affiliation,
 
 ## Desktop, build tools and integration downloads
 
-The desktop is a separate download. Each platform includes its notices, license texts and complete corresponding source for the native FFmpeg 8.1.4 and browser FFmpeg 5.1.11 commands built with x264 under GPL-2.0-or-later. Open **How it works → Software and source** or extract the included codecs-source.zip and read source/README.md. Preserve these sources and notices with the binary programs. The worker, file interface (static/media-command.js) and original codec build scripts use [MIT terms](https://github.com/SaintNick1214/veil/blob/v6.1.0/packaging/codecs/worker-LICENSE.txt). Each upstream input retains its own license.
+The desktop is a separate download. Each platform includes its notices, license texts and complete corresponding source for the native FFmpeg 8.1.4 and browser FFmpeg 5.1.11 commands built with x264 under GPL-2.0-or-later. Open **How it works → Software and source** or extract the included codecs-source.zip and read source/README.md. Preserve these sources and notices with the binary programs. The worker, file interface (static/media-command.js) and original codec build scripts use [MIT terms](https://github.com/SaintNick1214/veil/blob/v6.2.0/packaging/codecs/worker-LICENSE.txt). Each upstream input retains its own license.
 
-The desktop includes an [OpenH264-derived table under BSD terms](https://github.com/SaintNick1214/veil/blob/v6.1.0/grid/LICENSE-OpenH264.txt), a [VMAF quality meter and model](https://github.com/SaintNick1214/veil/blob/v6.1.0/static/vmaf-license.txt), IBM Plex Mono, hash-wasm and runtime components. See [desktop notices](https://github.com/SaintNick1214/veil/blob/v6.1.0/packaging/NOTICES.md) and the licenses folder in the relevant archive.
+The desktop includes an [OpenH264-derived table under BSD terms](https://github.com/SaintNick1214/veil/blob/v6.2.0/grid/LICENSE-OpenH264.txt), a [VMAF quality meter and model](https://github.com/SaintNick1214/veil/blob/v6.2.0/static/vmaf-license.txt), IBM Plex Mono, hash-wasm and runtime components. See [desktop notices](https://github.com/SaintNick1214/veil/blob/v6.2.0/packaging/NOTICES.md) and the licenses folder in the relevant archive.
 
 The [Jellyfin plugin](https://github.com/SaintNick1214/veil/tree/v6.1.0/integrations/jellyfin) is distributed separately under GPL-3.0-only with its complete source. It retains the previous assembly and plugin identifier. No server is included. Commercial use under that independent license does not require permission from VEIL. The same principle applies to other independently licensed components. Previous releases retain their existing terms.

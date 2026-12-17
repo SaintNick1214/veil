@@ -2,7 +2,7 @@
 
 For a private security report or a copyright concern, contact [contact@saintnickllc.com](mailto:contact@saintnickllc.com). Include the version, affected component, a description and a reproducible synthetic example if appropriate. For copyright concerns identify the work and the location at issue using a nonsecret reference. Never send working links, viewing keys, service credentials or private videos.
 
-VEIL 6.1.0 has not been independently audited. The format protects media contents against a storage operator without the key. It assumes the sender, recipient, installed software, player host and browser are trusted. It does not prevent an authorized recipient from copying a movie. Access patterns and approximate sizes remain visible. See the [format contract](docs/FORMAT.md).
+VEIL 6.2.0 has not been independently audited. The format protects media contents against a storage operator without the key. It assumes the sender, recipient, installed software, player host and browser are trusted. It does not prevent an authorized recipient from copying a movie. Access patterns and approximate sizes remain visible. See the [format contract](docs/FORMAT.md).
 
 ## Deployment checklist
 

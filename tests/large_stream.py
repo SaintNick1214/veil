@@ -27,6 +27,6 @@ with tempfile.TemporaryDirectory() as folder:
     checkpoint('upload '+str(carrier.stat().st_size))
     t.local_pass(carrier,output,1920,1080)
     checkpoint('rendition '+str(output.stat().st_size))
-    report,result=t.extract(output,1920,1080,n,(width,0),progress,root/'returned')
+    report,result=t.extract(output,1920,1080,n,(width,0),progress,root/'returned',repair=t.DEFAULT_REPAIR)
     assert result.stat().st_size==length and hashlib.sha256(np.memmap(result,dtype=np.uint8,mode='r')).digest()==hashlib.sha256(cipher).digest(),report
     checkpoint(str(report)+' exact')

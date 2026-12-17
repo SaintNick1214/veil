@@ -1,10 +1,10 @@
-# Build and test VEIL 6.1.0
+# Build and test VEIL 6.2.0
 
 [Home](../README.md) · [File format](FORMAT.md) · [Licensing](../LICENSE)
 
 This guide covers the independent CLI and Watch builds. Use [the desktop build guide](../packaging/BUILD.md) for portable archives and [the plugin build guide](../integrations/jellyfin/README.md) for Jellyfin. The same source tree produces all of them.
 
-Use the source archive or the public v6.1.0 tag. The desktop application and plugin are independent of the standalone encoder and static player. The following commands use a POSIX shell. Start in the source root. Use Python 3.10 or newer, Node 20.19 or newer and npm.
+Use the source archive or the public v6.2.0 tag. The desktop application and plugin are independent of the standalone encoder and static player. The following commands use a POSIX shell. Start in the source root. Use Python 3.10 or newer, Node 20.19 or newer and npm.
 
 ```sh
 python3 -m venv .venv
@@ -37,7 +37,7 @@ Edit the Markdown under [docs/wiki](wiki/README.md). Run the exporter from the s
 
 ```sh
 python tests/wiki_export.py
-python deploy/wiki.py --release v6.1.0 build/wiki-6.1.0
+python deploy/wiki.py --release v6.2.0 build/wiki-6.2.0
 ```
 
 The exporter checks local paths and writes files only. Verify that the tag exists and that its linked sections match the guides. Compare the output with the [published Wiki](https://github.com/SaintNick1214/veil/wiki) before updating it. Preserve any independent edits.

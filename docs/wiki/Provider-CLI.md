@@ -19,7 +19,7 @@ python -m destinations check "$job/carrier.mp4" --proof "$job/owner.odrg" --out 
 cmp static/orbit.mp4 "$job/local.mp4"
 ```
 
-The final comparison should be silent and exit successfully. **Keep `owner.odrg` private.** It includes a decryption key, lengths and digests. The only media sent to a video service is the carrier.
+The final comparison should be silent and exit successfully. Set `--repair-frames 0` through `--repair-frames 10` on the Grid command as needed; omitting the option selects 2. More repair frames tolerate more missing or corrupt frames per group, at the cost of upload size and carrier duration. A byte store does not use video repair frames. **Keep `owner.odrg` private.** It includes a decryption key, lengths and digests. The only media sent to a video service is the carrier.
 
 ### Publish once
 

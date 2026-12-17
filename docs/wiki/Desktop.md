@@ -1,8 +1,8 @@
-[VEIL](README.md)  /  **Start here**  /  6.1.0
+[VEIL](README.md)  /  **Start here**  /  6.2.0
 
 ## Start the desktop app
 
-[**Download VEIL 6.1.0**](https://github.com/SaintNick1214/veil/releases/tag/v6.1.0) with `SHA256SUMS.txt`, or [run from source](CLI.md#desktop-from-source).
+[**Download VEIL 6.2.0**](https://github.com/SaintNick1214/veil/releases/tag/v6.2.0) with `SHA256SUMS.txt`, or [run from source](CLI.md#desktop-from-source).
 
 Use video and audio you have permission to process. Confirm the rights for every destination and recipient.
 

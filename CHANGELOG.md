@@ -1,5 +1,12 @@
 # Version changes
 
+## VEIL 6.2.0
+
+- Choose **0–10 repair frames** per group for new Grid and Classic video carriers. Both local and uploaded video carriers default to **2**; each group has 24 data frames. The source Grid CLI exposes `--repair-frames`.
+- Update standalone or separately hosted Watch before sharing new carriers. The new ODC6 and ODC7 formats authenticate the repair count and need Watch 6.2 or later, even if a new encode uses six repair frames. Watch 6.2 still plays older ODC2–5 carriers with their original cadence.
+- Encrypted byte-store objects (ODRB) are unchanged. Provider-dependent transcoding can still make a carrier unreadable; this release does not claim new provider or rendition support.
+- The separate Jellyfin 0.1.1 download is unchanged and remains in the [6.1.0 release](https://github.com/SaintNick1214/veil/releases/tag/v6.1.0).
+
 ## VEIL 6.1.0
 
 VEIL stands for **Video Encryption for Independent Libraries**. This release adds the portable desktop and integrations to the 6.0 standalone distribution. It succeeds O-DRM 5.3.0. The major version introduces a new name and entry points. It requires no change to existing encrypted data.

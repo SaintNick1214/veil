@@ -13,7 +13,7 @@ from pathlib import Path
 
 def main():
     parser = argparse.ArgumentParser(description="VEIL · Video Encryption for Independent Libraries")
-    parser.add_argument("--version", action="version", version="VEIL 6.1.0")
+    parser.add_argument("--version", action="version", version="VEIL 6.2.0")
     parser.add_argument("--no-browser", action="store_true")
     parser.add_argument("--port", type=int, default=8765, help="owner app port")
     group = parser.add_mutually_exclusive_group()

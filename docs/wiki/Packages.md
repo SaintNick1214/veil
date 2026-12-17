@@ -1,4 +1,4 @@
-[VEIL](README.md)  /  **Deploy**  /  6.1.0
+[VEIL](README.md)  /  **Deploy**  /  6.2.0
 
 ## Install the owner CLI and static player separately
 
