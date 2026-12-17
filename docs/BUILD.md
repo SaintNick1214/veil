@@ -30,3 +30,14 @@ python tests/byte_browser.py --chrome /usr/bin/chromium --no-worker --cases incl
 ```
 
 The browser tests create private synthetic objects and temporary services on two loopback origins. They check the correct and wrong keys, seeking, captions and failure behavior. The second command exercises the bounded memory fallback. Test data, instrumentation, owner credentials and private paths are excluded from the player build. A browser playback check does not replace a complete verified restore.
+
+## Export the GitHub Wiki
+
+Edit the Markdown under [docs/wiki](wiki/README.md). Run the exporter from the source root with a new destination directory. A plain export links to `main`. For a released version, use the matching tag to keep technical references stable.
+
+```sh
+python tests/wiki_export.py
+python deploy/wiki.py --release v6.1.0 build/wiki-6.1.0
+```
+
+The exporter checks local paths and writes files only. Verify that the tag exists and that its linked sections match the guides. Compare the output with the [published Wiki](https://github.com/SaintNick1214/veil/wiki) before updating it. Preserve any independent edits.

@@ -1,10 +1,10 @@
 # VEIL · Video Encryption for Independent Libraries
 
-[**6.1.0 · Upgrade from O-DRM**](Upgrade.md)  ·  [Install the desktop app](Desktop.md)  ·  [Open a shared movie](Watch.md)  ·  [Check support](Compatibility.md)
+[**Download VEIL 6.1.0**](https://github.com/SaintNick1214/veil/releases/tag/v6.1.0)  ·  [Upgrade from O-DRM](Upgrade.md)  ·  [Install the desktop app](Desktop.md)  ·  [Open a shared movie](Watch.md)  ·  [Check support](Compatibility.md)
 
 ![Original, encrypted carrier and verified recovery of the same synthetic scene in VEIL](images/panes.png)
 
-Encrypt on your computer, keep control of the key and check what the recipient can recover. The eight-second [Orbit sample](../../static/orbit.mp4) is enough to try the entire local workflow.
+Encrypt a video on your computer, keep the key and see what a recipient can recover. The eight-second [Orbit sample](../../static/orbit.mp4) is enough to try the entire local workflow.
 
 **What comes with the desktop app?** The portable app includes video comparison, Admin, Watch and signed local storage. The command-line encoder, library worker, hooks and Jellyfin plugin are **separate installs**.
 
@@ -28,7 +28,7 @@ Encrypt on your computer, keep control of the key and check what the recipient c
 | Deploy headlessly | [Docker Compose](Docker.md) · [Homebrew, apt and dnf](Packages.md) |
 | Understand the data or contribute | [Files and formats](Formats.md) · [Compatibility](Compatibility.md) · [Build and verify](Contributing.md) |
 
-## Choose the storage format first
+## Choose the storage format
 
 | If the destination… | Choose | What happens at playback |
 | --- | --- | --- |

@@ -2,7 +2,7 @@
 
 ## What is available?
 
-**VEIL 6.1.0** · [Downloads and checksums](https://github.com/SaintNick1214/veil/releases/tag/v6.1.0). The deployment and live-service results below are historical tests of the O-DRM implementation carried into this source tree. They do not certify new packages, new deployments or changed provider behavior.
+**VEIL 6.1.0** · [Downloads and checksums](https://github.com/SaintNick1214/veil/releases/tag/v6.1.0). Use the package checks below to choose a download. The later tables show earlier device and service tests separately.
 
 | Availability | Scope |
 | --- | --- |
@@ -11,6 +11,24 @@
 | **Since O-DRM 5.3.0** | [Cloudflare R2](R2.md) via the owner CLI and [additional Jellyfin Web, Plex and Silo checks](../library.md#verification). |
 | **Migration tests** | [Upgrade, rollback and compatibility](Upgrade.md) using local synthetic media. See [how to repeat the checks](Contributing.md). |
 | **Unverified** | A passing check applies to the configuration and version tested. Check each service and client independently. |
+
+## VEIL 6.1.0 package checks
+
+All three extracted archives passed the same seven browser suites with synthetic media. These exercised MKV preview, saved keys, both carrier encoders, quality selection, a 5K original, multiple audio tracks, subtitles and the encrypted view. Four local transcode cases per platform recovered the protected payload exactly. A successful local test cannot predict a hosted rendition.
+
+| Download | Verified | Before you start |
+| --- | --- | --- |
+| [Apple Silicon](Desktop.md#apple-silicon-mac) | The public ZIP matched its checksum. A fresh command-line download opened Watch from Admin, played signed ranges, sought and restored the exact original after restart. | Ad hoc signature. No Apple Developer ID signing or notarization. Safari download and first-open policy were not tested. |
+| [Windows x64](Desktop.md#windows-x64) | Both launcher names resolved the installed Microsoft Visual C++ runtime. A simulated missing runtime displayed the prerequisite. | The ZIP is unsigned. Install the current Microsoft x64 runtime if prompted. |
+| [Linux x64](Desktop.md#linux-x86-64) | The extracted application ran on Debian 13 x86-64. Local playback, Admin, signed reads, restart and recovery passed. | Use current glibc, libstdc++ and libgcc. The binaries reference glibc 2.38 and GLIBCXX_3.4.29. |
+| [Standalone Watch](Watch.md) and [encoder](CLI.md) | Separate and included keys, seeking, missing data, corruption, expiry and wrong-key rejection. An independent restore checked the complete file. | A playback session authenticates just the chunks it reads. Keep a separate key backup. |
+| [Jellyfin 0.1.1](Jellyfin.md) | The independent rebuild reproduced the plugin archive. The DLL accepted a valid CLI-generated map and rejected expired and malformed entries. | The full server tests below are earlier runs. Withdraw the old map before replacing a movie. |
+
+Compare your download with the [published checksums](https://github.com/SaintNick1214/veil/releases/download/v6.1.0/SHA256SUMS.txt). [Repeat the package tests](../../packaging/BUILD.md#test-an-extracted-build) with a disposable library.
+
+## Earlier deployment and integration tests
+
+These measurements come from the O-DRM implementation carried into VEIL. Verify the specific client, host and provider account before relying on them.
 
 ### Desktop, playback and deployment
 
