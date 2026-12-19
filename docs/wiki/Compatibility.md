@@ -1,8 +1,14 @@
-[VEIL](README.md)  /  **Reference**  /  6.1.0
+[VEIL](README.md)  /  **Reference**
 
 ## What is available?
 
-**VEIL 6.1.0** · [Downloads and checksums](https://github.com/SaintNick1214/veil/releases/tag/v6.1.0). Use the package checks below to choose a download. The later tables show earlier device and service tests separately.
+Start with the [latest VEIL release](https://github.com/SaintNick1214/veil/releases/latest) for the portable app, standalone Watch and encoder. Check the download against the `SHA256SUMS.txt` from that same release.
+
+**Update Watch before sharing new Grid or Classic carriers.** Carriers created by VEIL 6.2 use ODC6/ODC7 and need Watch 6.2 or later, even when encoded with six repair frames. Watch 6.2 still plays older ODC2–ODC5 carriers. ODRB encrypted byte storage is unchanged. See [Upgrade](Upgrade.md) for replacing an older self-hosted Watch build.
+
+**Jellyfin 0.1.1 is separate.** Get the optional [Open in Watch plugin](Jellyfin.md) from the [VEIL 6.1.0 release](https://github.com/SaintNick1214/veil/releases/tag/v6.1.0). It adds an external link for mapped items; it does not decrypt through Jellyfin’s normal Play button.
+
+The package and integration results below apply only to the versions and configurations tested.
 
 | Availability | Scope |
 | --- | --- |
@@ -24,7 +30,7 @@ All three extracted archives passed the same seven browser suites with synthetic
 | [Standalone Watch](Watch.md) and [encoder](CLI.md) | Separate and included keys, seeking, missing data, corruption, expiry and wrong-key rejection. An independent restore checked the complete file. | A playback session authenticates just the chunks it reads. Keep a separate key backup. |
 | [Jellyfin 0.1.1](Jellyfin.md) | The independent rebuild reproduced the plugin archive. The DLL accepted a valid CLI-generated map and rejected expired and malformed entries. | The full server tests below are earlier runs. Withdraw the old map before replacing a movie. |
 
-Compare your download with the [published checksums](https://github.com/SaintNick1214/veil/releases/download/v6.1.0/SHA256SUMS.txt). [Repeat the package tests](../../packaging/BUILD.md#test-an-extracted-build) with a disposable library.
+Compare a **6.1.0** download with the [6.1.0 checksums](https://github.com/SaintNick1214/veil/releases/download/v6.1.0/SHA256SUMS.txt). [Repeat the package tests](../../packaging/BUILD.md#test-an-extracted-build) with a disposable library.
 
 ## Earlier deployment and integration tests
 
