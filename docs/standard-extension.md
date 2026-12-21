@@ -80,12 +80,14 @@ A highly compressed or late-starting rendition can still fail. Keep the tab visi
 
 ## All-websites test
 
-Use the browser test dependencies above, a local Chrome for Testing or Firefox binary and its matching WebDriver. Build Grid with `python3 grid/build.py`. The following checks start their own temporary profiles and two loopback hostnames. They generate a new encrypted video, import an offline key once before visiting the page and test both hosts without a per-site approval. The checks include ordinary video, missing and wrong keys, unreadable cross-origin video, pause, restart, unlock, custom controls, captions, seek and Forget.
+Use the browser test dependencies above, a local Chrome for Testing or Firefox binary and its matching WebDriver. Build Grid with `python3 grid/build.py`. The following checks start their own temporary profiles and two loopback hostnames. They generate a new encrypted video, import an offline key once before visiting the page and test both hosts without a per-site approval. The checks cover ordinary video, missing and wrong keys, pause, restart, unlock, captions and Forget. Two pages use the same MP4 on a separate hostname. One opts into CORS and the other leaves the video opaque. The readable case verifies both media hashes, decoded audio, forward and reverse host seeks and alignment after resizing. The opaque video stays in its native player.
 
 ```sh
 python3 tests/all_sites_browser.py chrome --packages build/standard
 python3 tests/all_sites_browser.py firefox --packages build/standard
 ```
+
+To check an existing Firefox vault, add `--previous-packages build/previous` to the Firefox command above. Put a trusted 0.5.2 or 0.5.3 XPI in that directory. The test creates a separate temporary profile, saves its test key in the previous version, closes Firefox, loads the new XPI and unlocks the same vault. It verifies playback on a new origin without entering the key again. Only 0.5.2 prompts for a site in this flow.
 
 ## Direct-frame matrix
 
