@@ -171,7 +171,7 @@ async function streamRendered(placement,signal,access) {
       'Authentication failed. The private player closed.');
     return false;
   });
-  if (!await Vault.current() || !(await sites())[origin]) throw Error();
+  if (!await Vault.current() || !await siteEnabled(origin)) throw Error();
   signal.throwIfAborted();
   await showAtSource(placement,output,signal,()=>{
     if (!signal.aborted) fail('The private streaming session closed.');

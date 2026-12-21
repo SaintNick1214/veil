@@ -19,6 +19,7 @@ from odrm.format import b64
 
 from .store import canonical, seal, transaction, unseal
 
+LIMIT = 16384  # JSON request and recipient response budget shared with the browser.
 ID = re.compile("[0-9a-f]{32}")
 OWNER = {
     "status",
@@ -204,6 +205,11 @@ def direct_items(db, grant):
     return [dict(row) for row in rows]
 
 
+def fits_enrollment(payload):
+    """Check the actual UTF-8 wire size before issuing or consuming an invite."""
+    require(len(json.dumps(payload, separators=(",", ":")).encode()) <= LIMIT, "size", 413)
+
+
 def deployment(db, store, grant, frames=None):
     """Public origins only. Never send a locator or credentials in this descriptor."""
     require(store.issuer.startswith("https://"))
@@ -238,7 +244,7 @@ def deployment(db, store, grant, frames=None):
     if frames is not None:
         # No inventory or site-specific item IDs are needed for optical
         # discovery. Only an individual video has a local exact match.
-        require(isinstance(frames, list) and 1 <= len(frames) <= 24)
+        require(isinstance(frames, list) and frames)
         require(
             db.execute(
                 """SELECT 1 FROM grants g JOIN scope s ON g.id=s.grant_id
@@ -249,9 +255,7 @@ def deployment(db, store, grant, frames=None):
         )
         approved = [jellyfin_origin(o, store.issuer) for o in frames]
         require(all(o.startswith("https://") for o in approved))
-        require(
-            approved == sorted(set(approved)) and len(set(approved + origins)) <= 24
-        )
+        require(approved == sorted(set(approved)))
         info["frames"] = approved
     return info
 
@@ -280,20 +284,12 @@ def manage(db, store, op, data, now):
         origin = jellyfin_origin(data["origin"], store.issuer)
         item, asset = identifier(data, "item"), identifier(data, "asset")
         ms = data["durationMs"]
-        require(type(ms) is int and 0 < ms <= 86400000)
+        require(type(ms) is int and 0 < ms < 2**53)
         require(
             db.execute(
                 "SELECT 1 FROM assets WHERE id=? AND disabled IS NULL AND locator IS NOT NULL",
                 (asset,),
             ).fetchone()
-        )
-        require(
-            db.execute(
-                "SELECT COUNT(*) FROM jellyfin_items WHERE asset=?", (asset,)
-            ).fetchone()[0]
-            < 24,
-            "limit",
-            409,
         )
         db.execute(
             "INSERT INTO jellyfin_items VALUES(?,?,?,?,?)",
@@ -393,6 +389,12 @@ def manage(db, store, op, data, now):
             info = deployment(db, store, grant, frames)
             public = b64(json.dumps(info, separators=(",", ":")).encode())
             require(len(public) <= 10000)
+            # Both the future device ID and the optional video ID are 32 hex digits.
+            preview = {"id": "0"*32, "grant": grant, "deployment": info,
+                       "jellyfin": direct_items(db, grant)}
+            if frames or preview["jellyfin"]:
+                preview["asset"] = "0"*32
+            fits_enrollment(preview)
             result["standard"] = f"veil://grant/v2#{public}!{token}"
         return result
     else:
@@ -498,6 +500,9 @@ def recipient(db, store, op, data, now):
                 "conflict",
                 409,
             )
+        # A changed library must not consume an invitation on a response
+        # that the recipient cannot read. A refusal rolls back enrollment.
+        fits_enrollment(result)
         return result
     device, asset = identifier(data, "device"), identifier(data, "asset")
     row = eligible(db, device, asset, now)
@@ -544,7 +549,7 @@ def recipient(db, store, op, data, now):
         )
         origin, item = jellyfin_origin(pair["origin"], issuer), identifier(pair, "item")
         ms = pair["durationMs"]
-        require(type(ms) is int and 0 < ms <= 86400000)
+        require(type(ms) is int and 0 < ms < 2**53)
         require(
             db.execute(
                 """SELECT 1 FROM jellyfin_items j JOIN devices d ON d.id=?

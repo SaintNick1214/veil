@@ -1,5 +1,5 @@
 'use strict';
-// Activated only on explicitly approved publisher pages. No page events can open it.
+// Only a validated message from the extension player can open a surface.
 (() => {
   if (window.top !== window || globalThis.veilSlotInstalled) return;
   const ext = globalThis.browser ?? chrome;
@@ -50,7 +50,13 @@
     return ['x','y','width','height'].every(k=>Math.abs(b[k]-actual[k])<=.5);
   }
   async function eligible(id,pair) {
-    const match = await readEvidence(globalThis.veilActiveConfig,location.origin,true);
+    const config = globalThis.veilActiveConfig;
+    // A pairing selected in the extension must still match the exact live
+    // library item, duration and any visible public Grid identity.
+    const paired = !!(pair && config?.standard && config.issuerOnly);
+    const seen = paired && globalThis.veilGrid?.match();
+    if (seen && seen.id !== id) return null;
+    const match = await readEvidence(paired ? {...config,rendered:false} : config,location.origin,true);
     if ((pair || match?.pair) && (!pair || !match?.pair || match.pair.item !== pair.item ||
         match.pair.origin !== pair.origin || match.pair.durationMs !== pair.durationMs)) return null;
     return match?.id === id && match.video?.isConnected && !match.video.mediaKeys ? match : null;
@@ -261,16 +267,21 @@
       }
     }
     if (!['surface-stage','surface-commit'].includes(msg.type)) return;
-    ext.storage.local.get('enabled').then(record=>{
-      if (!record.enabled?.[location.origin]) return false;
+    const access = globalThis.veilMediaOrigin.standard
+      ? ext.runtime.sendMessage({type:'veil-can-observe'})
+      : ext.storage.local.get('enabled').then(record => !!record.enabled?.[location.origin]);
+    access.then(allowed=>{
+      if (!allowed || (globalThis.veilMediaOrigin.standard && !globalThis.veilObserver)) return false;
       return msg.type==='surface-stage' ? stage(msg.id,msg.tag,msg.pair,msg.grid) : commit(msg.id,msg.tag,msg.duration);
     }).then(respond,()=>respond(false));
     return true;
   });
   ext.storage.onChanged.addListener((changes,area)=>{
     if (area==='local' && changes.directItems && slot?.pair) close();
-    if (area==='local' && changes.frameSites && slot?.grid && !changes.frameSites.newValue?.[location.origin]) close();
-    if (area==='local' && changes.enabled && !changes.enabled.newValue?.[location.origin]) close();
+    if (area!=='local') return;
+    if (globalThis.veilMediaOrigin.standard) {
+      if (changes.detectionPaused?.newValue || changes.siteAccessEpoch) close();
+    } else if (changes.enabled && !changes.enabled.newValue?.[location.origin]) close();
   });
   window.addEventListener('pagehide',close);
   window.addEventListener('resize',()=>{

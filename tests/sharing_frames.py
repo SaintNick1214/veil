@@ -184,13 +184,12 @@ class FrameSites:
             # A single moving video beside a paused one is a valid target.
             # Start two equal-size carriers in the same gesture to test ambiguity.
             "/multiple": intro
-            + '<button id="play">Play both</button>'
+            + "<style>video{width:560px;height:315px;margin:8px auto}</style>"
             + '<video controls playsinline src="/movie.mp4"></video>' * 2
-            + """<script>
+            + """<button id="play">Play both</button><script>
             document.getElementById('play').onclick=()=>{
-              for(const v of document.querySelectorAll('video')) v.play();
-            };
-            </script>""",
+              for (const video of document.querySelectorAll('video')) video.play();
+            };</script>""",
             "/adaptive": intro
             + """<div id="stage"><video playsinline></video></div>
             <button id="play">Play</button><script>

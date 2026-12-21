@@ -25,7 +25,7 @@ Keep the original, matching key and any receipt. Start with the [Orbit sample](.
 
 ### YouTube extension preview
 
-If a VEIL upload still shows blocks, check the [0.5.2 install and playback steps](YouTube.md#troubleshooting). Keep the extension vault unlocked, confirm visible-frame access for the exact watch site and restart the video from the beginning. Never post the viewing key or grant link.
+If a VEIL upload still shows blocks, check the [0.5.6 install and playback steps](YouTube.md#troubleshooting). Keep the extension vault unlocked, confirm browser website access, reload the page and play from the beginning. For a grant, check that it covers the exact watch origin. Never post the viewing key or grant link.
 
 ### Watch, access and recovery
 

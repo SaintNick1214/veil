@@ -15,7 +15,7 @@
 **Playback**
 
 - [Watch and share](Watch.md)
-- [YouTube extension](YouTube.md) · 0.5.2 preview
+- [YouTube extension](YouTube.md) · 0.5.6 preview
 - [Local storage](Local-storage.md)
 - [Self-host Watch](HTTPS.md)
 - [Mobile and Safari](Mobile.md)

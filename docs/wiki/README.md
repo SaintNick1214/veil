@@ -19,7 +19,7 @@ Encrypt a video on your computer, keep the key and see what a recipient can reco
 | Try the desktop app offline | [Desktop quick start](Desktop.md) → [First movie](First-movie.md) → [Quality and size](Quality-and-size.md) |
 | Save an exact original and seek in the browser | [Command line](CLI.md) → [Encode and restore](Encode-and-restore.md) → [Local storage](Local-storage.md) |
 | Watch a link somebody sent me | [Watch and share](Watch.md) · [Mobile and Safari](Mobile.md) · [Troubleshooting](Troubleshooting.md) |
-| Play an authorized VEIL upload on its YouTube watch page | [YouTube playback in place](YouTube.md) · Extension 0.5.2 source preview, separate from the desktop download |
+| Play an authorized VEIL upload on its YouTube watch page | [YouTube playback in place](YouTube.md) · Extension 0.5.6 source preview, separate from the desktop download |
 | Configure services and monitor processing | [Admin Center](Admin.md) · [Jobs and recovery](Jobs.md) · [Security and backups](Security.md) |
 | Put encrypted data in object storage | [S3 and RustFS](S3.md) · [Cloudflare R2](R2.md) (CLI) · [Self-host Watch](HTTPS.md) |
 | Use a provider that converts uploaded video | [Cloudflare Stream](Cloudflare-Stream.md) · [Mux](Mux.md) · [PeerTube](PeerTube.md) · [Grid provider CLI](Provider-CLI.md) |

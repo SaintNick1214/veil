@@ -1,7 +1,8 @@
 'use strict';
-// On an enabled origin, sample one visible, unprotected, origin-clean video.
+// Sample one visible, unprotected video through the browser’s normal canvas API.
 // This isolated world receives no keys, invites, plaintext, URLs or grants.
 function startGridObserver(config, signal, report, rescan) {
+  const math = Math;
   const api = globalThis.browser ?? chrome;
   const {valid, erasures} = globalThis.veilGridRows;
   // The current Grid envelope has a zero high word and a uint32 byte length.
@@ -13,8 +14,8 @@ function startGridObserver(config, signal, report, rescan) {
   const blocked = new WeakSet();
   let current;
   const authorized = config.rendered && config.surfaces[location.origin]?.includes(location.origin) &&
-    (config.standard ? location.protocol === 'https:' : location.hostname === '127.0.0.1') &&
-    window.top === window && isSecureContext;
+    (config.standard ? /^https?:$/.test(location.protocol) :
+      location.hostname === '127.0.0.1' && isSecureContext) && window.top === window;
   if (!authorized) return {match:()=>null,pending:()=>true};
 
   // The player and controls stay put. The private iframe follows the video's
@@ -37,7 +38,7 @@ function startGridObserver(config, signal, report, rescan) {
     try { source = new URL(localSource(video)); } catch { return false; }
     // Cross-origin frames must already be readable by ordinary canvas.
     // Never request a stream or change a video's CORS settings.
-    if (![location.protocol,'blob:'].includes(source.protocol) || source.username || source.password ||
+    if (![location.protocol,'https:','blob:'].includes(source.protocol) || source.username || source.password ||
         (!config.standard && source.origin !== location.origin)) return false;
     const rect = video.getBoundingClientRect();
     return rect.width > 0 && rect.height > 0 && rect.right > 0 && rect.bottom > 0 &&
@@ -57,6 +58,14 @@ function startGridObserver(config, signal, report, rescan) {
     return s?.notified && s.route === location.href && single() === s.video && localSource(s.video) === s.src ?
       {id:s.id,video:s.video,grid:s.grid,clock:!s.video.controls} : null;
   }
+  // A restart or a late first frame can skip the public prefix. Later
+  // rows identify the format only. They cannot supply an asset or a key.
+  function missingPrefix(video = null) {
+    const s=current;
+    return !!(s?.advanced && (!video || video === s.video) && !s.grid && !s.notified && !s.stopped &&
+      s.route===location.href && !s.video.seeking && single()===s.video &&
+      localSource(s.video)===s.src);
+  }
   function pending() {
     if (current && !current.layout && current.misses>=12 && !current.soft.suspected()) return false;
     if (current?.notified || (current && !current.stopped)) return true;
@@ -66,7 +75,7 @@ function startGridObserver(config, signal, report, rescan) {
       !v.srcObject && !v.error && v.currentSrc && v.readyState < 2 && !blocked.has(v));
   }
   function finish(s) {
-    clearInterval(s.timer);
+    clearTimeout(s.timer);
     if (s.frame !== undefined) s.video.cancelVideoFrameCallback(s.frame);
     if(!s.stopped && (s.notified || s.layout)) progress(s,s.earlyReady||s.completed.size===s.blocks?'received':'stopped',true);
     s.stopped = true;
@@ -96,13 +105,17 @@ function startGridObserver(config, signal, report, rescan) {
         view.getUint32(8) !== 0 || view.getUint32(16) !== 0x4f445242 ||
         view.getUint32(20) !== 0x02000000) throw Error();
     const size = view.getUint32(12);
-    const blocks = Math.ceil((size+16)/(24*s.layout.width));
+    const blocks = math.ceil((size+16)/(24*s.layout.width));
     // Delivery frame rate and presentation length can change independently.
     // The authenticated record reader verifies lengths before rendering.
     if (size <= 552 || size > limit) throw Error();
     s.blocks = blocks;
     s.id = Array.from(bytes.subarray(24,40), x=>x.toString(16).padStart(2,'0')).join('');
-    s.grid = {tag:crypto.randomUUID(),size,blocks,step:s.layout.step};
+    // randomUUID is unavailable on HTTP. The port tag only correlates
+    // local messages and is never used as an authentication credential.
+    const tag = Array.from(crypto.getRandomValues(new Uint8Array(18)),
+      n => n.toString(16).padStart(2,'0')).join('');
+    s.grid = {tag,size,blocks,step:s.layout.step};
     if (config.progressive && size>2*24*4038 &&
         (s.video.controls || clockLayout(s.video))) s.grid.progressive=true;
   }
@@ -121,7 +134,7 @@ function startGridObserver(config, signal, report, rescan) {
     if (!s.layout) {
       if (index > 3) return;
       s.layout = layout;
-      s.blocks = Math.ceil((limit+16)/(24*layout.width));
+      s.blocks = math.ceil((limit+16)/(24*layout.width));
     }
     if (s.layout !== layout || index >= s.blocks || s.completed.has(index)) return;
     // Permit neighbors that finish first. Keep only a bounded amount of
@@ -134,6 +147,10 @@ function startGridObserver(config, signal, report, rescan) {
     const payload = row.subarray(8,-4);
     rows.set(shard,payload);
     if (!index && !shard && !s.grid) announce(s,payload);
+    if (index>0 && rows.size>=6 && !s.grid && !s.advanced && !s.video.paused) {
+      s.advanced=true;
+      rescan();
+    }
     // A player may open a temporary first frame, seek and reload it.
     // Require advancing, distinct, CRC-checked rows before an issuer check.
     if (!index && rows.size>=6 && !s.video.paused) notify(s);
@@ -157,13 +174,13 @@ function startGridObserver(config, signal, report, rescan) {
   function fineRow(s, rgba, coarse) {
     if (s.stopped || s.layout?.step!==24) return;
     const index = new DataView(coarse.buffer).getUint32(3);
-    const count = s.grid ? Math.ceil((s.grid.size + 16)/(24*4038)) : 1;
+    const count = s.grid ? math.ceil((s.grid.size + 16)/(24*4038)) : 1;
     if (index >= count || s.fineDone.has(index)) return;
     let rows=s.fine.get(index);
     if (rows?.has(coarse[7])) return;
     const row=new Uint8Array(4050);
     for (let k=0;k<32400;k++) {
-      const tile=Math.floor(k/720)*80+Math.floor((k%240)/3);
+      const tile=math.floor(k/720)*80+math.floor((k%240)/3);
       const bit=(coarse[tile>>3]>>(7-(tile&7)))&1;
       if (rgba[4*k+1]>=(bit ? 212 : 44)) row[k>>3]|=128>>(k&7);
     }
@@ -192,7 +209,7 @@ function startGridObserver(config, signal, report, rescan) {
   function coarseSamples(rgba,count) {
     const center=new Uint8Array(count),mean=new Uint8Array(count),weighted=new Uint8Array(count);
     for (let bit=0; bit<count; bit++) {
-      const start=4*(Math.floor(bit/80)*720+3*(bit%80))+1;
+      const start=4*(math.floor(bit/80)*720+3*(bit%80))+1;
       let sum=0;
       for (let dy=0;dy<3;dy++) {
         const j=start+dy*960;
@@ -200,8 +217,8 @@ function startGridObserver(config, signal, report, rescan) {
       }
       const c=rgba[start+964];
       center[bit]=c;
-      mean[bit]=Math.round(sum/9);
-      weighted[bit]=Math.round((9*c+sum)/18);
+      mean[bit]=math.round(sum/9);
+      weighted[bit]=math.round((9*c+sum)/18);
     }
     return [center,mean,weighted];
   }
@@ -211,7 +228,7 @@ function startGridObserver(config, signal, report, rescan) {
     return result;
   }
   function decode(layout,rgba) {
-    const total=Math.ceil((limit+16)/(24*layout.width));
+    const total=math.ceil((limit+16)/(24*layout.width));
     if (layout.step===8) {
       const row=new Uint8Array(4050);
       for(let i=0;i<32400;i++) if(rgba[4*i+1]>=126) row[i>>3]|=128>>(i&7);
@@ -266,12 +283,12 @@ function startGridObserver(config, signal, report, rescan) {
     const dst=new Uint8Array(240*135*4)
     try{
       for(let y=0;y<135;y++){
-        const py=Math.max(0,(y+.5)*h/135-.5),ay=Math.floor(py),by=Math.min(ay+1,h-1),v=py-ay
+        const py=math.max(0,(y+.5)*h/135-.5),ay=math.floor(py),by=math.min(ay+1,h-1),v=py-ay
         for(let x=0;x<240;x++){
-          const px=Math.max(0,(x+.5)*w/240-.5),ax=Math.floor(px),bx=Math.min(ax+1,w-1),u=px-ax
+          const px=math.max(0,(x+.5)*w/240-.5),ax=math.floor(px),bx=math.min(ax+1,w-1),u=px-ax
           const a=raw[4*(ay*w+ax)+1]*(1-u)+raw[4*(ay*w+bx)+1]*u
           const b=raw[4*(by*w+ax)+1]*(1-u)+raw[4*(by*w+bx)+1]*u
-          dst[4*(y*240+x)+1]=Math.round(a*(1-v)+b*v)
+          dst[4*(y*240+x)+1]=math.round(a*(1-v)+b*v)
         }
       }
       return dst
@@ -279,17 +296,25 @@ function startGridObserver(config, signal, report, rescan) {
   }
 
   function progress(s,event='reading',force=false){
+    // Never announce ordinary videos, canvas failures or their dimensions.
+    if (config.standard && !s.layout && !s.notified) return;
     const now=performance.now();
     if(!force && s.lastReport && now-s.lastReport<900)return;
     s.lastReport=now;
     const groups=[...s.groups.entries()].slice(-4).map(([n,rows])=>[n,rows.size]);
     api.runtime.sendMessage({type:'veil-frame-progress',event,scanned:s.scanned,
+      missingPrefix:!!(s.advanced && !s.grid),
       height:s.video.videoHeight,width:s.video.videoWidth,complete:s.completed.size,
       total:s.grid?.blocks||0,groups}).catch(()=>{});
   }
   function read(s) {
     if (s !== current || s.stopped) return;
     const v = s.video;
+    // Avoid layout work and frame reads on each callback for ordinary
+    // video. New load, seek, visibility and navigation events still reset.
+    if (s.misses>=12 && !s.layout && !s.soft.suspected() &&
+        s.route===location.href && localSource(v)===s.src &&
+        performance.now()-s.probed<900) return;
     if ((v.seeking || (s.seeking && v.readyState<2)) && bufferedSeek(s)) {
       s.seeking=true;
       return;
@@ -297,13 +322,16 @@ function startGridObserver(config, signal, report, rescan) {
     s.seeking=false;
     if (s.route !== location.href || single() !== v || localSource(v) !== s.src || v.seeking) return stop(s);
     if (s.last === v.currentTime) return;
+    const count=v.getVideoPlaybackQuality?.().totalVideoFrames;
+    // Repeated polls within a displayed frame contain the same data.
+    if (count && count===s.lastCount && v.currentTime>=s.last &&
+        v.currentTime-s.last<.1) return;
+    s.lastCount=count;
     s.last = v.currentTime;
     try {
       // A short initial probe backs off for ordinary playback. This lets
       // a single-page player reuse its element without a new load event.
-      const now=performance.now();
-      if (!s.layout && !s.soft.suspected() && s.misses>=12 && now-s.probed<900) return;
-      s.probed=now;
+      s.probed=performance.now();
       const rgba=sample(s);
       try {
         s.scanned++;
@@ -316,7 +344,8 @@ function startGridObserver(config, signal, report, rescan) {
             if(layout.step===24 && !s.stopped)fineRow(s,rgba,packet);
           }
           if (repaired && !s.stopped) accept(s,layout,repaired);
-          for (const row of s.soft.drain()) {
+          const nearEnd = v.duration - v.currentTime <= .07;
+          for (const row of s.soft.drain(nearEnd)) {
             if (s.stopped) break;
             accept(s,layouts[1],row);
           }
@@ -348,13 +377,25 @@ function startGridObserver(config, signal, report, rescan) {
       soft:globalThis.veilGridRepair.temporal(coarseSamples,header), scanned:0, lastReport:0};
     function frame() {
       if (s !== current || s.stopped) return;
-      if (typeof video.requestVideoFrameCallback==='function') s.frame = video.requestVideoFrameCallback(frame);
       read(s);
+      if (!s.stopped && typeof video.requestVideoFrameCallback==='function' &&
+          (s.layout || s.misses<12 || s.soft.suspected())) {
+        s.frame = video.requestVideoFrameCallback(frame);
+      } else s.frame = undefined;
     }
-    // rVFC is best-effort. Timed reads only while the visible element
-    // advances cover missed callbacks. Valid row IDs suppress duplicates.
-    s.timer = setInterval(()=>{ if (!video.paused) read(s); },12);
+    // rVFC is best-effort. Supplement it while identifying or reading a
+    // carrier. After the initial probe, ordinary videos sleep between probes.
+    function poll() {
+      if (s !== current || s.stopped) return;
+      if (!video.paused) read(s);
+      if (s.stopped) return;
+      const ordinary = s.misses >= 12 && !s.layout && !s.soft.suspected();
+      if (!ordinary && s.frame === undefined && typeof video.requestVideoFrameCallback==='function')
+        s.frame = video.requestVideoFrameCallback(frame);
+      s.timer = setTimeout(poll, ordinary ? 950 : video.paused ? 180 : 12);
+    }
     frame();
+    poll();
   }
   function listen(port) {
     const s = current;
@@ -415,5 +456,5 @@ function startGridObserver(config, signal, report, rescan) {
     stop(current);
   },{once:true});
   start();
-  return {match,pending};
+  return {match,pending,missingPrefix};
 }

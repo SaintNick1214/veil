@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -15,12 +16,12 @@ BUILD = ROOT / "integrations/browser-extension/build.py"
 def verify():
     with tempfile.TemporaryDirectory() as tmp:
         a, b = Path(tmp) / "first", Path(tmp) / "repeat"
-        # The default and the published 0.5.2 command must be identical.
+        # The default and the published 0.5.6 command must be identical.
         subprocess.run([sys.executable, BUILD, a], check=True)
         subprocess.run([sys.executable, BUILD, b, "--standard"], check=True)
         checksums = []
         for name, ext in [("chrome", "zip"), ("firefox", "xpi")]:
-            path = a / f"VEIL-0.5.2-{name}-review.{ext}"
+            path = a / f"VEIL-0.5.6-{name}-review.{ext}"
             assert list(a.glob("*." + ext)) == [path]
             assert path.read_bytes() == (b / path.name).read_bytes()
             checksums.append(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}")
@@ -52,10 +53,11 @@ def verify():
                     "progressive": True,
                 }
                 manifest = json.loads(z.read("manifest.json"))
-                assert manifest["version"] == "0.5.2"
+                assert manifest["version"] == "0.5.6"
                 player = z.read("player.html").decode()
-                assert "0.5.2</footer>" in player
+                assert "0.5.6</footer>" in player
                 assert "Grant link or viewing key" in player
+                assert 'id="allow-websites"' in player
                 assert player.index("access.js") < player.index("device.js")
                 assert player.index("grid-records.js") < player.index("grid-reader.js")
                 if name == "firefox":
@@ -66,32 +68,53 @@ def verify():
                     f"grid-{name}.js"
                     for name in ("rows", "frames", "records", "reader", "repair")
                 } <= set(z.namelist())
-                assert not manifest.get("host_permissions")
-                assert not manifest.get("content_scripts")
-                assert set(manifest["permissions"]) == {
-                    "activeTab",
-                    "scripting",
-                    "storage",
-                }
-                assert manifest["optional_host_permissions"] == [
-                    "https://*/*", "http://127.0.0.1/*", "http://localhost/*"
+                websites = ["http://*/*", "https://*/*"]
+                assert manifest["host_permissions"] == websites
+                assert "optional_host_permissions" not in manifest
+                assert set(manifest["permissions"]) == {"scripting", "storage"}
+                scripts = [
+                    "media-origin.js",
+                    "detect.js",
+                    "grid-rows.js",
+                    "grid-repair.js",
+                    "grid-frames.js",
+                    "placement.js",
+                    "observe.js",
                 ]
+                assert manifest["content_scripts"] == [
+                    {
+                        "matches": websites,
+                        "js": scripts,
+                        "run_at": "document_start",
+                        "all_frames": False,
+                    }
+                ]
+                assert set(scripts) <= set(z.namelist())
                 assert manifest["web_accessible_resources"] == [
-                    {"resources": ["surface.html"], "matches": ["https://*/*"]}
+                    {"resources": ["surface.html"], "matches": websites}
                 ]
                 csp = manifest["content_security_policy"]["extension_pages"]
                 assert "script-src 'self';" in csp and "unsafe-" not in csp
-                assert "connect-src https: http://127.0.0.1:* http://localhost:*;" in csp
-                assert "http:" not in csp.replace("http://127.0.0.1:* http://localhost:*", "")
+                assert (
+                    "connect-src https: http://127.0.0.1:* http://localhost:*;" in csp
+                )
+                assert "frame-ancestors http: https:" in csp
                 assert "access.js" in z.namelist()
             print(
-                name, "PASS reproducible archive with no deployment or granted origins"
+                name,
+                "PASS reproducible archive, all HTTP(S) sites and no embedded deployment",
             )
         for directory in (a, b):
             assert (directory / "SHA256SUMS.txt").read_text().splitlines() == checksums
         subprocess.run(
             ["node", ROOT / "tests/plex_adapter.mjs", a / "chrome", a / "firefox"],
             check=True,
+        )
+        subprocess.run(
+            ["node", ROOT / "tests/rendered_repeats.mjs", a / "chrome", a / "firefox"],
+            check=True,
+            cwd=ROOT,
+            env={**os.environ, "PYTHON": sys.executable},
         )
         # Do not silently accept an old deployment command and ship a
         # package with very different permissions from what its owner expects.

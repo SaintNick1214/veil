@@ -242,6 +242,7 @@ static/vault.js
 static/veil.svg
 static/viewer-core.js
 stream.py
+tests/all_sites_browser.py
 tests/av_signal.js
 tests/byte_browser.py
 tests/byte_checks.py
@@ -302,6 +303,7 @@ tests/rendered_guards.py
 tests/rendered_local.py
 tests/rendered_records.mjs
 tests/rendered_renditions.py
+tests/rendered_repeats.mjs
 tests/repair_browser.py
 tests/repair_cadence.py
 tests/resumable.py

@@ -1,6 +1,6 @@
 # VEIL deployment and compatibility
 
-**Extension 0.5.2 preview** · A [VEIL Grid upload on YouTube](wiki/YouTube.md) played with audio and seeking in desktop Firefox. See the [test matrix](../integrations/browser-extension/TEST-MATRIX.md) for local checks and limits.
+**Extension 0.5.6 preview** · The owner confirmed a [VEIL Grid upload on YouTube](wiki/YouTube.md) with 0.5.2 and [local and hosted Plex Web](../integrations/browser-extension/README.md#plex-web-playback) with 0.5.5 on desktop Firefox and Chrome. See the [test matrix](../integrations/browser-extension/TEST-MATRIX.md) for local checks and limits.
 
 The following reports describe the versions tested before the rebrand. See [current coverage](wiki/Compatibility.md) and [migration checks](wiki/Upgrade.md).
 

@@ -159,14 +159,37 @@ class IssuerContainer:
     """
 
 
+class RangeMeter(Storage):
+    """Record only numeric offsets for the generated, signed test object."""
+
+    def do_GET(self):
+        parts = self.headers.get("Range", "").removeprefix("bytes=").split("-")
+        if len(parts) == 2 and all(p.isdecimal() for p in parts):
+            self.server.ranges.append(tuple(map(int, parts)))
+        else:
+            self.server.ranges.append(None)
+        return super().do_GET()
+
+
 class Deployment:
     def __init__(
-        self, ctx, directory, label, ca, cert, key, *, frames=None, compose=False
+        self,
+        ctx,
+        directory,
+        label,
+        ca,
+        cert,
+        key,
+        *,
+        frames=None,
+        compose=False,
+        large=False,
     ):
         directory.mkdir()
         self.root = directory
         self.ca = ca
         self.label = label
+        self.large = large and label == "b"
         self._counts = Counter()
         self.admin_port = port()
         self.fronts = []
@@ -222,7 +245,7 @@ class Deployment:
 
             ctx.enter_context(listen(counted, api_port))
         if label == "b":
-            presentation, self.asset, _ = publish(directory, 35)
+            presentation, self.asset, _ = publish(directory, 360 if self.large else 35)
         else:
             (directory / "objects").mkdir()
         storage = Server(
@@ -231,7 +254,8 @@ class Deployment:
             secrets.token_bytes(32),
             "https://watch.localhost",
         )
-        storage.RequestHandlerClass = Storage
+        storage.ranges = []
+        storage.RequestHandlerClass = RangeMeter if self.large else Storage
         storage.reads = 0
         storage.seeking = storage.large = False
         self.storage = storage
@@ -424,11 +448,12 @@ uvicorn.run(server.app, host="127.0.0.1", port=server.PORT, log_level="critical"
             "password": self.password,
             "asset": self.asset,
             "captions": self.label == "b",
+            "large": self.large,
         }
 
 
 @contextmanager
-def deployments(*, compose=False):
+def deployments(*, compose=False, large=False):
     os.umask(0o077)
     with (
         tempfile.TemporaryDirectory(
@@ -447,14 +472,18 @@ def deployments(*, compose=False):
         ]
         ca, cert, key = tls(root, local_names=names)
         owners = [
-            Deployment(ctx, root / label, label, ca, cert, key, compose=compose)
+            Deployment(
+                ctx, root / label, label, ca, cert, key, compose=compose, large=large
+            )
             for label in "ab"
         ]
         assert owners[0].asset != owners[1].asset and owners[0].item != owners[1].item
         yield root, ca, owners
 
 
-def exercise(name, packages, root, ca, owners, launch=None, previous=None):
+def exercise(
+    name, packages, root, ca, owners, launch=None, previous=None, late_start=False
+):
     def hashes():
         return {
             p.relative_to(packages): hashlib.sha256(p.read_bytes()).digest()
@@ -464,8 +493,14 @@ def exercise(name, packages, root, ca, owners, launch=None, previous=None):
 
     original = hashes()
     entries = [owner.entry() for owner in owners]
+    if late_start:
+        for entry in entries:
+            entry["late_start"] = True
 
     def action(op):
+        if op == "ranges":
+            assert owners[1].large
+            return list(owners[1].storage.ranges)
         if op == "stats":
             return [{**owner.counts, "reads": owner.storage.reads} for owner in owners]
         assert op in ("revoke0", "revoke1")
@@ -494,11 +529,22 @@ if __name__ == "__main__":
         type=Path,
         help="Trusted 0.4.0 standard build directory for an isolated upgrade check.",
     )
+    parser.add_argument(
+        "--large",
+        action="store_true",
+        help="Test a six-minute captioned movie and seek beyond 32 MiB in the second library.",
+    )
+    parser.add_argument(
+        "--late-start",
+        action="store_true",
+        help="Seek past the public header on both stock players before testing paired playback.",
+    )
     args = parser.parse_args()
-    with deployments(compose=args.compose_issuer) as fixture:
+    with deployments(compose=args.compose_issuer, large=args.large) as fixture:
         exercise(
             args.browser,
             args.packages.resolve(),
             *fixture,
             previous=args.previous_packages,
+            late_start=args.late_start,
         )

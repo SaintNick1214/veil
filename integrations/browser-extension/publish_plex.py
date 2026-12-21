@@ -24,7 +24,7 @@ def binding(origin, machine, rating_key, part_path, asset, duration_ms):
     if not (
         re.fullmatch(r"[0-9a-f]{32}", asset)
         and type(duration_ms) is int
-        and 0 < duration_ms <= 86400000
+        and 0 < duration_ms < 2**53
     ):
         raise ValueError("Check the asset and duration.")
     return {

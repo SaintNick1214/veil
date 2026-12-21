@@ -104,11 +104,19 @@ assert.equal(siteFor('https://www.youtube.com./watch'),null);
 assert.equal(siteFor('https://user@app.plex.tv/'),null);
 assert.equal(siteFor('https://example.org:8888/a?discard=1'),'https://example.org:8888');
 assert.equal(siteFor('javascript:void(0)'),null);
-assert.equal(siteFor('http://127.0.0.1:8787/'),null);
+// Website access is independent of the issuer and storage trust checks.
+assert.equal(siteFor('http://127.0.0.1:8787/'),'http://127.0.0.1:8787');
+assert.equal(siteFor('http://video.example:8000/movie?x=1'),'http://video.example:8000');
+for (const page of ['file:///tmp/video.mp4','about:config','chrome://settings/',
+                    'http://user@example.org','http://example.org:0/']) {
+  assert.equal(siteFor(page),null);
+}
 const access = new Function((await js('access.js')) + '\nreturn VeilAccess;')();
 assert.equal(access.parse(input.key).type, 'key');
 assert.equal(access.parse(input.link).type, 'watch');
 assert.equal(access.parse(input.link + ' ' + input.key).id, input.id);
+assert.equal(access.parse(input.link + '\n' + input.key).id, input.id);
+assert.throws(() => access.parse(input.link.replace(/^https?:\/\/[^/]+/, 'http://video.example')), access.InvalidAccess);
 assert.throws(() => access.parse(input.key + ' ' + input.wrong), access.InvalidAccess);
 assert.throws(() => access.parse('ordinary text'), access.InvalidAccess);
 assert.equal(siteFor('https://user:pass@example.org'),null);

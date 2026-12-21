@@ -38,7 +38,7 @@ def duration(path, *, silent=False):
     if silent and info["streams"] != [{"codec_name": "h264", "codec_type": "video"}]:
         raise ValueError("Only a silent, single-track H.264 carrier is eligible.")
     seconds = float(info["format"]["duration"])
-    if not math.isfinite(seconds) or not 0 < seconds <= 86400:
+    if not math.isfinite(seconds) or not 0 < seconds * 1000 < 2**53:
         raise ValueError("Unsupported movie duration.")
     return seconds
 

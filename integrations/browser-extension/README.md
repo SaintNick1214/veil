@@ -1,12 +1,12 @@
-# VEIL Private Player 0.5.2
+# VEIL Private Player 0.5.6
 
 [Install and try a YouTube carrier](../../docs/wiki/YouTube.md) · [Prepare a carrier and grant](../../docs/standard-extension.md#owner) · [Verification matrix](TEST-MATRIX.md)
 
-This is the only browser extension under development. One standard build produces unsigned Firefox and Chrome review packages. It contains no owner, store, library or preapproved site. Recipients choose which HTTPS sites to enable. The extension ships separately from desktop VEIL and Watch.
+This is the only browser extension under development. One standard build produces unsigned Firefox and Chrome review packages. It contains no owner, store, library or preapproved site. VEIL requests access to all HTTP and HTTPS websites at installation. Online grants still cover only the exact origins approved by the owner. The extension ships separately from desktop VEIL and Watch.
 
 ## Build from this checkout
 
-Use the 0.5.2 source tree, Python 3.12+, Node 24 and npm. From the repository root, use a new output directory.
+Use the 0.5.6 source tree, Python 3.12+, Node 24 and npm. From the repository root, use a new output directory.
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
@@ -19,16 +19,16 @@ The two checksums verify the generated archives. They are local checks, independ
 
 ## Install in a dedicated test profile
 
-- **Firefox 142+** · In `about:debugging#/runtime/this-firefox` choose **Load Temporary Add-on** and select `build/standard/VEIL-0.5.2-firefox-review.xpi`. Reload it after a restart. Normal permanent installs require [Mozilla signing](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/).
-- **Desktop Chrome** · In `chrome://extensions` enable **Developer mode** and [load the unpacked folder](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world) `build/standard/chrome/`. Alternatively, extract `VEIL-0.5.2-chrome-review.zip` and choose the folder containing `manifest.json`. Keep that path stable.
+- **Firefox 142+** · In `about:debugging#/runtime/this-firefox` choose **Load Temporary Add-on** and select `build/standard/VEIL-0.5.6-firefox-review.xpi`. Reload it after a restart. Normal permanent installs require [Mozilla signing](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/).
+- **Desktop Chrome** · In `chrome://extensions` enable **Developer mode** and [load the unpacked folder](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world) `build/standard/chrome/`. Alternatively, extract `VEIL-0.5.6-chrome-review.zip` and choose the folder containing `manifest.json`. Keep that path stable.
 
 ## First playback
 
-Open an authorized VEIL Grid upload, then choose VEIL from the toolbar. Create or unlock **Device vault** using a passphrase of at least 12 characters. In **Shared access → Grant link or viewing key**, paste the matching ODRK2 text or a one-time invitation. Review the site and issuer before choosing **Save key and enable** or **Trust and save**. Approve only the intended permissions.
+Open an authorized VEIL Grid upload, then choose VEIL from the toolbar. Create or unlock **Device vault** using a passphrase of at least 12 characters. In **Shared access → Grant link or viewing key**, paste the matching ODRK2 text or a one-time invitation. For a viewing key choose **Save key to vault**. For an invitation review the issuer and sites before choosing **Trust and save**. If **Website access needed** appears after an update, choose **Allow access to all websites** and review the browser prompt.
 
 Leave the vault tab open and unlocked. Return to the original page, reload and play from the beginning. Look for the restored picture in the same player position, listen for audio and seek back a few seconds. Select **Play video** there if prompted. A blocked or unreadable carrier may remain visible. [Troubleshooting](../../docs/wiki/YouTube.md#troubleshooting) covers access, permissions and incomplete frames.
 
-The [0.5.2 owner and recipient guide](../../docs/standard-extension.md) explains the HTTPS invitation, issuer checks, independent keys, playback limits and how to stop automatic detection. Revocation can prevent future grant issuance. Anyone holding the offline key can still use it.
+The [0.5.6 owner and recipient guide](../../docs/standard-extension.md) explains the HTTPS invitation, issuer checks, independent keys, playback limits and how to stop automatic detection. Revocation can prevent future grant issuance. Anyone holding the offline key can still use it.
 
 ## Optional signed storage
 
@@ -48,6 +48,10 @@ For a library with a compatible Grid carrier, first try [direct frame playback](
 6. **Remove pairing** blocks new paired opens for that item. **Revoke grant** blocks new issuance for the whole grant. Neither operation retracts an independent key or an existing authenticated session. When changing a publication, retire outstanding invites and old device enrollments as needed.
 
 This optional fallback uses the stock Web client. Keep the [separate Jellyfin plugin](../jellyfin/README.md) and existing Watch handoffs in place. The browser uses the public item in the stock Direct Play route and standard HTML media timing. The private source remains the separately stored authenticated ODRB. No Jellyfin query string, login, hosted media bytes or pixels go to the issuer. Jellyfin HLS, transcodes, custom paths, native apps, fullscreen and casting are outside this proof.
+
+## Plex Web playback
+
+The [direct frame reader](../../docs/standard-extension.md#frame-playback-limits) works with a compatible, readable carrier. Use the same saved viewing key in the local Plex Web player or on [hosted Plex Web](https://app.plex.tv/desktop/). Open the authorized library, choose the item and play from the beginning. A browser permission change may require reloading the tab. Choose **Play video** in the same area if the browser requires it. See the [owner checks and local two-profile test](TEST-MATRIX.md#what-has-been-checked) for the tested versions and scope.
 
 ### Local Plex Web fallback
 

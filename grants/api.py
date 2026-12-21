@@ -11,10 +11,9 @@ import time
 from collections import Counter
 from urllib.parse import urlsplit
 
-from .policy import OWNER, PUBLIC, Refused, execute, require
+from .policy import LIMIT, OWNER, PUBLIC, Refused, execute, require
 from .store import canonical
 
-LIMIT = 16384
 EXTENSION = re.compile(r"chrome-extension://[a-p]{32}|moz-extension://[a-f0-9-]{36}")
 
 

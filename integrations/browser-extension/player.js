@@ -9,7 +9,7 @@ const inPlace = dynamic || Object.keys(VEIL_SURFACE.surfaces).length > 0;
 let source = {}, run = null, create = false, ready = false, generation = 0;
 const incoming = location.hash.slice(1);
 history.replaceState(null, '', location.pathname);
-$('store').textContent = dynamic ? 'For manual access, enable the first-party store in the toolbar. The link must use this exact HTTPS origin.' : 'Encrypted store · ' + ODRM_STORES[0];
+$('store').textContent = dynamic ? 'Manual access requires a matching first-party HTTPS link.' : 'Encrypted store · ' + ODRM_STORES[0];
 
 function closeMovie() {
   ++generation;
@@ -63,7 +63,7 @@ function paintVault() {
       [inPlace ? 'Use on site' : 'Play', () => {
         if (!inPlace) return select({id,origin:entry.origin,manual:true}, false);
         if (!source.detected || (!entry.offline && source.origin !== entry.origin) || id !== source.id)
-          return statusText('Open the matching video on its enabled site.');
+          return statusText('Open the matching video on its website.');
         return resume(true);
       }],
       ['Forget', async () => {
@@ -85,38 +85,89 @@ function lock(text) {
   paintVault();
   statusText(text);
 }
+let siteRevision = 0;
 async function paintSites() {
+  if (dynamic) {
+    const revision = ++siteRevision;
+    const [{detectionPaused}, granted] = await Promise.all([
+      api.storage.local.get('detectionPaused'), hasWebsiteAccess().catch(() => false)
+    ]);
+    if (revision !== siteRevision) return;
+    $('website-access').hidden = granted;
+    if (granted) $('website-action').textContent = '';
+    $('enable').textContent = granted ? 'Resume detection on all websites' : 'Resume detection on allowed websites';
+    $('disable').textContent = granted ? 'Pause detection on all websites' : 'Pause detection on allowed websites';
+    $('enable').hidden = !detectionPaused;
+    $('disable').hidden = !!detectionPaused;
+    $('enabled').closest('details').hidden = true;
+    return;
+  }
   const list = await sites();
   $('enable').hidden = !source.origin || !!list[source.origin] || !await approvedOrigin(source.origin);
   $('disable').hidden = !source.origin || !list[source.origin];
-  $('enableFrames').hidden = !dynamic || $('enable').hidden;
   $('enabled').replaceChildren();
   for (const origin of Object.keys(list)) {
     row('enabled', origin, [['Disable', () => toggle(origin, false)]]);
   }
   if (!Object.keys(list).length) $('enabled').textContent = 'None';
 }
-async function toggle(origin, enable, frames = false) {
-  try {
-    await setSite(origin, enable, source.tabId, false, frames);
-    if (dynamic && !enable) {
-      const host = pattern(origin);
-      if (!Object.keys(await sites()).some(site => pattern(site) === host) && !await DeviceAccess.retainsSite(host))
-        await api.permissions.remove({origins:[host]});
+if (dynamic) {
+  // Call request in the click handler itself. A permission request is
+  // separate from unlocking a vault, saving a key or trusting an issuer.
+  $('allow-websites').onclick = async () => {
+    const button = $('allow-websites');
+    button.disabled = true;
+    try {
+      const granted = await api.permissions.request({origins:websiteOrigins});
+      if (!granted || !await hasWebsiteAccess()) {
+        $('website-action').textContent = 'Access was not granted. You can try again or use the browser’s extension settings.';
+      } else {
+        const {detectionPaused} = await api.storage.local.get('detectionPaused');
+        statusText(detectionPaused ? 'Website access granted. Detection is still paused. Resume it here and reload open video pages.' :
+          'Website access granted. Reload open video pages and play from the beginning.');
+      }
+    } catch {
+      $('website-action').textContent = 'Open the browser’s extension settings, allow access to all websites, then reload the video page.';
+    } finally {
+      button.disabled = false;
+      await paintSites();
     }
-    statusText(enable ? 'Automatic detection enabled for ' + origin : 'Disabled detection for ' + origin);
-  } catch { statusText('Site permission unavailable. Check this extension’s host permissions.'); }
+  };
+  for (const event of [api.permissions.onAdded, api.permissions.onRemoved]) {
+    event.addListener(change => { if (change.origins?.length) void paintSites(); });
+  }
+  window.addEventListener('focus', () => { void paintSites(); });
+}
+async function toggle(origin, enable) {
+  try {
+    if (dynamic) {
+      await api.storage.local.set({detectionPaused:!enable});
+      statusText(!enable ? 'Detection is paused on all websites.' : await hasWebsiteAccess() ?
+        'Detection is on for all websites.' : 'Detection is on where your browser allows access.');
+    } else {
+      await setSite(origin, enable, source.tabId);
+      statusText(enable ? 'Automatic detection enabled for ' + origin : 'Disabled detection for ' + origin);
+    }
+  } catch { statusText('Check this extension’s website access in your browser.'); }
   await paintSites();
 }
 $('enable').onclick = () => toggle(source.origin, true);
-$('enableFrames').onclick = () => toggle(source.origin, true, true);
 $('disable').onclick = () => toggle(source.origin, false);
 $('stop').onclick = () => fail('Movie closed.');
 $('lock').onclick = () => lock('Vault locked.');
 window.addEventListener('pagehide', () => lock('Vault locked.'));
 api.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local') return;
-  if (changes.enabled) void paintSites();
+  if (changes.enabled || changes.detectionPaused) void paintSites();
+  if (dynamic && (changes.detectionPaused?.newValue || changes.siteAccessEpoch)) {
+    closeMovie();
+    source = {};
+    $('source').textContent = '';
+    $('object').textContent = '';
+    $('visible-progress')?.remove();
+    statusText(changes.detectionPaused?.newValue ? 'Detection is paused on all websites.' :
+      'Website access changed. Reopen the video to check access.');
+  }
   // A second tab may have forgotten an item. Invalidate stale copies.
   if (changes.vault) void navigator.locks.request('veil-vault', async () => {
     create = !await Vault.exists();
@@ -138,12 +189,18 @@ async function play(grant, key, remember, device = false, detectedId = null, pla
       placement = placement || {...source};
       const {origin,tabId,id,detected} = placement;
       const config = await mediaConfig(VEIL_SURFACE,origin);
-      if (!detected || !config?.surfaces[origin] || !(await sites())[origin] ||
-          !await Vault.current()) return fail('Unlock the vault and open a supported video on an enabled site.');
+      if (!detected || !config?.surfaces[origin] || !await siteEnabled(origin) ||
+          !await Vault.current()) return fail('Unlock the vault and open a supported video with website access.');
+      // All-sites discovery may identify a Grid video even for an older
+      // library-only invitation. Resolve the permitted path before issuance.
+      const pairedOnly = dynamic && config.issuerOnly && !Vault.get(id)?.offline &&
+        await DeviceAccess.pairedOnly(id,origin);
       const [check] = await api.scripting.executeScript({target:{tabId},func:readEvidence,
-        args:[config,origin,false,true]});
+        args:[pairedOnly ? {...config,rendered:false} : config,origin,false,true]});
       if (signal.aborted) return;
-      if (check.result?.id !== id) return fail('Open the matching video on its enabled site.');
+      if (check.result?.id !== id) return fail('Open the matching video on its website.');
+      if (check.result.needsLibraryGrant && !pairedOnly)
+        return fail('The beginning of the VEIL video was missed. Play it again from the start.');
       if (config.rendered && check.result.grid) {
         if (detectedId !== id) return fail('Use the direct grant for this visible Grid video.');
         placement.grid=check.result.grid;
@@ -189,7 +246,7 @@ async function play(grant, key, remember, device = false, detectedId = null, pla
       key = grant = '';
       const verified = await opening;
       if (signal.aborted) return;
-      if (!await Vault.current() || !(await sites())[placement.origin]) throw Error();
+      if (!await Vault.current() || !await siteEnabled(placement.origin)) throw Error();
       if (signal.aborted) return;
       await showAtSource(placement, verified, signal,
         category => {
@@ -241,23 +298,20 @@ $('devicePlay').onclick = () => {
 // Only the trusted issuer's direct-grant enrollment response can publish
 // these public IDs. No page message, raw URL, title or site can register one.
 const pairings = VEIL_SURFACE.pairings ? {
-  // Direct keys carry no hostname. Enable only the origin named in this
-  // explicit confirmation and revalidate the browser permission on use.
+  // A legacy invite binds to the selected video site. An offline key
+  // is independent of the site and can be imported with no open video.
   directSite() {
     return dynamic && source.origin && siteFor(source.origin) === source.origin ?
-      source.origin : 'https://www.youtube.com';
+      source.origin : null;
   },
-  async saveKey(item,site) {
-    if (!dynamic || !isID(item.id) || item.type !== 'key' || siteFor(site)!==site ||
-        !await api.permissions.request({origins:[pattern(site)]})) throw Error();
+  async saveKey(item) {
+    if (!dynamic || !isID(item.id) || item.type !== 'key') throw Error();
     if (!await Vault.current() && !await unlockVault(false)) throw Error();
     await VeilAccess.importKey(item.id,item.key);
     if (!await Vault.current()) throw Error();
-    await setSite(site,true,site===source.origin?source.tabId:undefined,true,true);
     await Vault.change(item.id,{offline:true,key:item.key});
-    await paintSites();
     paintVault();
-    if (source.detected && source.id===item.id && source.origin===site) void resume(true);
+    if (source.detected && source.id===item.id) void resume(true);
   },
   valid(origin) {
     return typeof origin === 'string' && origin.length <= 255 &&
@@ -279,26 +333,15 @@ const pairings = VEIL_SURFACE.pairings ? {
   authorized(binding,origins) {
     return api.permissions.contains({origins:this.patterns(binding, origins)});
   },
-  async release(binding, retained, forgotten) {
-    const keep = new Set(retained.flatMap(b => this.patterns(b)));
-    const enabled = await sites();
-    for (const origin of this.sites(binding.origins,binding)) {
-      if (forgotten && enabled[origin] && !enabled[origin].startsWith('veil-frames-') && !retained.some(b => this.sites(b.origins,b).includes(origin)))
-        await setSite(origin,false);
-    }
-    for (const origin of Object.keys(await sites())) keep.add(pattern(origin));
-    const origins = this.patterns(binding).filter(p => !keep.has(p));
-    if (origins.length) await api.permissions.remove({origins});
-  },
   validate(rows,binding,asset) {
-    if (!Array.isArray(rows) || rows.length > 24 || (asset !== undefined && !isID(asset))) return false;
+    if (!Array.isArray(rows) || (asset !== undefined && !isID(asset))) return false;
     if ((binding.frames && !isID(asset)) || new Set(rows.map(row => row.origin)).size !== binding.origins.length) return false;
     return rows.every(row => Object.keys(row).sort().join() === 'asset,durationMs,item,origin' &&
       binding.origins.includes(row.origin) && isID(row.item) && isID(asset) && row.asset === asset &&
-      Number.isSafeInteger(row.durationMs) && row.durationMs > 0 && row.durationMs <= 86400000);
+      Number.isSafeInteger(row.durationMs) && row.durationMs > 0);
   },
   permit(origins,binding) {
-    if (dynamic) return api.permissions.request({origins:this.patterns(binding)});
+    if (dynamic) return this.authorized(binding,origins);
     const grants = [...new Set(origins.map(pattern))].filter(m =>
       ![...ODRM_STORES,...ODRM_ISSUERS].some(o=>pattern(o)===m));
     return !grants.length || api.permissions.request({origins:grants});
@@ -306,10 +349,10 @@ const pairings = VEIL_SURFACE.pairings ? {
   async publish(groups,bindings) {
     const directItems = {}, owners = new Map();
     for (const [index,rows] of groups.entries()) {
-      if (!Array.isArray(rows) || rows.length>24) continue;
+      if (!Array.isArray(rows)) continue;
       for (const row of rows) {
         if (!row || !this.valid(row.origin) || !isID(row.item) || !isID(row.asset) ||
-            !Number.isSafeInteger(row.durationMs) || row.durationMs<1 || row.durationMs>86400000) continue;
+            !Number.isSafeInteger(row.durationMs) || row.durationMs<1) continue;
         const items = directItems[row.origin] ??= {};
         const prior = items[row.item];
         if (dynamic) {
@@ -325,33 +368,28 @@ const pairings = VEIL_SURFACE.pairings ? {
           ? null : {id:row.asset, ms:row.durationMs};
       }
     }
-    const {directItems:previous={},frameSites:was={}} = await api.storage.local.get(['directItems','frameSites']);
+    const {directItems:previous={}} = await api.storage.local.get('directItems');
     const updates = {};
-    if (dynamic) {
-      // Public permissions only. Neither the credential nor the device-to-site
-      // association belongs in storage readable by an isolated content script.
-      const frameSites = Object.fromEntries(bindings.flatMap(b => (b.frames || []).map(site => [site,true])));
-      if (JSON.stringify(was)!==JSON.stringify(frameSites)) updates.frameSites=frameSites;
-    }
     if (JSON.stringify(previous)!==JSON.stringify(directItems)) updates.directItems=directItems;
-    if (Object.keys(updates).length) await api.storage.local.set(updates);
+    if (updates.directItems) await api.storage.local.set(updates);
     if (!dynamic && updates.directItems) {
       for (const origin of Object.keys(previous))
         if (!directItems[origin] && (await sites())[origin]) await setSite(origin,false);
     }
   },
   async enable(origins) {
+    if (dynamic) return;
     for (const origin of origins) {
       if (!await api.permissions.contains({origins:[pattern(origin)]})) throw Error();
-      if (!(await sites())[origin]) await setSite(origin,true,undefined,true);
+      if (!await siteEnabled(origin)) await setSite(origin,true,undefined,true);
     }
     await paintSites();
   }
 } : null;
 $('publicationNotice').hidden = !pairings;
 if (dynamic) {
-  $('publicationNotice').textContent = 'Pasting stays local. Trust and save requests the listed site permissions and sends your one-time code and public device keys to the displayed issuer. On visible-frame sites VEIL samples one visible video locally. With a matching unlocked grant it sends the public video ID and device proof to this issuer. Store and library playback can request encrypted data from the approved store.';
-  $('site-note').textContent = 'Keep this tab unlocked. Play Grid videos from the beginning and keep them visible until verified. Select Play in the original position if prompted. Enable visible frame detection only on trusted sites. A badge alone grants no access. Disable detection to stop automatic checks.';
+  $('publicationNotice').textContent = 'Pasting stays local. Trust and save sends the one-time code and public device keys to the issuer you confirm. For a matching unlocked grant, VEIL sends the public video ID and device proof to that issuer. Library playback can request encrypted media from the approved store.';
+  $('site-note').textContent = 'VEIL checks visible video locally on all websites your browser allows. Keep this tab unlocked and play a VEIL video from the beginning. If asked, select Play in the original player. You can pause detection on every site here.';
   $('devicePlay').disabled = true;
   $('store').textContent = 'For a visible Grid video use the access field below. Offline viewing keys stay encrypted in your vault.';
   $('deviceInvite').placeholder = 'Grant link, invitation, Watch link with key, or ODRK2 viewing key';
@@ -375,14 +413,14 @@ async function resume(automatic) {
   if (!eligible && !(automatic && ($('deviceChoice').value || offline))) return;
   if (automatic) {
     const {tabId,origin,id} = source;
-    if (!source.detected || !(await sites())[origin]) return;
+    if (!source.detected || !await siteEnabled(origin)) return;
     try {
       // Recheck after unlock, site revocation, navigation or a source change.
       const [scan] = await api.scripting.executeScript({target:{tabId}, func:readEvidence,
         args:[await mediaConfig(VEIL_SURFACE,origin), origin, false, inPlace]});
       // The legacy private player has no page slot. Only the in-place
       // player can require a verified placement receipt from the observer.
-      if ((inPlace ? scan.result?.id : scan.result) !== id || !(await sites())[origin]) return;
+      if ((inPlace ? scan.result?.id : scan.result) !== id || !await siteEnabled(origin)) return;
       if (inPlace && scan.result.grid) eligible = false;
       else if (offline && !$('deviceChoice').value) return;
     } catch { return; }
@@ -419,16 +457,20 @@ async function select(input, automatic) {
   const id = isID(input.id) ? input.id : null;
   const origin = siteFor(input.origin);
   const detected = !!id && input.signal === id && !!origin;
-  if (automatic && (run || !detected || $('grant').value || $('key').value ||
+  const partial = dynamic && !!origin && input.signal === 'partial' && !id;
+  if (automatic && (run || (!detected && !partial) || $('grant').value || $('key').value ||
       $('deviceInvite').value || $('pass').value || $('confirm').value)) return;
   if (run && detected && id === source.id && origin === source.origin) return;
   closeMovie();
   source = {id,origin,tabId:input.tabId,detected};
   $('source').textContent = origin || (localTest ? 'Local frame test' : 'Manual playback');
-  $('object').textContent = id || (input.signal === 'multiple' ?
+  $('object').textContent = id || (partial ? 'VEIL video detected. The first group is missing.' :
+    input.signal === 'multiple' ?
     'Multiple VEIL videos detected. Show just one to restore it.' :
     'No VEIL signal available. Ordinary playback stays unchanged.');
-  if (localTest) {
+  if (partial) {
+    statusText('Play from the beginning so VEIL can identify this video. Keep the player visible.');
+  } else if (localTest) {
     statusText(detected ? (Vault.unlocked() ?
       'VEIL video detected. Checking for a matching grant…' :
       'VEIL video detected. Unlock the vault or accept a grant to view it.') :
@@ -437,7 +479,7 @@ async function select(input, automatic) {
   } else if (detected) {
     const saved = !!Vault.get(id)?.offline || Vault.get(id)?.origin === origin;
     statusText(!Vault.unlocked() ? 'VEIL video detected. Unlock your vault or enter a Watch link.' :
-      saved ? 'VEIL video detected. Enable this site or select the saved item.' :
+      saved ? 'VEIL video detected. Checking your saved access.' :
       'VEIL video detected. No saved access for this site. Add a Watch link and key or enrolled device.');
   } else {
     statusText(id && !input.manual ?
@@ -456,18 +498,20 @@ api.runtime.onMessage.addListener((message, sender, reply) => {
     if (!origin || !Array.isArray(groups) || groups.length>4 ||
         ![scanned,width,height,complete,total].every(n=>Number.isSafeInteger(n)&&n>=0) ||
         !groups.every(p=>Array.isArray(p)&&p.length===2&&p.every(x=>Number.isSafeInteger(x)&&x>=0)))return;
-    void sites().then(all=>{
-      if(!all[origin] || (source.tabId && source.tabId!==sender.tab.id && !sender.tab.active))return;
+    void siteEnabled(origin).then(enabled=>{
+      if(!enabled || (source.tabId && source.tabId!==sender.tab.id && !sender.tab.active))return;
       let node=$('visible-progress');
       if(!node){
         node=document.createElement('p');
         node.id='visible-progress';
         $('status').after(node);
       }
-      const where=origin+' · '+width+' × '+height+' · '+scanned+' frames sampled. ';
+      const size=width && height ? width+' × '+height+' · ' : '';
+      const where=origin+' · '+size+scanned+' frames sampled. ';
       node.textContent=where+(event==='blocked'?'The browser refused canvas access to this media.':
         event==='unsupported'?'The browser could not read this presentation.':
         event==='received'?'Received the carrier. Check verification below.':
+        message.missingPrefix===true?'The first VEIL group was missed.':
         total || groups.length ? complete+' of '+(total||'?')+' groups complete. '+
           groups.map(([n,count])=>'Group '+(n+1)+' · '+count+'/24').join(', ') :
         'Waiting for intact VEIL packets.');
@@ -480,11 +524,11 @@ api.runtime.onMessage.addListener((message, sender, reply) => {
     void select(message, false);
   }
   if (message?.type === 'veil-evidence' && sender.frameId === 0 && sender.tab?.active &&
-      isID(message.id)) {
+      (isID(message.id) || (dynamic && message.id==='partial'))) {
     const origin = siteFor(sender.url);
     if (!origin) return;
-    void sites().then(list => {
-      if (list[origin]) return select({origin, id:message.id, signal:message.id, tabId:sender.tab.id}, true);
+    void siteEnabled(origin).then(enabled => {
+      if (enabled) return select({origin, id:message.id, signal:message.id, tabId:sender.tab.id}, true);
     });
   }
 });
@@ -496,7 +540,7 @@ api.runtime.onMessage.addListener((message, sender, reply) => {
   let selection = {};
   try { selection = JSON.parse(decodeURIComponent(incoming)) ?? {}; } catch {}
   await select({...selection,manual:false}, false);
-  if (!restored) $('site-note').textContent = 'Could not restore site access. Disable and re-enable sites to retry.';
+  if (!restored) $('site-note').textContent = 'Could not restore website access. Check the browser’s extension settings.';
   if (inPlace) {
     $('store').textContent += ' · Large movies require an indexed H.264 MP4 with browser-supported audio.';
     $('start').textContent = 'Open in original video position';

@@ -9,7 +9,7 @@ import zipfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-VERSION = "0.5.2"
+VERSION = "0.5.6"
 
 
 def store_origin(value):
@@ -34,13 +34,14 @@ def build(target):
         "rendered": True, "progressive": True, "standard": True,
     }
     icons = {str(n): f"icons/{n}.png" for n in (16, 32, 48, 128)}
+    websites = ["http://*/*", "https://*/*"]
     manifest = {
         "manifest_version": 3,
         "name": "VEIL · Private player",
-        "description": "Detect VEIL on enabled sites and restore authorized movies in a private player.",
+        "description": "Detect VEIL videos on websites and restore authorized playback in the original video position.",
         "version": VERSION,
-        "permissions": ["activeTab", "scripting", "storage"],
-        "optional_host_permissions": ["https://*/*", "http://127.0.0.1/*", "http://localhost/*"],
+        "permissions": ["scripting", "storage"],
+        "host_permissions": websites,
         "icons": icons,
         "action": {"default_icon": icons, "default_title": "Open VEIL player", "default_popup": "popup.html"},
         "options_ui": {"page": "player.html", "open_in_tab": True},
@@ -48,9 +49,15 @@ def build(target):
             "default-src 'none'; script-src 'self'; style-src 'self'; "
             "connect-src https: http://127.0.0.1:* http://localhost:*; "
             "img-src 'self'; media-src 'self' blob:; worker-src 'self'; "
-            "base-uri 'none'; form-action 'none'; frame-ancestors https:"
+            "base-uri 'none'; form-action 'none'; frame-ancestors http: https:"
         )},
-        "web_accessible_resources": [{"resources": ["surface.html"], "matches": ["https://*/*"]}],
+        "content_scripts": [{
+            "matches": websites,
+            "js": ["media-origin.js", "detect.js", "grid-rows.js", "grid-repair.js",
+                   "grid-frames.js", "placement.js", "observe.js"],
+            "run_at": "document_start", "all_frames": False,
+        }],
+        "web_accessible_resources": [{"resources": ["surface.html"], "matches": websites}],
     }
     files = {n: HERE / n for n in (
         "surface.html", "surface.css", "surface.js", "bridge.js", "placement.js",

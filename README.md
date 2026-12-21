@@ -25,13 +25,13 @@ This is **source-available software for individual, noncommercial use**. Read th
 
 ![A synthetic landscape before encryption, the encrypted video carrier and the authenticated picture after recovery](docs/wiki/images/panes.png)
 
-## Play a VEIL upload on YouTube
+## Play a VEIL upload on YouTube or Plex Web
 
-**[Extension 0.5.2 setup and first test](docs/wiki/YouTube.md)** · Source preview on [`feature/veil-youtube-0.5.2`](https://github.com/SaintNick1214/veil/tree/feature/veil-youtube-0.5.2), separate from the VEIL 6.2.0 downloads. The desktop Firefox and Chrome builds are unsigned. Firefox playback with sound and seeking has been confirmed on one authorized Grid upload. Chrome, other renditions and revocable grants on YouTube need separate verification.
+**[Extension 0.5.6 setup and first test](docs/wiki/YouTube.md)** · The [shared development branch](https://github.com/SaintNick1214/veil/tree/feature/browser-extension) contains the source for unsigned Chrome and Firefox review builds. The VEIL 6.2.0 desktop downloads do not include the extension.
 
-Open the original watch page and select VEIL from the browser toolbar. Unlock the vault and paste the matching ODRK2 key or direct invitation into **Shared access**. Check the site before approving it. Leave the vault open, return to the page and play from the beginning. The verified picture should replace the silent blocks in the same player area. Listen for audio and seek back a few seconds.
+The owner confirmed playback in the original player on one YouTube upload with 0.5.2 and on both local and [hosted Plex Web](https://app.plex.tv/desktop/) with 0.5.5 in Chrome and Firefox. [Check the evidence by version](integrations/browser-extension/TEST-MATRIX.md#what-has-been-checked). Results depend on how the host delivers each rendition.
 
-The [standard player](integrations/browser-extension/README.md) is the single extension build. It reads visible, browser-accessible frames on approved sites. It provides no YouTube upload or download service.
+Open VEIL, approve website access if prompted and unlock the vault. In **Shared access**, save the matching viewing key or verify the issuer and sites on a direct invitation. Keep the vault open and play from the beginning. Without access the ordinary carrier remains visible. The [standard player](integrations/browser-extension/README.md) checks visible frames locally and provides no upload or download service.
 
 ## Revocable sharing
 
