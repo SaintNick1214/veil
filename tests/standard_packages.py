@@ -1,5 +1,6 @@
 """Offline release validation for the standard publisher-independent packages."""
 
+import hashlib
 import json
 import subprocess
 import sys
@@ -14,11 +15,15 @@ BUILD = ROOT / "integrations/browser-extension/build.py"
 def verify():
     with tempfile.TemporaryDirectory() as tmp:
         a, b = Path(tmp) / "first", Path(tmp) / "repeat"
-        for out in (a, b):
-            subprocess.run([sys.executable, BUILD, out, "--standard"], check=True)
+        # The default and the published 0.5.2 command must be identical.
+        subprocess.run([sys.executable, BUILD, a], check=True)
+        subprocess.run([sys.executable, BUILD, b, "--standard"], check=True)
+        checksums = []
         for name, ext in [("chrome", "zip"), ("firefox", "xpi")]:
-            path = next(a.glob("*." + ext))
+            path = a / f"VEIL-0.5.2-{name}-review.{ext}"
+            assert list(a.glob("*." + ext)) == [path]
             assert path.read_bytes() == (b / path.name).read_bytes()
+            checksums.append(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}")
             with zipfile.ZipFile(path) as z:
                 assert z.testzip() is None
                 assert set(z.namelist()) == {
@@ -48,6 +53,15 @@ def verify():
                 }
                 manifest = json.loads(z.read("manifest.json"))
                 assert manifest["version"] == "0.5.2"
+                player = z.read("player.html").decode()
+                assert "0.5.2</footer>" in player
+                assert "Grant link or viewing key" in player
+                assert player.index("access.js") < player.index("device.js")
+                assert player.index("grid-records.js") < player.index("grid-reader.js")
+                if name == "firefox":
+                    gecko = manifest["browser_specific_settings"]["gecko"]
+                    assert gecko["id"] == "private-player@veil.invalid"
+                    assert gecko["strict_min_version"] == "142.0"
                 assert {
                     f"grid-{name}.js"
                     for name in ("rows", "frames", "records", "reader", "repair")
@@ -73,23 +87,27 @@ def verify():
             print(
                 name, "PASS reproducible archive with no deployment or granted origins"
             )
+        for directory in (a, b):
+            assert (directory / "SHA256SUMS.txt").read_text().splitlines() == checksums
         subprocess.run(
             ["node", ROOT / "tests/plex_adapter.mjs", a / "chrome", a / "firefox"],
             check=True,
         )
-        invalid = subprocess.run(
-            [
-                sys.executable,
-                BUILD,
-                Path(tmp) / "invalid",
-                "--standard",
-                "--issuer",
-                "https://owner.example",
-            ],
-            stderr=subprocess.PIPE,
-            check=False,
-        )
-        assert invalid.returncode and not (Path(tmp) / "invalid").exists()
+        # Do not silently accept an old deployment command and ship a
+        # package with very different permissions from what its owner expects.
+        for options in (
+            ["--storage-origin", "https://store.example"],
+            ["--standard", "--issuer", "https://owner.example"],
+            ["--surface", "https://video.example", "https://video.example"],
+            ["--issuer-pairings"], ["--jellyfin-map", "mapping.json"],
+            ["--rendered-test"], ["--progressive-test"],
+        ):
+            target = Path(tmp) / "invalid"
+            invalid = subprocess.run(
+                [sys.executable, BUILD, target, *options],
+                stderr=subprocess.PIPE, check=False,
+            )
+            assert invalid.returncode == 2 and not target.exists()
 
 
 if __name__ == "__main__":

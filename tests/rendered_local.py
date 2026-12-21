@@ -7,7 +7,6 @@ import os
 import re
 import secrets
 import shutil
-import socket
 import sqlite3
 import subprocess
 import tempfile
@@ -173,18 +172,6 @@ def main():
         tempfile.TemporaryDirectory(prefix="veil-frames-local-") as temp,
         ExitStack() as stack,
     ):
-        # The QA package also pins these ports for the two temporary
-        # Jellyfin libraries. Reserve them without listening during a
-        # standalone demo, so no unrelated local site can claim them.
-        for number in (31913, 31914):
-            guard = stack.enter_context(socket.socket())
-            guard.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            try:
-                guard.bind((HOST, number))
-            except OSError:
-                raise SystemExit(
-                    f"Test port {number} is in use. Leave its owner alone."
-                ) from None
         work = Path(temp).resolve()
         signer = secrets.token_bytes(32)
         store, local, receipt = setup(work, signer, args.resume)

@@ -53,7 +53,7 @@ def picture(d, box, restored):
     return (min(scores) > 0.70, scores, start, end)
 
 
-def player(d, name, web, vault, e, action, refs, mode, permission, password):
+def player(d, name, web, vault, e, action, refs, mode, permission, password, key_file=None):
     def el(key):
         return d.find_element(By.ID, key)
 
@@ -108,7 +108,9 @@ def player(d, name, web, vault, e, action, refs, mode, permission, password):
             d.get(page)
             wait(lambda: js("return document.querySelector('video')?.readyState>=2"))
             assert js("return document.querySelector('video').paused && !frames.length")
-            btn = el("play") if what in ("adaptive", "ordinary-hls") else None
+            if what == "multiple":
+                wait(lambda: js("return Array.from(document.querySelectorAll('video')).every(v=>v.readyState>=2)"))
+            btn = el("play") if what in ("adaptive", "ordinary-hls", "multiple") else None
         assert js(
             "return location.origin===arguments[0] && isSecureContext && !document.hidden",
             origin,
@@ -164,6 +166,11 @@ def player(d, name, web, vault, e, action, refs, mode, permission, password):
         before = action("stats")
         address, bounds, _, _, _ = visit(what)
         wait(lambda: js("return document.querySelector('video').currentTime>2.1"))
+        if what == "multiple":
+            assert js("""const videos=Array.from(document.querySelectorAll('video'));
+                return videos.length===2 && videos.every(v=>!v.paused && v.currentTime>1 &&
+                    v.getBoundingClientRect().top<innerHeight && !v.style.opacity &&
+                    v.clientWidth===videos[0].clientWidth && v.clientHeight===videos[0].clientHeight)""")
         assert picture(d, bounds, False)[0]
         assert js(
             """const v=document.querySelector('video'),r=v.getBoundingClientRect();
@@ -186,9 +193,8 @@ def player(d, name, web, vault, e, action, refs, mode, permission, password):
             assert "unreachable" in el("status").text.lower()
         print(name, what, why, "native and unchanged", bounds, flush=True)
 
-    def detect_only():
-        # Select the actual source using the browser's toolbar. The only
-        # permission here is a separately opted-in site, without a grant.
+    def select_source():
+        # Open the actual browser toolbar action on the synthetic HTTPS site.
         switch(web)
         d.get(e["web"] + "/movie")
         wait(lambda: js("return document.querySelector('video')?.readyState>=2"))
@@ -236,6 +242,9 @@ def player(d, name, web, vault, e, action, refs, mode, permission, password):
         wait(
             lambda: el("source").text == e["web"] and el("enableFrames").is_displayed()
         )
+
+    def detect_only():
+        select_source()
         el("enableFrames").click()
         approve(d, name)
         wait(lambda: el("disable").is_displayed())
@@ -320,7 +329,7 @@ def player(d, name, web, vault, e, action, refs, mode, permission, password):
             )
         untouched("multiple", "ambiguous")
 
-    def live(what, revoke):
+    def live(what, revoke, *, offline_key=False):
         before = action("stats")
         address, bounds, start, playing, duration = visit(what)
         clock = what != "movie"
@@ -547,10 +556,13 @@ def player(d, name, web, vault, e, action, refs, mode, permission, password):
         d.switch_to.default_content()
         assert d.current_url == address
         after = action("stats")
-        assert (
-            after["challenge"] == before.get("challenge", 0) + 1
-            and after["issue"] == before.get("issue", 0) + 1
-        )
+        if offline_key:
+            assert after == before
+        else:
+            assert (
+                after["challenge"] == before.get("challenge", 0) + 1
+                and after["issue"] == before.get("issue", 0) + 1
+            )
         assert after["reads"] == after["leaks"] == 0
         switch(vault)
         metrics = js("""const p=document.querySelector('#frame-proof');
@@ -595,6 +607,7 @@ def player(d, name, web, vault, e, action, refs, mode, permission, password):
                     captions=True,
                     seek=True,
                     activeAfterRevoke=revoke,
+                    offlineKey=offline_key,
                 )
             ),
             flush=True,
@@ -697,7 +710,27 @@ def player(d, name, web, vault, e, action, refs, mode, permission, password):
     )
 
 
-def run(name, binary, packages, root, ca, entry, action):
+    if key_file is not None:
+        # The same authorized synthetic carrier can still be opened with an
+        # independently held viewing key. Exercise the real Shared access field.
+        before = action("stats")
+        select_source()
+        el("deviceInvite").send_keys(key_file.read_text().strip())
+        assert el("deviceJoin").text == "Save key and enable " + e["web"]
+        assert "Offline viewing key" in el("deviceNote").text and not hosts(d)
+        el("deviceJoin").click()
+        approve(d, name)
+        wait(lambda: "Viewing key saved" in el("deviceNote").text)
+        assert not el("deviceInvite").get_property("value")
+        assert hosts(d) == {"https://" + urlsplit(e["web"]).hostname + "/*"}
+        live("movie", False, offline_key=True)
+        assert action("stats") == before
+        el("lock").click()
+        untouched("movie", "locked after manual key")
+        print(name, "PASS viewing key in original position without issuer or store requests", flush=True)
+
+
+def run(name, binary, packages, root, ca, entry, action, key_file=None):
     password = secrets.token_urlsafe(22)
     refs = {}
     permission = {
@@ -707,4 +740,4 @@ def run(name, binary, packages, root, ca, entry, action):
     for mode in ("clean", "enroll", "recipient"):
         profile = root / ("control" if mode == "clean" else "recipient")
         with client(name, binary, packages, profile, ca) as (d, web, vault):
-            player(d, name, web, vault, entry, action, refs, mode, permission, password)
+            player(d, name, web, vault, entry, action, refs, mode, permission, password, key_file)

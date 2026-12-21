@@ -5,7 +5,9 @@ from pathlib import Path
 import tempfile
 import time
 
-from browsers import browser, By, WebDriverWait
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support.ui import WebDriverWait
+from browsers import browser
 from smoke import running
 
 # Use the documented public API only. Leave videoId unset. No page or
@@ -51,7 +53,7 @@ def main():
             if not binary:
                 continue
             with tempfile.TemporaryDirectory(prefix='veil-blank-') as temp:
-                with browser(name,binary.resolve(),args.packages.resolve(),Path(temp),local_ui=False) as (d,_):
+                with browser(name,binary.resolve(),args.packages.resolve(),Path(temp)) as (d,_):
                     # Dedicated tab, no privileged UI driver, no signed-in account.
                     time.sleep(1)
                     d.switch_to.new_window('tab')

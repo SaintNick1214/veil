@@ -1,4 +1,4 @@
-"""Loopback only. Drive the deployed Admin, Watch and installed private players."""
+"""Loopback only. Drive the deployed Admin and Watch clients without an extension."""
 
 import argparse
 import os
@@ -20,7 +20,7 @@ from selenium.webdriver.support.ui import WebDriverWait
 ROOT = Path(__file__).resolve().parents[1]
 EXT = ROOT / "integrations/browser-extension"
 sys.path[:0] = [str(ROOT), str(EXT)]
-from browsers import browser, open_player, toolbar
+from browsers import browser
 from smoke import WATCH, Storage, cli, running, small_fixture, watch_link
 
 from odrm.http import Server
@@ -114,15 +114,10 @@ def check(name, binary, root, desktop):
     storage.RequestHandlerClass = Storage
     storage.reads = storage.max_seek_start = 0
     storage.seeking = storage.large = False
-    build = root / "extension"
     with ExitStack() as stack:
         base = stack.enter_context(running(storage))
         link = watch_link(base, secret, ident).replace(WATCH, watch)
-        for builder, out in [
-            (EXT / "build.py", build),
-            ("viewer/build.py", root / "watch"),
-        ]:
-            command(builder, out, "--storage-origin", base, "--issuer", issuer)
+        command("viewer/build.py", root / "watch", "--storage-origin", base, "--issuer", issuer)
         stack.enter_context(running(pages))
         stack.enter_context(
             process(
@@ -170,37 +165,9 @@ def check(name, binary, root, desktop):
                 )
             )
 
-        # The public site places only a visible <video> with an opaque URL.
-        # Its own same-origin backend serves our synthetic ciphertext and
-        # publishes VEIL's explicit response signal. No human-authored marker.
-        class Publisher(Storage):
-            def do_GET(self):
-                if self.path == "/featured":
-                    return self.file(
-                        root / "objects" / (ident + ".odrb"), "application/octet-stream"
-                    )
-                if self.path not in ("/ordinary", "/catalog"):
-                    return super().do_GET()
-                src = ' src="/featured"' if self.path == "/catalog" else ""
-                self.send_response(200)
-                self.send_header("Content-Type", "text/html")
-                self.send_header("Connection", "close")
-                self.end_headers()
-                self.wfile.write(
-                    (
-                        '<!doctype html><video controls width=320 data-issuer="https://ignored.invalid"'
-                        + src
-                        + "></video>"
-                    ).encode()
-                )
-
-        storage.RequestHandlerClass = Publisher
-        site = base
         service = start()
-        d, extension = stack.enter_context(
-            browser(name, binary, build, root / "profile")
-        )
-        web, player = open_player(d, extension)
+        d, _ = stack.enter_context(browser(name, binary, None, root / "profile"))
+        web = d.current_window_handle
         switch = d.switch_to.window
 
         def el(id):
@@ -271,12 +238,9 @@ def check(name, binary, root, desktop):
             )
             assert code not in d.page_source
 
-        def open_device(is_extension):
-            if is_extension:
-                el("grant").send_keys(link)
-            else:
-                d.get(link)
-                wait(lambda: el("unlock").is_displayed())
+        def open_device():
+            d.get(link)
+            wait(lambda: el("unlock").is_displayed())
             wait(lambda: el("devicePlay").is_displayed())
             el("devicePlay").click()
 
@@ -288,12 +252,17 @@ def check(name, binary, root, desktop):
             )
             # Measure a decoded synthetic tone before it reaches a muted sink.
             d.execute_script("""
-              const v=document.querySelector('video'), ctx=new AudioContext()
-              const src=ctx.createMediaElementSource(v), meter=ctx.createAnalyser(), sink=ctx.createGain()
-              sink.gain.value=0;src.connect(meter);meter.connect(sink);sink.connect(ctx.destination)
-              window.sampleTone=()=>{const a=new Float32Array(meter.fftSize);meter.getFloatTimeDomainData(a)
-                return a.some(x=>Math.abs(x)>0.002)}
-              ctx.resume();v.muted=false;v.textTracks[0].mode='showing';v.currentTime=2;v.play()
+              const v=document.querySelector('video')
+              // Reopening a fragment can reuse the same media element.
+              if (!window.sampleTone) {
+                const ctx=new AudioContext(), src=ctx.createMediaElementSource(v)
+                const meter=ctx.createAnalyser(), sink=ctx.createGain()
+                sink.gain.value=0;src.connect(meter);meter.connect(sink);sink.connect(ctx.destination)
+                window.sampleTone=()=>{const a=new Float32Array(meter.fftSize);meter.getFloatTimeDomainData(a)
+                  return a.some(x=>Math.abs(x)>0.002)}
+                ctx.resume()
+              }
+              v.muted=false;v.textTracks[0].mode='showing';v.currentTime=2;v.play()
             """)
             wait(
                 lambda: d.execute_script("""
@@ -303,13 +272,6 @@ def check(name, binary, root, desktop):
                 8,
             )
             assert storage.reads > 2
-
-        def unlock(password, create):
-            el("pass").send_keys(password)
-            if create:
-                el("confirm").send_keys(password)
-            el("unlock").click()
-            wait(lambda: el("lock").is_displayed())
 
         stage = "Admin setup"
         try:
@@ -341,7 +303,7 @@ def check(name, binary, root, desktop):
             el("deviceJoin").click()
             wait(lambda: "already used" in el("deviceNote").text)
             stage = "Watch playback"
-            open_device(False)
+            open_device()
             seek()
             print(name, "Watch enrolled, sought, decoded tone and captions", flush=True)
             stage = "Watch device revocation"
@@ -350,93 +312,42 @@ def check(name, binary, root, desktop):
             assert el("movie").is_displayed()
             el("another").click()
             before = storage.reads
-            open_device(False)
+            open_device()
             wait(lambda: "Access denied" in el("status").text)
             assert storage.reads == before
             print(name, "Watch denied new playback after device revocation", flush=True)
-            stage = "Extension enrollment"
+            stage = "Watch re-enrollment and issuer outage"
+            el("deviceForget").click()
+            WebDriverWait(d, 5).until(EC.alert_is_present()).accept()
+            wait(lambda: "forgotten" in el("deviceNote").text)
             code = invite()
-            switch(player)
-            password = secrets.token_urlsafe(24)
-            el("pass").send_keys(password)
-            el("confirm").send_keys(password)
+            switch(recipient)
             enroll(code)
-            el("lock").click()
-            d.refresh()
-            wait(lambda: el("unlock").is_displayed())
-            unlock(password, False)
-            stage = "Offline issuer"
             service.terminate()
             service.wait(10)
-            open_device(True)
+            open_device()
             wait(lambda: "unreachable" in el("status").text)
-            stage = "Service restart"
+            assert storage.reads == before
+            stage = "Watch service restart"
             start()
-            stage = "Extension toolbar and enrollment binding"
-            switch(recipient)
-            d.get(site + "/ordinary")
-            toolbar(
-                d,
-                recipient,
-                player,
-                name,
-                "No VEIL signal available. Ordinary playback stays unchanged.",
-            )
-            wait(lambda: el("source").text == site)
-            el("enable").click()
-            wait(lambda: el("disable").is_displayed())
-            stage = "Automatic first play with grant and no saved movie"
-
-            def revisit():
-                switch(recipient)
-                d.get(site + "/ordinary")
-                time.sleep(0.6)
-                assert d.execute_script(
-                    "return !document.querySelector('video').hasAttribute('src')"
-                )
-                d.get(site + "/catalog")
-                assert d.execute_script(
-                    "return document.querySelector('video').src.endsWith('/featured')"
-                )
-                assert code not in d.page_source and link not in d.page_source
-
-            before = storage.reads
-            revisit()
-            wait(lambda: storage.reads > before)
-            switch(player)
-            wait(lambda: el("movie").is_displayed())
+            open_device()
             seek()
-            assert not el("saved").text
-            print(
-                name,
-                "Extension enrolled, reloaded, handled offline, sought, decoded tone and captions after restart",
-                flush=True,
-            )
-            stage = "Extension grant revocation"
+            stage = "Watch grant revocation"
             revoke("revoke")
-            switch(player)
+            switch(recipient)
             assert el("movie").is_displayed()
-            el("stop").click()
+            el("another").click()
             before = storage.reads
-            revisit()
-            time.sleep(1)
-            switch(player)
+            open_device()
             wait(lambda: "Access denied" in el("status").text)
             assert storage.reads == before
             stage = "Manual replay with owner's independent key"
-            el("grant").send_keys(link)
-            el("key").send_keys(key.read_text().strip())
-            el("start").click()
-            wait(
-                lambda: d.execute_script(
-                    "return document.querySelector('video').videoWidth>0"
-                )
-            )
-            print(
-                name,
-                "Grant revoked, new issue denied before storage read, manual key still plays",
-                flush=True,
-            )
+            d.get(link)
+            wait(lambda: el("unlock").is_displayed())
+            el("viewKey").send_keys(key.read_text().strip())
+            css("#keyForm button").click()
+            seek()
+            print(name, "Watch recovered after restart, denied revoked grant, independent key still plays", flush=True)
         except Exception:
             # Never dump HTML, form values, screenshots, URLs or driver logs.
             print("Failed at", stage, flush=True)

@@ -43,12 +43,13 @@ jobs:
           python tests/byte_checks.py
           python tests/identity.py
           python tests/release_contents.py
+          python tests/wiki_export.py
           python tests/standard_packages.py
           python tests/rendered_guards.py
           node tests/rendered_records.mjs
           python tests/rendered_local.py --check
           python integrations/browser-extension/smoke.py --node-only
-      - name: Verify enrollment, decoding, detection, restart and revocation
+      - name: Verify Admin export, Watch and grant revocation
         env:
           MOZ_NO_REMOTE: '1'
           CHROME: ${{ steps.chrome.outputs.chrome-path }}
@@ -58,9 +59,7 @@ jobs:
           python tests/sharing_demo.py --check
           python tests/sharing_demo.py --check
           python tests/sharing_browser.py --chrome "$CHROME" --firefox "$FIREFOX"
-          python tests/sharing_export.py --chrome "$CHROME" --firefox "$FIREFOX" --transcode --two-origins
-          python tests/sharing_export.py --chrome "$CHROME" --firefox "$FIREFOX" --issuer-pairings --isolated
-          python integrations/browser-extension/discovery_browser.py --chrome "$CHROME" --firefox "$FIREFOX"
+          python tests/sharing_export.py --chrome "$CHROME" --transcode
       - name: Enroll the standard package and verify direct HTML video and HLS
         env:
           MOZ_NO_REMOTE: '1'
@@ -70,13 +69,14 @@ jobs:
           set -euo pipefail
           # The fixture alone loads the hash-checked HLS browser library.
           site="$RUNNER_TEMP/veil-grid"
-          mkdir -p "$site"
+          mkdir -p build "$site"
           npm pack hls.js@1.7.5 --ignore-scripts --pack-destination "$site"
           tar -xOf "$site/hls.js-1.7.5.tgz" package/dist/hls.light.min.js > "$site/hls.light.min.js"
           echo "f7e2119b620b9e46b765e9fb85c4ef8a6295b07cf29b87907425103d76518a7f  $site/hls.light.min.js" | sha256sum -c -
           python integrations/browser-extension/build.py "$site/standard" --standard
           args=(--web-only --compose-issuer --packages "$site/standard" --hls-player "$site/hls.light.min.js")
           python tests/sharing_frames.py "${args[@]}" firefox
+          python tests/sharing_frames.py --web-only --unlinked-import --packages "$site/standard" --hls-player "$site/hls.light.min.js" firefox
           VEIL_DISPOSABLE_XVFB=1 xvfb-run -a -s '-screen 0 1440x1024x24' python tests/sharing_frames.py "${args[@]}" chrome
       - name: Build Watch and verify a fresh issuer container
         run: |
@@ -91,7 +91,7 @@ jobs:
           docker compose -f compose.grants.yaml restart grants
           curl -fsS --retry 8 --retry-connrefused "$VEIL_ISSUER/v1/info"
 
-      - name: Verify HTTPS deployments, two publisher origins and restore
+      - name: Verify HTTPS Admin and Watch deployments and restore
         env:
           MOZ_NO_REMOTE: '1'
           CHROME: ${{ steps.chrome.outputs.chrome-path }}

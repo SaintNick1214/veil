@@ -1,4 +1,4 @@
-"""Measure only the synthetic carrier created and registered by rendered_browser."""
+"""Measure an archived, checksum-verified local-grid-v1 synthetic carrier."""
 
 import argparse
 import json

@@ -67,11 +67,13 @@ const moduleSource = (await js('origins.js')) + c.replace(
   "import('./sha2.js')", "import(" + JSON.stringify(pathToFileURL(path.join(input.build,'sha2.js')).href) + ")"
 ) + '\nexport default ByteWatch;';
 const {default: watch} = await import('data:text/javascript;base64,' + Buffer.from(moduleSource).toString('base64'));
-const link = watch.parse(input.link);
-assert.throws(() => watch.parse(input.badOrigin), /unapproved storage origin/);
+// Standard packages have no preapproved stores. Supply only our synthetic origin.
+assert.throws(() => watch.parse(input.link), /unapproved storage origin/);
+const link = watch.parse(input.link, [input.storage]);
+assert.throws(() => watch.parse(input.badOrigin, [input.storage]), /unapproved storage origin/);
 const video = {children: [],append(el){this.children.push(el)}};
 const control = new AbortController();
-await assert.rejects(() => watch.start(watch.parse(input.link),input.wrong,video,control.signal,()=>{},()=>{}), /Authentication failed/);
+await assert.rejects(() => watch.start(link,input.wrong,video,control.signal,()=>{},()=>{}), /Authentication failed/);
 assert.equal(video.children.length, 0);
 const result = await watch.start(link,input.key,video,control.signal,()=>{},()=>{});
 assert.equal(result.streaming,false);
@@ -102,6 +104,13 @@ assert.equal(siteFor('https://www.youtube.com./watch'),null);
 assert.equal(siteFor('https://user@app.plex.tv/'),null);
 assert.equal(siteFor('https://example.org:8888/a?discard=1'),'https://example.org:8888');
 assert.equal(siteFor('javascript:void(0)'),null);
+assert.equal(siteFor('http://127.0.0.1:8787/'),null);
+const access = new Function((await js('access.js')) + '\nreturn VeilAccess;')();
+assert.equal(access.parse(input.key).type, 'key');
+assert.equal(access.parse(input.link).type, 'watch');
+assert.equal(access.parse(input.link + ' ' + input.key).id, input.id);
+assert.throws(() => access.parse(input.key + ' ' + input.wrong), access.InvalidAccess);
+assert.throws(() => access.parse('ordinary text'), access.InvalidAccess);
 assert.equal(siteFor('https://user:pass@example.org'),null);
 const secret = crypto.randomUUID();
 await Vault.unlock(secret,true);

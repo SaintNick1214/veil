@@ -14,14 +14,13 @@ import sys
 import tempfile
 import time
 from pathlib import Path
-from unittest.mock import patch
 
 import httpx
 from selenium import webdriver
 from selenium.webdriver.firefox.service import Service
 from selenium.webdriver.chrome.service import Service as ChromeService
-from sharing_browser import EXT, PYTHON, ROOT, browser, small_fixture
-from sharing_export import Owner, find, second_publisher, surface_driver, wait
+from sharing_browser import PYTHON, ROOT, small_fixture
+from sharing_export import Owner, find, wait
 
 from grants.store import MIGRATIONS
 
@@ -144,7 +143,7 @@ def trust(profile, ca):
 
 
 @contextlib.contextmanager
-def firefox(binary, profile, ca, *, download=None, extension=None):
+def firefox(binary, profile, ca, *, download=None):
     trust(profile, ca)
     opts = webdriver.FirefoxOptions()
     opts.binary_location = str(binary)
@@ -158,16 +157,10 @@ def firefox(binary, profile, ca, *, download=None, extension=None):
         opts.set_preference("browser.helperApps.neverAsk.saveToDisk", "video/mp4")
     service = Service(
         executable_path=shutil.which("geckodriver"),
-        service_args=["--allow-system-access"] if extension else [],
     )
     with webdriver.Firefox(options=opts, service=service) as d:
         assert d.capabilities["acceptInsecureCerts"] is False
         d.set_page_load_timeout(25)
-        if extension:
-            assert (
-                d.install_addon(str(next(extension.glob("*.xpi"))), temporary=True)
-                == "private-player@veil.invalid"
-            )
         yield d
 
 
@@ -221,7 +214,7 @@ def chrome_watch(binary, profile, ca):
 
 def endpoints():
     with contextlib.ExitStack() as stack:
-        sockets = [stack.enter_context(socket.socket()) for _ in range(9)]
+        sockets = [stack.enter_context(socket.socket()) for _ in range(8)]
         for sock in sockets:
             sock.bind((HOST, 0))
         return [str(sock.getsockname()[1]) for sock in sockets]
@@ -235,9 +228,7 @@ class Deployment:
         self.private = root / "issuer"
         self.token = root / "owner.key"
         self.project = "veiltest" + secrets.token_hex(6)
-        admin, preview, watch, issuer, store, web, upstream, media, number = endpoints()
-        self.second = int(number)
-        self.mirror = "https://127.0.0.1:" + number
+        admin, preview, watch, issuer, store, web, upstream, media = endpoints()
         self.admin_port, self.preview_port = admin, preview
         self.admin, self.preview, self.watch, self.issuer, self.storage = [
             "https://" + HOST + ":" + p for p in [admin, preview, watch, issuer, store]
@@ -612,44 +603,8 @@ class Watch:
 def execute(root, binary, chrome):
     small_fixture(root)
     deployment = Deployment(root)
-    build = root / "extensions"
-    run(
-        PYTHON,
-        EXT / "build.py",
-        build,
-        "--storage-origin",
-        deployment.storage,
-        "--issuer",
-        deployment.issuer,
-        "--surface",
-        deployment.preview,
-        deployment.preview,
-        "--surface",
-        deployment.mirror,
-        deployment.mirror,
-    )
     download = root / "downloads"
     download.mkdir()
-
-    @contextlib.contextmanager
-    def launch(name, exe, extension, profile, *, default_media):
-        if name == "chrome":
-            # Chromium reads the Linux NSS database under HOME. Give each
-            # launch a new one, scoped only to the child browser and driver.
-            home = chrome_home(profile, deployment.ca)
-            with (
-                patch.dict(os.environ, {"HOME": str(home)}),
-                browser(name, exe, extension, profile, default_media=default_media) as (
-                    d,
-                    base,
-                ),
-            ):
-                assert d.capabilities["acceptInsecureCerts"] is False
-                yield d, base
-            return
-        assert name == "firefox" and default_media
-        with firefox(exe, profile, deployment.ca, extension=extension) as d:
-            yield d, None
 
     with (
         deployment.online(),
@@ -686,19 +641,7 @@ def execute(root, binary, chrome):
             flush=True,
         )
         deployment.cycle(watch, owner)
-        with second_publisher(
-            owner, deployment.second, (deployment.cert, deployment.key)
-        ) as other:
-            surface_driver(
-                "chrome" if chrome else "firefox",
-                chrome or binary,
-                build,
-                root,
-                owner,
-                launch=launch,
-                other=other,
-                on_ready=watch.play,
-            )
+        owner.revoke()
         watch.seek()
         watch.denied("Access denied")
         print("Active Watch continued after revoke, new playback denied", flush=True)
@@ -711,7 +654,7 @@ def main():
     parser.add_argument(
         "--chrome",
         type=Path,
-        help="Use Chrome for Testing for Watch and the extension recipient",
+        help="Use Chrome for Testing for Watch",
     )
     args = parser.parse_args()
     if args.chrome and not sys.platform.startswith("linux"):

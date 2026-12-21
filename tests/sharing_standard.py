@@ -20,7 +20,8 @@ from sharing_deployment import clean, daemon, run, tls
 from sharing_export import Owner, wait
 from smoke import Server, Storage, jellyfin, running, watch_link
 from standard_recipient import verify
-from stock_surface import binding, prepare, publish, synthetic_source
+from stock_surface import publish, synthetic_source
+from publish_direct import binding, prepare
 
 from grants.api import Service
 from grants.store import Store
