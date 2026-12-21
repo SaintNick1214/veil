@@ -245,19 +245,20 @@ const pairings = VEIL_SURFACE.pairings ? {
   // explicit confirmation and revalidate the browser permission on use.
   directSite() {
     return dynamic && source.origin && siteFor(source.origin) === source.origin ?
-      source.origin : 'https://www.youtube.com';
+      source.origin : null;
   },
   async saveKey(item,site) {
-    if (!dynamic || !isID(item.id) || item.type !== 'key' || siteFor(site)!==site ||
-        !await api.permissions.request({origins:[pattern(site)]})) throw Error();
+    if (!dynamic || !isID(item.id) || item.type !== 'key') throw Error();
+    if (site !== null && (siteFor(site)!==site ||
+        !await api.permissions.request({origins:[pattern(site)]}))) throw Error();
     if (!await Vault.current() && !await unlockVault(false)) throw Error();
     await VeilAccess.importKey(item.id,item.key);
     if (!await Vault.current()) throw Error();
-    await setSite(site,true,site===source.origin?source.tabId:undefined,true,true);
+    if (site) await setSite(site,true,site===source.origin?source.tabId:undefined,true,true);
     await Vault.change(item.id,{offline:true,key:item.key});
     await paintSites();
     paintVault();
-    if (source.detected && source.id===item.id && source.origin===site) void resume(true);
+    if (site && source.detected && source.id===item.id && source.origin===site) void resume(true);
   },
   valid(origin) {
     return typeof origin === 'string' && origin.length <= 255 &&
@@ -291,11 +292,11 @@ const pairings = VEIL_SURFACE.pairings ? {
     if (origins.length) await api.permissions.remove({origins});
   },
   validate(rows,binding,asset) {
-    if (!Array.isArray(rows) || rows.length > 24 || (asset !== undefined && !isID(asset))) return false;
+    if (!Array.isArray(rows) || (asset !== undefined && !isID(asset))) return false;
     if ((binding.frames && !isID(asset)) || new Set(rows.map(row => row.origin)).size !== binding.origins.length) return false;
     return rows.every(row => Object.keys(row).sort().join() === 'asset,durationMs,item,origin' &&
       binding.origins.includes(row.origin) && isID(row.item) && isID(asset) && row.asset === asset &&
-      Number.isSafeInteger(row.durationMs) && row.durationMs > 0 && row.durationMs <= 86400000);
+      Number.isSafeInteger(row.durationMs) && row.durationMs > 0);
   },
   permit(origins,binding) {
     if (dynamic) return api.permissions.request({origins:this.patterns(binding)});
@@ -306,10 +307,10 @@ const pairings = VEIL_SURFACE.pairings ? {
   async publish(groups,bindings) {
     const directItems = {}, owners = new Map();
     for (const [index,rows] of groups.entries()) {
-      if (!Array.isArray(rows) || rows.length>24) continue;
+      if (!Array.isArray(rows)) continue;
       for (const row of rows) {
         if (!row || !this.valid(row.origin) || !isID(row.item) || !isID(row.asset) ||
-            !Number.isSafeInteger(row.durationMs) || row.durationMs<1 || row.durationMs>86400000) continue;
+            !Number.isSafeInteger(row.durationMs) || row.durationMs<1) continue;
         const items = directItems[row.origin] ??= {};
         const prior = items[row.item];
         if (dynamic) {

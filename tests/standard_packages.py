@@ -1,6 +1,7 @@
 """Offline release validation for the standard publisher-independent packages."""
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -47,7 +48,7 @@ def verify():
                     "progressive": True,
                 }
                 manifest = json.loads(z.read("manifest.json"))
-                assert manifest["version"] == "0.5.2"
+                assert manifest["version"] == "0.5.3"
                 assert {
                     f"grid-{name}.js"
                     for name in ("rows", "frames", "records", "reader", "repair")
@@ -76,6 +77,10 @@ def verify():
         subprocess.run(
             ["node", ROOT / "tests/plex_adapter.mjs", a / "chrome", a / "firefox"],
             check=True,
+        )
+        subprocess.run(
+            ["node", ROOT / "tests/rendered_repeats.mjs", a / "chrome", a / "firefox"],
+            check=True, cwd=ROOT, env={**os.environ, "PYTHON": sys.executable},
         )
         invalid = subprocess.run(
             [

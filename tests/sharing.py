@@ -193,7 +193,7 @@ class Sharing(unittest.TestCase):
             [sites[0] + "/path"],
             ["https://app.plex.tv."],
             ["https://www.youtube.com/watch"],
-            [f"https://site{i:02}.example" for i in range(25)],
+            [f"https://site{i:03}.example" for i in range(330)],
         ):
             self.denied("invite", "invalid", id=self.grant, standard=True, frames=bad)
         self.denied("invite", "invalid", id=self.grant, frames=sites)
@@ -242,6 +242,38 @@ class Sharing(unittest.TestCase):
         self.denied("issue", transport="frames-v1", **other_fields)
         self.call("revoke", id=self.grant)
         self.denied("challenge", device=device, asset=self.asset)
+
+    def test_variable_publication_counts(self):
+        url = "https://media.example/" + self.asset + ".odrb"
+        link = WATCH + "/#odrm=" + b64(json.dumps({"v":2,"url":url,"id":self.asset}).encode())
+        self.call("locator", id=self.asset, link=link)
+        origins = [f"https://lib{i:02}.example" for i in range(31)]
+        for i, origin in enumerate(origins):
+            self.call("pair", asset=self.asset, item=f"{i:032x}", origin=origin,
+                      durationMs=86400001)
+        frames = [f"https://play{i:02}.example" for i in range(32)]
+        invite, body, _, _ = self.enrollment(standard=True, frames=frames)
+        data = invite["standard"].split("#")[1].split("!")[0]
+        info = json.loads(base64.urlsafe_b64decode(data + "=" * (-len(data) % 4)))
+        self.assertEqual(info["origins"], origins)
+        self.assertEqual(info["frames"], frames)
+        # Adding many items on an already approved origin changes the reply
+        # size without changing the recipient's signed list of sites.
+        extras = [
+            self.call("pair", asset=self.asset, item=f"{i:032x}",
+                      origin=origins[0], durationMs=1000)["id"]
+            for i in range(100, 210)
+        ]
+        self.denied("invite", "size", id=self.grant, standard=True, frames=frames)
+        self.denied("enroll", "size", **body, jellyfin="direct-v1", origins=origins,
+                    deployment=info)
+        for item in extras:
+            self.call("unpair", id=item)
+        # The oversized reply rolled back. This exact code must still work.
+        saved = self.call("enroll", **body, jellyfin="direct-v1", origins=origins,
+                          deployment=info)
+        self.assertEqual(len(saved["jellyfin"]), len(origins))
+        self.assertEqual(saved["deployment"]["frames"], frames)
 
     def test_direct_jellyfin_publications(self):
         # Public IDs are different on the two libraries, even for one asset.

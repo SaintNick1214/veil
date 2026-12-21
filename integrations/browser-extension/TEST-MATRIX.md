@@ -83,9 +83,13 @@ Chrome for Testing 149.0.7827.22 loaded unpacked. Firefox 162.0.1 loaded the uns
 | Stock ordinary playback | Pass | Pass | Unrelated approved catalog and enrolled device. Original movie advanced without a grant challenge or private read. |
 | Unmapped stock items, transcodes and HLS | Unsupported | Unsupported | No supported identification and placement path established. A bare uploaded carrier alone is insufficient. |
 | Plex Web | Prior sign-in page | Prior splash timeout on 161.0.1 | Unsupported and unverified. No authorized test library session or supported media and placement path was available. No credentials borrowed. |
-| Real youtube.com watch URL | Open | Open | Use an owner-uploaded synthetic Grid MP4. Confirm the native carrier and authenticated in-place restoration on the same watch page. Local conversion tests do not establish a pass. |
+| Real youtube.com watch URL | Test each build | Test each build | Generic visible-frame path. Confirm the same owner-uploaded Grid MP4, exact rectangle, original controls, no-access carrier, verified object and movie digests, audio, forward and reverse seeking and default autoplay. Record the selected rendition. |
 
 The generic two-profile comparisons use the Admin encryption path. A separate UI run picks a synthetic 1280 × 720 MP4, creates and downloads the encrypted MP4 locally, verifies byte-for-byte recovery of the ODRB object before and after a local 1080p transcode, issues an invite, and compares the two profiles. Current playback can continue after revocation. The issuer denies a subsequent open. No third-party hosted transcode or carrier recovery is inferred from this.
+
+### Hosted watch-page checks
+
+Run `tests/standard_packages.py` for deterministic transport tests including repeated, dropped, corrupted and duplicated observations. These tests run without any hosted video. For browser acceptance, repeat on a regular watch page in separate profiles. A successful upload and browser combination establishes evidence only for the rendition tested.
 
 ### YouTube gate
 

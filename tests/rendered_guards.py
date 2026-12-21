@@ -236,9 +236,7 @@ class Guards(unittest.TestCase):
             (STORE, ["https://issuer.example"], [(STORE, STORE)]),
         ]
         for site in [
-            "https://www.youtube.com",
-            "https://youtu.be",
-            "https://app.plex.tv",
+            # Non-loopback sites belong to the standard package, not this fixture.
             "https://demo.example",
             "http://127.0.0.2:31913",
             "http://127.0.0.1:31913/path",

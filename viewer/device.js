@@ -30,10 +30,9 @@ const DeviceAccess = (() => {
       } catch { return false }
     }
     if (!info || !['issuer,origins,store','frames,issuer,origins,store'].includes(Object.keys(info).sort().join()) ||
-        !Array.isArray(info.origins) || info.origins.length > 24) return false
-    if ('frames' in info && (!Array.isArray(info.frames) || !info.frames.length || info.frames.length > 24 ||
-        !info.frames.every((s,i) => exact(s) && s !== info.issuer && (!i || s > info.frames[i-1])) ||
-        new Set([...info.frames,...info.origins]).size > 24)) return false
+        !Array.isArray(info.origins)) return false
+    if ('frames' in info && (!Array.isArray(info.frames) || !info.frames.length ||
+        !info.frames.every((s,i) => exact(s) && s !== info.issuer && (!i || s > info.frames[i-1])))) return false
     const noStore = info.store === null && info.frames && !info.origins.length
     const all = noStore ? [info.issuer] : [info.issuer, info.store, ...info.origins]
     return all.every(exact) && new Set(all).size === all.length &&
@@ -154,7 +153,9 @@ const DeviceAccess = (() => {
       if (text.startsWith('veil://grant/v1#')) {
         const [encoded,token]=text.split('#')[1].split('!')
         const issuer=decodeURIComponent(encoded)
-        const binding={issuer,store:null,origins:[],frames:[pairing.directSite()],legacy:true}
+        const target=pairing.directSite()
+        if (!target) throw new AccessError('Open VEIL from the toolbar on the intended video page before accepting this legacy invite.')
+        const binding={issuer,store:null,origins:[],frames:[target],legacy:true}
         if (!directBinding(binding)) throw new AccessError('Check the issuer and the playback site.')
         return {issuer,token,binding,link:true}
       }
@@ -352,8 +353,10 @@ const DeviceAccess = (() => {
         if (standard && offline) {
           displayed='key:'+offline.id+'@'+site
           join.disabled=false
-          join.textContent='Save key and enable '+site
-          note.textContent='Offline viewing key · '+offline.id+'\nEnable visible frames on '+site+'. This key works across enabled sites. It cannot be revoked by the issuer.'
+          join.textContent=site?'Save key and enable '+site:'Save key to vault'
+          note.textContent='Offline viewing key · '+offline.id+'\n'+
+            (site ? 'Enable visible frames on '+site+'. ' : 'No new site will be enabled. ')+
+            'This key works across enabled sites. It cannot be revoked by the issuer.'
           return
         }
         if (standard) {
@@ -376,7 +379,7 @@ const DeviceAccess = (() => {
           const digest = encode(await crypto.subtle.digest('SHA-256', bytes.encode(token)))
           const { origins } = await request(issuer, 'libraries', { digest })
           if (attempt !== previewId) return
-          if (!Array.isArray(origins) || origins.length > 24 || !origins.every(pairing.valid)) throw new AccessError('Unapproved library origin.')
+          if (!Array.isArray(origins) || !origins.every(pairing.valid)) throw new AccessError('Unapproved library origin.')
           approvedSites = origins
           join.disabled = false
           join.textContent = 'Accept and save · ' + issuer
@@ -392,6 +395,24 @@ const DeviceAccess = (() => {
         if (attempt === previewId) note.textContent = error.message
       }
     }
+    // A password field otherwise deletes line breaks, joining the issuer
+    // to its code in a multiline VEIL1 invite. Preserve the separators on
+    // an intentional paste. This needs no clipboard permission.
+    if (standard) input.addEventListener('paste',event=>{
+      if (!event.isTrusted || !event.clipboardData || input.disabled) return
+      const value=event.clipboardData.getData('text/plain')
+      if (!/[\r\n]/.test(value)) return
+      event.preventDefault()
+      const text=value.replace(/[\r\n]+/g,' ')
+      const before=input.value.slice(0,input.selectionStart)
+      const after=input.value.slice(input.selectionEnd)
+      if (before.length+text.length+after.length>input.maxLength) {
+        note.textContent='The pasted text is too long. Paste one grant or key.'
+        return
+      }
+      input.setRangeText(text,input.selectionStart,input.selectionEnd,'end')
+      void preview()
+    })
     input.addEventListener('input', preview)
     join.onclick = async () => {
       const text = input.value
@@ -404,7 +425,8 @@ const DeviceAccess = (() => {
           try {
             await pairing.saveKey(parsed.offline,parsed.site)
             input.value=''
-            note.textContent='Viewing key saved. Play the original upload on the enabled site.'
+            note.textContent=parsed.site?'Viewing key saved. Play the original upload on the enabled site.':
+              'Viewing key saved. You can enable visible frames from the VEIL toolbar on your video page.'
           } catch {
             note.textContent='The key was not saved. Check the site permission and vault passphrase.'
           } finally {

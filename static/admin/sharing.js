@@ -73,7 +73,7 @@ const Sharing = (() => {
         <label>Video<select name="asset">${options(enabled.filter(a => a.linked))}</select></label>
         <label>Exact library origin<input name="origin" type="url" maxlength="255" required placeholder="https://library.example"></label>
         <label>Public item ID or Plex handle<input name="item" maxlength="36" required></label>
-        <label>Presentation duration in milliseconds<input name="durationMs" type="number" min="1" max="86400000" required></label>`, 'Pair item') : 'Register a video with a playback link first.'}
+        <label>Presentation duration in milliseconds<input name="durationMs" type="number" min="1" max="9007199254740991" required></label>`, 'Pair item') : 'Register a video with a playback link first.'}
       ${(model.jellyfin || []).map(j => line(name(assets,j.asset), j.origin + ' · ' + j.item + ' · ' + j.durationMs + ' ms', action('unpair','Remove pairing',j.id)))}`,
     )
     const groups = card(
@@ -139,7 +139,7 @@ const Sharing = (() => {
               'invite',
               h`<label>Grant<select name="id">${options(active)}</select></label>
       ${snapshot.issuer.startsWith('https://') ? h`<label class="checkbox"><input type="checkbox" name="standard" ${model.jellyfin?.length ? h`checked` : ''}>Standard extension · Include the issuer, storage and approved library addresses. Requires HTTPS. A direct carrier can use an imported video without a separate store. Collections require one store. Clear for older players.</label>
-      <label>Direct video sites · optional<input name="frames" type="text" maxlength="6600" autocomplete="off" placeholder="https://video.example https://library.example"></label>
+      <label>Direct video sites · optional<input name="frames" type="text" maxlength="16384" autocomplete="off" placeholder="https://video.example https://library.example"></label>
       <p>For an individual video, list trusted HTTPS origins separated by spaces. This enables reading visible Grid frames there, without item mapping. Include a paired site here to try direct frames before its library fallback. Recipients review the addresses before enabling access. Leave blank for existing store or library playback.</p>` : ''}
       <label>Expires after · minutes<input name="minutes" type="number" min="1" max="10080" value="60" required></label>`,
               'Create invite',
@@ -336,13 +336,13 @@ const Sharing = (() => {
         if (!data.standard) throw new Feedback('Select Standard extension for direct video sites.')
         if (model.grants.find(g => g.id === data.id)?.collection) throw new Feedback('Choose an individual video grant for direct video sites.')
         const sites = [...new Set(data.frames.trim().split(/\s+/))].sort()
-        if (sites.length > 24 || !sites.every(site => {
+        if (!sites.every(site => {
           try {
             const u = new URL(site)
             return u.protocol === 'https:' && u.origin === site && site !== snapshot.issuer &&
               site.length <= 255 && !u.hostname.endsWith('.') && u.port !== '0'
           } catch { return false }
-        })) throw new Feedback('Use up to 24 supported HTTPS origins without paths, accounts or query strings. Keep the issuer separate.')
+        })) throw new Feedback('Use exact HTTPS origins without paths, accounts or query strings. Keep the issuer separate.')
         data.frames = sites
       } else delete data.frames
       data.ttl = Number(data.minutes) * 60

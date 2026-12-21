@@ -1,6 +1,6 @@
 # VEIL Private Player
 
-## Standard extension 0.5.2
+## Standard extension 0.5.3
 
 Follow [standard HTTPS enrollment](../../docs/standard-extension.md) for a single owner-independent package. Keep the same ZIP or XPI for every approved deployment. A one-use invitation can authorize frame reading on several HTTPS sites with no item mapping. VEIL tries direct recovery before an approved fallback on those sites. See [carrier and clock limits](../../docs/standard-extension.md#frame-playback-limits). The following pinned examples use separate development builds.
 

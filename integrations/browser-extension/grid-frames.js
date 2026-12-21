@@ -2,6 +2,7 @@
 // On an enabled origin, sample one visible, unprotected, origin-clean video.
 // This isolated world receives no keys, invites, plaintext, URLs or grants.
 function startGridObserver(config, signal, report, rescan) {
+  const math = Math;
   const api = globalThis.browser ?? chrome;
   const {valid, erasures} = globalThis.veilGridRows;
   // The current Grid envelope has a zero high word and a uint32 byte length.
@@ -96,7 +97,7 @@ function startGridObserver(config, signal, report, rescan) {
         view.getUint32(8) !== 0 || view.getUint32(16) !== 0x4f445242 ||
         view.getUint32(20) !== 0x02000000) throw Error();
     const size = view.getUint32(12);
-    const blocks = Math.ceil((size+16)/(24*s.layout.width));
+    const blocks = math.ceil((size+16)/(24*s.layout.width));
     // Delivery frame rate and presentation length can change independently.
     // The authenticated record reader verifies lengths before rendering.
     if (size <= 552 || size > limit) throw Error();
@@ -121,7 +122,7 @@ function startGridObserver(config, signal, report, rescan) {
     if (!s.layout) {
       if (index > 3) return;
       s.layout = layout;
-      s.blocks = Math.ceil((limit+16)/(24*layout.width));
+      s.blocks = math.ceil((limit+16)/(24*layout.width));
     }
     if (s.layout !== layout || index >= s.blocks || s.completed.has(index)) return;
     // Permit neighbors that finish first. Keep only a bounded amount of
@@ -157,13 +158,13 @@ function startGridObserver(config, signal, report, rescan) {
   function fineRow(s, rgba, coarse) {
     if (s.stopped || s.layout?.step!==24) return;
     const index = new DataView(coarse.buffer).getUint32(3);
-    const count = s.grid ? Math.ceil((s.grid.size + 16)/(24*4038)) : 1;
+    const count = s.grid ? math.ceil((s.grid.size + 16)/(24*4038)) : 1;
     if (index >= count || s.fineDone.has(index)) return;
     let rows=s.fine.get(index);
     if (rows?.has(coarse[7])) return;
     const row=new Uint8Array(4050);
     for (let k=0;k<32400;k++) {
-      const tile=Math.floor(k/720)*80+Math.floor((k%240)/3);
+      const tile=math.floor(k/720)*80+math.floor((k%240)/3);
       const bit=(coarse[tile>>3]>>(7-(tile&7)))&1;
       if (rgba[4*k+1]>=(bit ? 212 : 44)) row[k>>3]|=128>>(k&7);
     }
@@ -192,7 +193,7 @@ function startGridObserver(config, signal, report, rescan) {
   function coarseSamples(rgba,count) {
     const center=new Uint8Array(count),mean=new Uint8Array(count),weighted=new Uint8Array(count);
     for (let bit=0; bit<count; bit++) {
-      const start=4*(Math.floor(bit/80)*720+3*(bit%80))+1;
+      const start=4*(math.floor(bit/80)*720+3*(bit%80))+1;
       let sum=0;
       for (let dy=0;dy<3;dy++) {
         const j=start+dy*960;
@@ -200,8 +201,8 @@ function startGridObserver(config, signal, report, rescan) {
       }
       const c=rgba[start+964];
       center[bit]=c;
-      mean[bit]=Math.round(sum/9);
-      weighted[bit]=Math.round((9*c+sum)/18);
+      mean[bit]=math.round(sum/9);
+      weighted[bit]=math.round((9*c+sum)/18);
     }
     return [center,mean,weighted];
   }
@@ -211,7 +212,7 @@ function startGridObserver(config, signal, report, rescan) {
     return result;
   }
   function decode(layout,rgba) {
-    const total=Math.ceil((limit+16)/(24*layout.width));
+    const total=math.ceil((limit+16)/(24*layout.width));
     if (layout.step===8) {
       const row=new Uint8Array(4050);
       for(let i=0;i<32400;i++) if(rgba[4*i+1]>=126) row[i>>3]|=128>>(i&7);
@@ -266,12 +267,12 @@ function startGridObserver(config, signal, report, rescan) {
     const dst=new Uint8Array(240*135*4)
     try{
       for(let y=0;y<135;y++){
-        const py=Math.max(0,(y+.5)*h/135-.5),ay=Math.floor(py),by=Math.min(ay+1,h-1),v=py-ay
+        const py=math.max(0,(y+.5)*h/135-.5),ay=math.floor(py),by=math.min(ay+1,h-1),v=py-ay
         for(let x=0;x<240;x++){
-          const px=Math.max(0,(x+.5)*w/240-.5),ax=Math.floor(px),bx=Math.min(ax+1,w-1),u=px-ax
+          const px=math.max(0,(x+.5)*w/240-.5),ax=math.floor(px),bx=math.min(ax+1,w-1),u=px-ax
           const a=raw[4*(ay*w+ax)+1]*(1-u)+raw[4*(ay*w+bx)+1]*u
           const b=raw[4*(by*w+ax)+1]*(1-u)+raw[4*(by*w+bx)+1]*u
-          dst[4*(y*240+x)+1]=Math.round(a*(1-v)+b*v)
+          dst[4*(y*240+x)+1]=math.round(a*(1-v)+b*v)
         }
       }
       return dst
@@ -297,6 +298,11 @@ function startGridObserver(config, signal, report, rescan) {
     s.seeking=false;
     if (s.route !== location.href || single() !== v || localSource(v) !== s.src || v.seeking) return stop(s);
     if (s.last === v.currentTime) return;
+    const count=v.getVideoPlaybackQuality?.().totalVideoFrames;
+    // Repeated polls within a displayed frame contain the same data.
+    if (count && count===s.lastCount && v.currentTime>=s.last &&
+        v.currentTime-s.last<.1) return;
+    s.lastCount=count;
     s.last = v.currentTime;
     try {
       // A short initial probe backs off for ordinary playback. This lets
@@ -316,7 +322,8 @@ function startGridObserver(config, signal, report, rescan) {
             if(layout.step===24 && !s.stopped)fineRow(s,rgba,packet);
           }
           if (repaired && !s.stopped) accept(s,layout,repaired);
-          for (const row of s.soft.drain()) {
+          const nearEnd = v.duration - v.currentTime <= .07;
+          for (const row of s.soft.drain(nearEnd)) {
             if (s.stopped) break;
             accept(s,layouts[1],row);
           }
