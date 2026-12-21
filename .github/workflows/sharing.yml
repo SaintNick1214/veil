@@ -50,7 +50,13 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg openssl libnss3-tools xauth xvfb xdotool
+          sudo apt-get install -y ffmpeg openssl libnss3-tools xauth xvfb xdotool pulseaudio pulseaudio-utils
+          # Keep the Web Audio graph running in headless Firefox. The real
+          # decoded test tone is measured upstream of the silent output.
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=veil_test rate=48000
+          pactl set-default-sink veil_test
+          test "$(pactl get-default-sink)" = veil_test
           (cd "$RUNNER_TEMP" && apt-get download nginx && dpkg-deb -x nginx_*.deb proxy)
           test -x "$RUNNER_TEMP/proxy/usr/sbin/nginx"
           echo "$RUNNER_TEMP/proxy/usr/sbin" >> "$GITHUB_PATH"

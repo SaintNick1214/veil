@@ -65,7 +65,7 @@ For a matching frame session the extension requests an ordinary one-use challeng
 
 ## Validation
 
-Use a disposable environment with Node 24, Python 3.12, a C++17 compiler, FFmpeg with libx264 and AAC, ffprobe, Chrome for Testing and Firefox. Set `CHROME` and `FIREFOX` to the browser executables. Place matching ChromeDriver and geckodriver binaries on PATH. The HTTPS checks also need Nginx with TLS support, OpenSSL 3 and NSS `certutil`. Use isolated test profiles only.
+Use a disposable environment with Node 24, Python 3.12, a C++17 compiler, FFmpeg with libx264 and AAC, ffprobe, Chrome for Testing and Firefox. A headless Linux runner needs a working audio output for Web Audio. The [CI workflow](../.github/workflows/sharing.yml) uses a PulseAudio null sink and runs Chrome with its sandbox enabled. Set `CHROME` and `FIREFOX` to the browser executables. Place matching ChromeDriver and geckodriver binaries on PATH. The HTTPS checks also need Nginx with TLS support, OpenSSL 3 and NSS `certutil`. Use isolated test profiles only.
 
 ```sh
 python -m pip install -r requirements.txt selenium==4.55.0 Pillow==13.0.0

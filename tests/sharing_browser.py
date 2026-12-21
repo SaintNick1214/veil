@@ -260,6 +260,7 @@ def check(name, binary, root, desktop):
                 sink.gain.value=0;src.connect(meter);meter.connect(sink);sink.connect(ctx.destination)
                 window.sampleTone=()=>{const a=new Float32Array(meter.fftSize);meter.getFloatTimeDomainData(a)
                   return a.some(x=>Math.abs(x)>0.002)}
+                window.watchAudioState=()=>ctx.state
                 ctx.resume()
               }
               v.muted=false;v.textTracks[0].mode='showing';v.currentTime=2;v.play()
@@ -267,7 +268,11 @@ def check(name, binary, root, desktop):
             wait(
                 lambda: d.execute_script("""
                const v=document.querySelector('video')
-               return v.currentTime>2.1 && !v.seeking && v.textTracks[0].activeCues[0]?.text==='First caption' && sampleTone()
+               const caption=v.textTracks[0].activeCues?.[0]?.text==='First caption'
+               const tone=sampleTone()
+               window.watchProbe={time:v.currentTime, paused:v.paused, seeking:v.seeking,
+                                  ready:v.readyState, audio:watchAudioState(), caption, tone}
+               return v.currentTime>2.1 && !v.seeking && caption && tone
             """),
                 8,
             )
@@ -351,6 +356,9 @@ def check(name, binary, root, desktop):
         except Exception:
             # Never dump HTML, form values, screenshots, URLs or driver logs.
             print("Failed at", stage, flush=True)
+            probe = d.execute_script("return window.watchProbe")
+            if probe:
+                print("Last playback sample", probe, flush=True)
             for ident in ("notice", "status", "deviceNote"):
                 for node in d.find_elements(By.ID, ident):
                     print(ident, node.text[:180], flush=True)
