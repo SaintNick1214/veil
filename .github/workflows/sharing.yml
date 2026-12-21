@@ -112,10 +112,16 @@ jobs:
           python -m grants token --out "$GRANT_HOME/token" --verifier "$GRANT_HOME/owner.verifier"
           docker build --target watch --build-arg VEIL_ISSUER="$VEIL_ISSUER" --build-arg STORAGE_ORIGIN=http://127.0.0.1:8911 .
           trap 'docker compose -f compose.grants.yaml down' EXIT
+          # Docker can accept and reset a TCP connection before the service
+          # starts listening. Retry the read-only probe on startup and restart.
+          wait_for_issuer() {
+            curl -fsS --retry 8 --retry-all-errors --retry-delay 1 --max-time 4 \
+              --retry-max-time 25 --output /dev/null "$VEIL_ISSUER/v1/info"
+          }
           docker compose -f compose.grants.yaml up --build -d
-          curl -fsS --retry 8 --retry-connrefused "$VEIL_ISSUER/v1/info"
+          wait_for_issuer
           docker compose -f compose.grants.yaml restart grants
-          curl -fsS --retry 8 --retry-connrefused "$VEIL_ISSUER/v1/info"
+          wait_for_issuer
 
       - name: Verify HTTPS Admin and Watch deployments and restore
         env:
