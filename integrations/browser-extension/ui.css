@@ -8,6 +8,9 @@ h1 span { font-size:1rem; font-weight:400; letter-spacing:0; margin-left:.75rem;
 h2 { font-size:1.1rem; margin:0 0 .75rem; }
 p,footer { font-size:.9rem; color:#bec1ca; margin:.7rem 0; overflow-wrap:anywhere; }
 section { padding:1.2rem; background:#1a1c22; border:1px solid #32343e; border-radius:.85rem; margin-top:1rem; min-width:0; }
+#website-access { padding:1rem 1.2rem; background:#26221c; border:1px solid #896735; border-radius:.85rem; }
+#website-access p { color:#f3e3ca; }
+#website-action:empty { display:none; }
 .columns { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
 @media (max-width:720px) { .columns { display:block; } }
 #source,#status { color:#f4f4f2; font-size:1rem; }

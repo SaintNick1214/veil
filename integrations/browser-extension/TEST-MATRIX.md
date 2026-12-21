@@ -15,6 +15,14 @@ Run the [direct-frame matrix](../../docs/standard-extension.md#direct-frame-matr
 | Scope | No unapproved origin or unrelated item triggers issuance. A denied direct grant cannot trigger a paired retry. Without a usable grant, the native video stays playable. |
 | Lifecycle | Check a locked and restarted profile, issuer outage and restart, live revocation, new-session denial and device removal without changing the installation permission. |
 
+### 0.5.6 development checks
+
+| Test | Observed result |
+| --- | --- |
+| Running Firefox 162 update | Updates from 0.5.2 and 0.5.3 retained earlier permissions. The vault offered one all-websites request. Declining preserved native playback. After approval and reload the saved key worked. Removing access closed the restored view. Approving again preserved Pause. The same check passed from 0.5.5 with access withheld. |
+| Chrome for Testing 149 on bundled Plex Web | On an isolated, unclaimed Plex Media Server 1.43.6 test instance, two fresh profiles used the same synthetic upload, identical URL and 1360 × 797 rectangle. The nonrecipient saw the native carrier. The recipient needed one extra Play, then restored the 1280 × 720 movie with unmuted audio. The original and encrypted hashes matched. Forward and backward clicks on the Plex seek bar kept both clocks within 0.03 s. This used an offline viewing key and visible frames, with no item pairing, issuer or separate media store. |
+| Headless Firefox 162 on the isolated Plex server | The stock page stayed on its splash screen before playback, including without the extension. The separate owner checks below used regular browser windows. |
+
 ### 0.5.5 development checks
 
 | Test | Observed result |
@@ -24,7 +32,7 @@ Run the [direct-frame matrix](../../docs/standard-extension.md#direct-frame-matr
 | Firefox 162, one grant on four HTTPS origins | Native MP4, HLS and two stock Jellyfin Web 12.4.0 instances restored an unmarked Admin export at the original URL and video rectangle. Sound, captions and seeking worked without an extra Play. The issuer denied all four new sessions after revocation. No signed storage reads occurred in this test. |
 | Firefox 162, two independent owner-paired libraries | With the initial header deliberately skipped, a clean profile saw the replay notice without contacting an issuer. Authorized playback used the exact library association. The six-minute file supported a seek past 32 MiB and a backward seek with audio and captions. Two subsequent attempts per revoked device retained the carrier and made no new media reads. |
 
-These are development installs on local test hosts. Hosted Plex, a new YouTube watch-page run with 0.5.5 and store installations still require separate checks.
+The owner separately confirmed playback of the same synthetic carrier in Chrome and Firefox on both the local Plex Web page and hosted app.plex.tv on the same Mac. The first local Firefox attempt stayed encrypted until the missing website permission was granted. These checks used a viewing key. They do not establish outside-network routing, a revocable Plex grant, every transcoded rendition or signed installations.
 
 ### 0.5.4 development checks
 
@@ -105,7 +113,7 @@ Chrome for Testing 149.0.7827.22 loaded unpacked. Firefox 162.0.1 loaded the uns
 | Stock Web after restart | Pass | Pass with temporary reinstallation | A separate 18-second fixture, manual key stored with the extension UI. A fresh browser process in the same profile remained locked with no private reads until unlock. Returning to the same stock tab restored playback with audio and the second cue after seek. No issuer challenge. Leaving the source in the background during manual setup timed out in a Chrome trial. |
 | Stock ordinary playback | Pass | Pass | Unrelated approved catalog and enrolled device. Original movie advanced without a grant challenge or private read. |
 | Unmapped stock items, transcodes and HLS | Unsupported | Unsupported | No supported identification and placement path established. A bare uploaded carrier alone is insufficient. |
-| Hosted Plex Web | Open | Open | A local server with bundled Plex Web exercises a different path. Test the hosted player separately using an authorized library and normal sign-in. |
+| Local and hosted Plex Web | Owner confirmed 0.5.5 | Owner confirmed 0.5.5 | The same Mac accessed the test library through both players. See the separate local two-profile test above. |
 | Real youtube.com watch URL | Owner confirmed 0.5.2 | Owner confirmed 0.5.2 | Generic visible-frame path. Confirm the same owner-uploaded Grid MP4, exact rectangle, original controls, no-access carrier, verified object and movie digests, audio, forward and reverse seeking and default autoplay. Record the selected rendition. |
 
 The generic two-profile comparisons use the Admin encryption path. A separate UI run picks a synthetic 1280 × 720 MP4, creates and downloads the encrypted MP4 locally, verifies byte-for-byte recovery of the ODRB object before and after a local 1080p transcode, issues an invite, and compares the two profiles. Current playback can continue after revocation. The issuer denies a subsequent open. No third-party hosted transcode or carrier recovery is inferred from this.

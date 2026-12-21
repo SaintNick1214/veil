@@ -237,7 +237,7 @@ def profile_check(
         version = js(
             "return (globalThis.browser??chrome).runtime.getManifest().version"
         )
-        assert version == ("0.4.0" if mode == "before" else "0.5.5")
+        assert version == ("0.4.0" if mode == "before" else "0.5.6")
         initial = set() if mode == "before" else ALL_SITES
         actual = hosts(d)
         if mode != "after":
@@ -593,7 +593,7 @@ def profile_check(
                 assert all(
                     v.get("enroll") == 1 and v["issue"] == 1 for v in action("stats")
                 )
-                print(name, "PASS 0.4.0 to 0.5.5 with no new enrollment", flush=True)
+                print(name, "PASS 0.4.0 to 0.5.6 with no new enrollment", flush=True)
             for i in range(2):
                 el("deviceForget").click()
                 wait(lambda: d.switch_to.alert).accept()

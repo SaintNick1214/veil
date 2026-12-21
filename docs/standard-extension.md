@@ -17,7 +17,7 @@ You can also import an existing ODRK2 file. Its existing manual key remains usab
 
 Use the standard package for your browser. An unsigned package requires a dedicated test profile. For Chrome, extract the review ZIP, enable Developer mode at `chrome://extensions` and select **Load unpacked** on the folder containing `manifest.json`. In Firefox use **This Firefox → Load Temporary Add-on** at `about:debugging` and select the unsigned XPI. A temporary Firefox installation must be loaded again after restart. Keep the profile private.
 
-Starting with 0.5.4, VEIL requests access to all HTTP and HTTPS websites at installation. Approve the browser's website access prompt if it appears. If your browser withheld access or disabled the extension after an update, review the new permission in its extension settings. Refresh video tabs that were open during installation. VEIL has no separate per-site enable step.
+VEIL requests access to HTTP and HTTPS websites at installation. Firefox can retain only the earlier site permissions when updating a running add-on. Starting with 0.5.6 the vault checks what the browser actually granted. If you see **Website access needed**, select **Allow access to all websites** and confirm the browser prompt. If the browser has disabled VEIL, review its extension settings first. Reload video pages that were already open and play from the beginning. No per-site VEIL setup is needed. Granting website access preserves your saved keys and pause setting.
 
 Open VEIL and choose a local vault passphrase of at least 12 characters, or unlock your existing vault. Paste your access text into **Shared access**.
 
@@ -91,7 +91,9 @@ python3 tests/all_sites_browser.py chrome --packages build/standard
 python3 tests/all_sites_browser.py firefox --packages build/standard
 ```
 
-To check an existing Firefox vault, add `--previous-packages build/previous` to the Firefox command above. Put a trusted 0.5.2, 0.5.3 or 0.5.4 XPI in that directory. The test creates a separate temporary profile, saves its test key in the previous version, closes Firefox, loads the new XPI and unlocks the same vault. It verifies playback on a new origin without entering the key again. Only 0.5.2 prompts for an individual site in this flow.
+To check an existing Firefox vault, add `--previous-packages build/previous` to the Firefox command above. Put a single trusted XPI from 0.5.2 through 0.5.5 in that directory. The test creates a separate temporary profile, saves its test key in the previous version, closes Firefox, loads the new XPI and unlocks the same vault. It verifies playback on a new origin without entering the key again. Only 0.5.2 prompts for an individual site in this flow.
+
+Also run with both `--previous-packages build/previous` and `--running-update` to exercise a live Firefox update. The test retains the initial host list from 0.5.2 or 0.5.3. With 0.5.4 or 0.5.5 it first withdraws website access in the disposable profile. It checks that declining leaves the native carrier alone, approving restores playback after reload with the saved key, removing access ends restoration, and granting access again respects Pause.
 
 ## Direct-frame matrix
 

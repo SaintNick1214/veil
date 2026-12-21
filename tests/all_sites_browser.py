@@ -46,7 +46,86 @@ def fixture(root):
     return movie, key, asset, digest(payload), digest(video)
 
 
-def saved_profile(binary, previous, folder, key, password):
+def live_permission_change(d, packages, url, password, asset):
+    # An update in a running Firefox keeps only the old host grants. A
+    # temporary reinstall after restarting can mask this behavior.
+    old = hosts(d)
+    assert not ALL_SITES.intersection(old)
+    d.install_addon(str(next(packages.glob("*.xpi"))), temporary=True)
+    web, vault = open_player(d, None)
+    el = lambda key: d.find_element(By.ID, key)
+    wait = WebDriverWait(d, 16, poll_frequency=0.10)
+    switch = d.switch_to.window
+    js = d.execute_script
+    assert hosts(d) == old
+    wait.until(lambda _: el("website-access").is_displayed())
+    assert not el("confirm").is_displayed()
+    el("pass").send_keys(password)
+    el("unlock").click()
+    wait.until(lambda _: asset in el("saved").text)
+    el("allow-websites").click()
+    approve(d, "firefox", allow=False)
+    wait.until(lambda _: "not granted" in el("website-action").text)
+    assert hosts(d) == old
+    switch(web)
+    d.get(url)
+    el("play").click()
+    wait.until(lambda _: js("return host.currentTime > 1.8"))
+    assert js("return !host.nextElementSibling && !host.paused && !host.style.opacity")
+    switch(vault)
+    assert not el("object").text.startswith(asset)
+    el("allow-websites").click()
+    approve(d, "firefox")
+    wait.until(lambda _: not el("website-access").is_displayed())
+    wait.until(lambda _: "Reload open" in el("status").text)
+    assert ALL_SITES <= hosts(d) <= ALL_SITES | old
+    switch(web)
+    d.refresh()
+    el("play").click()
+    wait.until(
+        lambda _: js(
+            "return host.nextElementSibling?.getBoundingClientRect().width > 0"
+        )
+    )
+    assert d.current_url == url
+    d.switch_to.frame(0)
+    wait.until(
+        lambda _: js(
+            "const v=document.querySelector('video'); return v && v.currentTime>.3 && !v.paused && !v.muted"
+        )
+    )
+    d.switch_to.default_content()
+    switch(vault)
+    assert el("object").text == asset
+    assert js(
+        "return browser.permissions.remove({origins:['http://*/*','https://*/*']})"
+    )
+    wait.until(
+        lambda _: el("website-access").is_displayed() and not el("stop").is_displayed()
+    )
+    assert not hosts(d).intersection(ALL_SITES)
+    switch(web)
+    wait.until(
+        lambda _: js(
+            "return !host.nextElementSibling && !host.style.opacity && !host.style.display"
+        )
+    )
+    switch(vault)
+    el("disable").click()
+    wait.until(lambda _: el("enable").is_displayed())
+    el("allow-websites").click()
+    approve(d, "firefox")
+    wait.until(lambda _: not el("website-access").is_displayed())
+    assert el("enable").is_displayed() and asset in el("saved").text
+    el("enable").click()
+    wait.until(lambda _: el("disable").is_displayed())
+    print(
+        "firefox PASS live update, decline, grant, reload, saved key, removal and pause",
+        flush=True,
+    )
+
+
+def saved_profile(binary, previous, folder, key, password, update=None):
     # Exercise the old prompt in a disposable Firefox profile only. The
     # 0.5.2 build offers one default origin with no site open. Starting in
     # 0.5.3 the same flow can import a key without granting site access.
@@ -54,8 +133,8 @@ def saved_profile(binary, previous, folder, key, password):
         open_player(d, base)
         el = lambda which: d.find_element(By.ID, which)
         version = d.execute_script("return browser.runtime.getManifest().version")
-        assert version in ("0.5.2", "0.5.3", "0.5.4")
-        expected = ALL_SITES if version == "0.5.4" else set()
+        assert version in ("0.5.2", "0.5.3", "0.5.4", "0.5.5")
+        expected = ALL_SITES if version in ("0.5.4", "0.5.5") else set()
         assert hosts(d) == expected
         el("pass").send_keys(password)
         el("confirm").send_keys(password)
@@ -76,10 +155,20 @@ def saved_profile(binary, previous, folder, key, password):
             assert hosts(d) == expected
         el("lock").click()
         print("firefox PASS key saved before update", version, flush=True)
-        return hosts(d)
+        legacy = hosts(d)
+        if update:
+            if expected:
+                # Recreate a 0.5.4/0.5.5 profile with website access withheld.
+                assert d.execute_script(
+                    "return browser.permissions.remove({origins:['http://*/*','https://*/*']})"
+                )
+                assert not hosts(d)
+            packages, url, asset = update
+            live_permission_change(d, packages, url, password, asset)
+        return legacy
 
 
-def check(name, binary, packages, root, previous=None):
+def check(name, binary, packages, root, previous=None, running_update=False):
     movie, key, asset, encrypted, clear = fixture(root)
     password = secrets.token_urlsafe(23)
     labels = []
@@ -136,7 +225,10 @@ def check(name, binary, packages, root, previous=None):
         phases = ["control", "save", "restart"]
         legacy = set()
         if previous:
-            legacy = saved_profile(binary, previous, root / "upgrade", key, password)
+            update = (packages, primary + "/watch", asset) if running_update else None
+            legacy = saved_profile(
+                binary, previous, root / "upgrade", key, password, update
+            )
             phases.append("upgrade")
         for phase in phases:
             profile = root / ("recipient" if phase in ("save", "restart") else phase)
@@ -308,6 +400,7 @@ def check(name, binary, packages, root, previous=None):
                 permissions = hosts(d)
                 retained = legacy if phase == "upgrade" else set()
                 assert ALL_SITES <= permissions <= ALL_SITES | retained
+                assert not el("website-access").is_displayed()
                 assert el("disable").text == "Pause detection on all websites"
                 if phase == "control":
                     untouched(primary + "/watch", "without key")
@@ -355,9 +448,16 @@ if __name__ == "__main__":
     parser.add_argument(
         "--previous-packages",
         type=Path,
-        help="Optional trusted Firefox 0.5.2, 0.5.3 or 0.5.4 package directory for offline key migration",
+        help="Optional trusted Firefox 0.5.2 through 0.5.5 package directory for offline key migration",
+    )
+    parser.add_argument(
+        "--running-update",
+        action="store_true",
+        help="Update Firefox without restarting and exercise the real permissions dialog",
     )
     args = parser.parse_args()
+    if args.running_update and not args.previous_packages:
+        parser.error("--running-update requires --previous-packages.")
     if args.previous_packages and args.browser != "firefox":
         parser.error("The earlier permission dialog test uses the Firefox toolbar.")
     os.umask(0o077)
@@ -369,4 +469,5 @@ if __name__ == "__main__":
             args.packages.resolve(),
             Path(tmp),
             args.previous_packages.resolve() if args.previous_packages else None,
+            args.running_update,
         )

@@ -25,8 +25,14 @@ function pattern(origin) {
 async function sites() {
   return (await api.storage.local.get('enabled')).enabled ?? {};
 }
-// Website access is granted by the browser at installation. Never infer
-// authorization to use a key, issuer or library from this permission.
+// Firefox may withhold new host permissions on an in-place update.
+// A declaration in the manifest does not prove the browser granted it.
+const websiteOrigins = ['http://*/*', 'https://*/*'];
+function hasWebsiteAccess() {
+  return api.permissions.contains({origins:websiteOrigins});
+}
+// Check the current origin independently. A narrower browser grant can
+// still be used. Neither host permission authorizes a key or issuer.
 async function siteEnabled(origin) {
   if (!origin || siteFor(origin) !== origin) return false;
   if (!VEIL_SURFACE.standard) return !!(await sites())[origin];

@@ -85,11 +85,18 @@ function lock(text) {
   paintVault();
   statusText(text);
 }
+let siteRevision = 0;
 async function paintSites() {
   if (dynamic) {
-    const {detectionPaused} = await api.storage.local.get('detectionPaused');
-    $('enable').textContent = 'Resume detection on all websites';
-    $('disable').textContent = 'Pause detection on all websites';
+    const revision = ++siteRevision;
+    const [{detectionPaused}, granted] = await Promise.all([
+      api.storage.local.get('detectionPaused'), hasWebsiteAccess().catch(() => false)
+    ]);
+    if (revision !== siteRevision) return;
+    $('website-access').hidden = granted;
+    if (granted) $('website-action').textContent = '';
+    $('enable').textContent = granted ? 'Resume detection on all websites' : 'Resume detection on allowed websites';
+    $('disable').textContent = granted ? 'Pause detection on all websites' : 'Pause detection on allowed websites';
     $('enable').hidden = !detectionPaused;
     $('disable').hidden = !!detectionPaused;
     $('enabled').closest('details').hidden = true;
@@ -104,11 +111,39 @@ async function paintSites() {
   }
   if (!Object.keys(list).length) $('enabled').textContent = 'None';
 }
+if (dynamic) {
+  // Call request in the click handler itself. A permission request is
+  // separate from unlocking a vault, saving a key or trusting an issuer.
+  $('allow-websites').onclick = async () => {
+    const button = $('allow-websites');
+    button.disabled = true;
+    try {
+      const granted = await api.permissions.request({origins:websiteOrigins});
+      if (!granted || !await hasWebsiteAccess()) {
+        $('website-action').textContent = 'Access was not granted. You can try again or use the browser’s extension settings.';
+      } else {
+        const {detectionPaused} = await api.storage.local.get('detectionPaused');
+        statusText(detectionPaused ? 'Website access granted. Detection is still paused. Resume it here and reload open video pages.' :
+          'Website access granted. Reload open video pages and play from the beginning.');
+      }
+    } catch {
+      $('website-action').textContent = 'Open the browser’s extension settings, allow access to all websites, then reload the video page.';
+    } finally {
+      button.disabled = false;
+      await paintSites();
+    }
+  };
+  for (const event of [api.permissions.onAdded, api.permissions.onRemoved]) {
+    event.addListener(change => { if (change.origins?.length) void paintSites(); });
+  }
+  window.addEventListener('focus', () => { void paintSites(); });
+}
 async function toggle(origin, enable) {
   try {
     if (dynamic) {
       await api.storage.local.set({detectionPaused:!enable});
-      statusText(enable ? 'Detection is on for all websites.' : 'Detection is paused on all websites.');
+      statusText(!enable ? 'Detection is paused on all websites.' : await hasWebsiteAccess() ?
+        'Detection is on for all websites.' : 'Detection is on where your browser allows access.');
     } else {
       await setSite(origin, enable, source.tabId);
       statusText(enable ? 'Automatic detection enabled for ' + origin : 'Disabled detection for ' + origin);
