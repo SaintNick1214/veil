@@ -25,9 +25,17 @@ This is **source-available software for individual, noncommercial use**. Read th
 
 ![A synthetic landscape before encryption, the encrypted video carrier and the authenticated picture after recovery](docs/wiki/images/panes.png)
 
+## Play a VEIL upload on YouTube
+
+**[Extension 0.5.2 setup and first test](docs/wiki/YouTube.md)** · Source preview on [`feature/veil-youtube-0.5.2`](https://github.com/SaintNick1214/veil/tree/feature/veil-youtube-0.5.2), separate from the VEIL 6.2.0 downloads. The desktop Firefox and Chrome builds are unsigned. Firefox playback with sound and seeking has been confirmed on one authorized Grid upload. Chrome, other renditions and revocable grants on YouTube need separate verification.
+
+Open the original watch page and select VEIL from the browser toolbar. Unlock the vault and paste the matching ODRK2 key or direct invitation into **Shared access**. Check the site before approving it. Leave the vault open, return to the page and play from the beginning. The verified picture should replace the silent blocks in the same player area. Listen for audio and seek back a few seconds.
+
+The [standard player](integrations/browser-extension/README.md) is the single extension build. It reads visible, browser-accessible frames on approved sites. It provides no YouTube upload or download service.
+
 ## Revocable sharing
 
-Use [Admin, the self-hosted grant service and Watch](docs/sharing.md) to share an ODRB video or collection with enrolled devices. The [Chrome and Firefox players](integrations/browser-extension/README.md) recognize readable Grid carriers and supported publisher responses on approved sites. The [standard extension](docs/standard-extension.md) can restore a video at its original URL and rectangle with one invitation across several sites. The extension can attempt visible-frame recovery on enabled HTTPS players. Live YouTube and hosted Plex playback still need verification. Use the [local walkthrough](docs/sharing.md#try-the-workflow) to try synthetic media without an account. These features require builds from this source tree.
+Use [Admin, the self-hosted grant service and Watch](docs/sharing.md) from this source tree to share an ODRB video or collection with enrolled devices. For direct playback, [create a video invitation for the approved HTTPS sites](docs/standard-extension.md#owner). The [local walkthrough](docs/sharing.md#try-the-workflow) exercises Watch with synthetic media.
 
 ## Desktop and media libraries
 
