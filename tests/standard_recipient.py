@@ -432,6 +432,56 @@ def profile_check(
                         entry["captions"],
                     )
                 )
+                if entry.get("large"):
+                    # This deployment serves the encrypted object by authenticated
+                    # ranges. The native carrier remains in stock Jellyfin.
+                    startup = action("ranges")
+                    assert startup and None not in startup
+                    requested = sum(b - a + 1 for a, b in startup)
+                    assert 0 < requested < 32 * 1024**2
+                    for target, cue in [(321, "Late cue"), (2, "First cue")]:
+                        d.switch_to.default_content()
+                        js(
+                            "document.querySelector('video').currentTime=arguments[0]",
+                            target,
+                        )
+                        frame()
+                        wait(
+                            lambda: js(
+                                """const v=document.querySelector('video');
+                            return v.currentTime>arguments[0]+.15 && v.currentTime<arguments[0]+4 &&
+                                !v.seeking && !v.paused && tone() &&
+                                v.textTracks[0]?.activeCues?.[0]?.text===arguments[1]""",
+                                target,
+                                cue,
+                            )
+                        )
+                        if target == 321:
+                            seek = action("ranges")[len(startup) :]
+                            assert seek and None not in seek
+                            offset = max(a for a, b in seek if b - a > 60000)
+                            assert offset > 32 * 1024**2 and len(seek) < 100
+                            print(
+                                name,
+                                "PASS authenticated seek to 321s, offset",
+                                offset,
+                                "range requests",
+                                len(seek),
+                                "startup bytes",
+                                requested,
+                                flush=True,
+                            )
+                    WebDriverWait(d, 55, poll_frequency=0.5).until(
+                        lambda _: js("""
+                        const v=document.querySelector('video');
+                        return !v.paused && v.currentTime>28 && v.buffered.length &&
+                            v.buffered.start(0)>0 && tone()""")
+                    )
+                    print(
+                        name,
+                        "PASS backward seek, captions, decoded audio and buffer eviction",
+                        flush=True,
+                    )
                 if revoke:
                     action("revoke" + str(i))
                     js(

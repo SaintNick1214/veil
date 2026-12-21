@@ -70,6 +70,8 @@ VEIL_DISPOSABLE_XVFB=1 xvfb-run -a -s '-screen 0 1440x1024x24' python tests/shar
 
 Use a local Docker engine with Compose and a shared project build directory. The optional `--compose-issuer` flag starts a separate, loopback-only issuer container for each owner. Omit it to use an in-process issuer. The fixture initializes two independent owner applications, issuer databases, signed stores and stock Web libraries. It checks URL and rectangle, permissions, seek, captions, decoded audio, owner separation and live revocation.
 
+Add `--large` to either `sharing_standard.py` command to test authenticated range playback. The second stock library uses a six-minute captioned file larger than 40 MiB. The test measures initial reads, seeks to 321 seconds and back to 2 seconds with the stock clock, checks the cue and audio at both positions, and waits for the browser to discard older buffered media. This measures the owner-paired store path. The separate direct-frame matrix below exercises recovery from the displayed carrier.
+
 For an unsigned profile upgrade, append `--previous-packages build/previous` to each `sharing_standard.py` command. Supply a trusted 0.4.0 standard build in that directory with an unpacked `chrome/` and one Firefox XPI. The test enrolls two grants under 0.4.0, closes the disposable browser, installs 0.5.4 with the same extension identity and verifies both devices without another invitation. A developer profile upgrade does not establish a signed store update path.
 
 ### Repeated frames
