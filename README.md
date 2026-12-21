@@ -25,6 +25,10 @@ This is **source-available software for individual, noncommercial use**. Read th
 
 ![A synthetic landscape before encryption, the encrypted video carrier and the authenticated picture after recovery](docs/wiki/images/panes.png)
 
+## Revocable sharing
+
+Use [Admin, the self-hosted grant service and Watch](docs/sharing.md) to share an ODRB video or collection with enrolled devices. The [Chrome and Firefox players](integrations/browser-extension/README.md) recognize readable Grid carriers and supported publisher responses on approved sites. The [standard extension](docs/standard-extension.md) can restore a video at its original URL and rectangle with one invitation across several sites. YouTube playback is unsupported. Use the [local walkthrough](docs/sharing.md#try-the-workflow) to try synthetic media without an account. These features require builds from this source tree.
+
 ## Desktop and media libraries
 
 [**Desktop quick start**](docs/wiki/Desktop.md) · [First movie](docs/wiki/First-movie.md) · [Admin Center](docs/wiki/Admin.md) · [All guides](docs/wiki/README.md) · [Upgrading from O-DRM](docs/wiki/Upgrade.md)

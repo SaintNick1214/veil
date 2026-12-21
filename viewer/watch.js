@@ -57,7 +57,7 @@ function display(video,src,signal){
     video.src=src;video.load()
   })
 }
-async function watch(input,separateKey){
+async function watch(input,separateKey,device=false){
   reset()
   const control=current=new AbortController(),signal=control.signal
   $('form').hidden=true;$('progressArea').hidden=false
@@ -77,9 +77,21 @@ async function watch(input,separateKey){
   try{
     const video=$('movie')
     let message,src
+    if(input===null){
+      progress('Authorizing this device',5)
+      const resolved=await DeviceAccess.shared(signal)
+      if(signal.aborted)return
+      input=resolved.link
+      separateKey=resolved.key
+    }
     if(typeof input==='object'||input.includes('#odrm=')){
       link=typeof input==='object'?input:ByteWatch.parse(input)
       input=''
+      if(device){
+        progress('Authorizing this device',5)
+        try {separateKey=await DeviceAccess.issue(link.id,signal)}
+        catch(error){if(!signal.aborted)promptKey(link,error.message);return}
+      }
       if(!link.key&&!separateKey)return promptKey(link)
       const opening=ByteWatch.start(link,separateKey||link.key,video,signal,fail,progress)
       separateKey=''
@@ -110,6 +122,9 @@ async function watch(input,separateKey){
     }else fail(e)
   }
 }
+$('devicePlay').onclick=()=>{if(awaitingKey)watch(awaitingKey,null,true)}
+$('deviceShared').onclick=()=>watch(null)
+void DeviceAccess.mount()
 $('form').onsubmit=e=>{e.preventDefault();watch($('link').value.trim())}
 $('keyForm').onsubmit=e=>{e.preventDefault();if(awaitingKey)watch(awaitingKey,$('viewKey').value.trim())}
 $('viewFile').onchange=async e=>{

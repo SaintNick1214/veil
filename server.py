@@ -151,7 +151,7 @@ async def guard(request,call):
     if request.url.path=='/receive.js':
         res.headers['Content-Security-Policy']="default-src 'none'; script-src 'self'; connect-src https://cloudflarestream.com https://*.cloudflarestream.com https://videodelivery.net https://*.videodelivery.net"
     if request.url.path=='/admin' or request.url.path.startswith('/admin/'):
-        res.headers['Content-Security-Policy']="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors 'self'"
+        res.headers['Content-Security-Policy']="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src blob:; font-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors 'self'"
         res.headers['X-Frame-Options']='SAMEORIGIN'
     return res
 

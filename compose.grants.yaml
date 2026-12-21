@@ -1,0 +1,23 @@
+# Optional standalone issuer. Initialize private files before starting.
+services:
+  grants:
+    build:
+      context: .
+      target: grants
+    user: "${ODRM_UID:-10001}:${ODRM_GID:-10001}"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,mode=1777"]
+    pids_limit: 96
+    mem_limit: 384m
+    ports: ["127.0.0.1:${GRANT_PORT:-8912}:8912"]
+    volumes:
+      - "${GRANT_HOME:?set GRANT_HOME}/data:/state"
+      - "${GRANT_HOME}/master.key:/run/master.key:ro"
+      - "${GRANT_HOME}/owner.verifier:/run/owner.verifier:ro"
+    command: ["serve", "--bind", "0.0.0.0", "--port", "8912",
+              "--data", "/state", "--master", "/run/master.key",
+              "--owner", "/run/owner.verifier",
+              "--issuer", "${VEIL_ISSUER:?set VEIL_ISSUER}",
+              "--watch", "${WATCH_ORIGIN:-http://127.0.0.1:8910}"]

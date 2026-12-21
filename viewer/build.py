@@ -14,6 +14,7 @@ PLAYER = (
     "watch.css",
     "watch.js",
     "bytes.js",
+    "device.js",
     "playback-worker.js",
 )
 
@@ -32,9 +33,12 @@ def storage_origin(item: str) -> str:
     return value
 
 
-def bundle(root: Path, origins, *, mux=False) -> dict[str, bytes]:
+def bundle(root: Path, origins, *, mux=False, issuers=()) -> dict[str, bytes]:
     """No directory serving. Both launch paths use exactly this allowlist."""
     stores = [storage_origin(x) for x in origins]
+    trusted = [storage_origin(x) for x in issuers]
+    if set(stores).intersection(trusted):
+        raise ValueError("Keep the grant service separate from media storage.")
     src = root / "viewer"
     files = {name: src / name for name in PLAYER}
     if mux:
@@ -65,6 +69,8 @@ def bundle(root: Path, origins, *, mux=False) -> dict[str, bytes]:
         + json.dumps(stores)
         + ";\nconst ODRM_MUX="
         + json.dumps(mux)
+        + ";\nconst ODRM_ISSUERS="
+        + json.dumps(trusted)
         + ";\n"
     ).encode()
     if mux:
@@ -74,7 +80,7 @@ def bundle(root: Path, origins, *, mux=False) -> dict[str, bytes]:
     if html.count(policy) != 1:
         raise ValueError("Missing Watch origin policy.")
     contents["index.html"] = html.replace(
-        policy, policy + " " + " ".join(stores)
+        policy, policy + " " + " ".join(stores + trusted)
     ).encode()
     return contents
 
@@ -93,10 +99,11 @@ def main():
         action="store_true",
         help="enable signed Mux highest MP4 in standalone Watch",
     )
+    parser.add_argument("--issuer", action="append", default=[], help="trusted grant service origin")
     args = parser.parse_args()
     try:
         contents = bundle(
-            Path(__file__).resolve().parents[1], args.storage_origin, mux=args.mux
+            Path(__file__).resolve().parents[1], args.storage_origin, mux=args.mux, issuers=args.issuer
         )
     except ValueError as exc:
         parser.error(str(exc))

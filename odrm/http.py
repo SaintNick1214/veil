@@ -10,7 +10,7 @@ import re
 import stat
 import time
 
-from .format import Invalid, OBJECT_ID, b64
+from .format import HEADER, PREFIX, Invalid, OBJECT_ID, b64
 from .origins import origin as origin
 
 
@@ -127,7 +127,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.file(self.server.viewer / name, mime or "application/octet-stream")
         self.empty(404)
 
-    def file(self, path: Path, mime: str):
+    def file(self, path: Path, mime: str, *, carrier_id=None):
         try:
             if not stat.S_ISREG(path.lstat().st_mode):
                 return self.empty(404)
@@ -141,6 +141,11 @@ class Handler(BaseHTTPRequestHandler):
                 if len(self.headers.get_all("Range", [])) > 1:
                     raise ValueError
                 start, end = byte_range(selected, size)
+                # A long video may stay partially buffered indefinitely. Finish
+                # the first preview range promptly so the browser can expose
+                # its public response metadata while playback is still paused.
+                if carrier_id and selected == "bytes=0-":
+                    end = min(end, 256 * 1024)
             except ValueError:
                 self.send_response(416)
                 self.send_header("Content-Range", f"bytes */{size}")
@@ -150,6 +155,15 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Type", mime)
             self.send_header("Content-Length", str(end - start))
             self.send_header("Accept-Ranges", "bytes")
+            # Only the local export registry can declare a bound MP4 carrier.
+            if mime == "video/mp4" and carrier_id and OBJECT_ID.fullmatch(carrier_id):
+                self.send_header("Server-Timing", f'veil;desc="odrb2.{carrier_id}"')
+            # Explicit publisher hint for a visible video. Only the signed
+            # object route can reach this branch. Never include a read grant.
+            if (mime == "application/octet-stream" and size > HEADER and
+                    OBJECT_ID.fullmatch(path.stem) and
+                    f.read(PREFIX.size) == PREFIX.pack(b"ODRB", 2, bytes.fromhex(path.stem))):
+                self.send_header("Server-Timing", f'veil;desc="odrb2.{path.stem}"')
             if selected:
                 self.send_header("Content-Range", f"bytes {start}-{end-1}/{size}")
             self.end_headers()

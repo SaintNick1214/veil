@@ -1,0 +1,101 @@
+name: Revocable sharing
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lifecycle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+      - uses: browser-actions/setup-chrome@48483d551c22a1fe6154c6a195ccc6d5773dc8c4
+        id: chrome
+        with:
+          install-chromedriver: true
+      - uses: browser-actions/setup-firefox@2ddc1281882c66dd6a359947714eed0a4b91afc1
+        id: firefox
+      - uses: browser-actions/setup-geckodriver@78df1e66d20b8af6da82099a570868d171e5ad18
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg openssl libnss3-tools xauth xvfb xdotool
+          (cd "$RUNNER_TEMP" && apt-get download nginx && dpkg-deb -x nginx_*.deb proxy)
+          test -x "$RUNNER_TEMP/proxy/usr/sbin/nginx"
+          echo "$RUNNER_TEMP/proxy/usr/sbin" >> "$GITHUB_PATH"
+          python -m pip install -r requirements.txt selenium==4.55.0 Pillow==13.0.0
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Check policy, migrations and existing entry points
+        run: |
+          python grid/build.py
+          python tests/sharing.py -v
+          python tests/owner_console.py
+          python tests/desktop_local.py
+          python tests/byte_checks.py
+          python tests/identity.py
+          python tests/release_contents.py
+          python tests/standard_packages.py
+          python tests/rendered_guards.py
+          node tests/rendered_records.mjs
+          python tests/rendered_local.py --check
+          python integrations/browser-extension/smoke.py --node-only
+      - name: Verify enrollment, decoding, detection, restart and revocation
+        env:
+          MOZ_NO_REMOTE: '1'
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+          FIREFOX: ${{ steps.firefox.outputs.firefox-path }}
+        run: |
+          # Ensure a recently stopped walkthrough releases its loopback listeners.
+          python tests/sharing_demo.py --check
+          python tests/sharing_demo.py --check
+          python tests/sharing_browser.py --chrome "$CHROME" --firefox "$FIREFOX"
+          python tests/sharing_export.py --chrome "$CHROME" --firefox "$FIREFOX" --transcode --two-origins
+          python tests/sharing_export.py --chrome "$CHROME" --firefox "$FIREFOX" --issuer-pairings --isolated
+          python integrations/browser-extension/discovery_browser.py --chrome "$CHROME" --firefox "$FIREFOX"
+      - name: Enroll the standard package and verify direct HTML video and HLS
+        env:
+          MOZ_NO_REMOTE: '1'
+          VEIL_CHROME: ${{ steps.chrome.outputs.chrome-path }}
+          VEIL_FF: ${{ steps.firefox.outputs.firefox-path }}
+        run: |
+          set -euo pipefail
+          # The fixture alone loads the hash-checked HLS browser library.
+          site="$RUNNER_TEMP/veil-grid"
+          mkdir -p "$site"
+          npm pack hls.js@1.7.5 --ignore-scripts --pack-destination "$site"
+          tar -xOf "$site/hls.js-1.7.5.tgz" package/dist/hls.light.min.js > "$site/hls.light.min.js"
+          echo "f7e2119b620b9e46b765e9fb85c4ef8a6295b07cf29b87907425103d76518a7f  $site/hls.light.min.js" | sha256sum -c -
+          python integrations/browser-extension/build.py "$site/standard" --standard
+          args=(--web-only --compose-issuer --packages "$site/standard" --hls-player "$site/hls.light.min.js")
+          python tests/sharing_frames.py "${args[@]}" firefox
+          VEIL_DISPOSABLE_XVFB=1 xvfb-run -a -s '-screen 0 1440x1024x24' python tests/sharing_frames.py "${args[@]}" chrome
+      - name: Build Watch and verify a fresh issuer container
+        run: |
+          export GRANT_HOME="$(mktemp -d)" ODRM_UID="$(id -u)" ODRM_GID="$(id -g)"
+          export VEIL_ISSUER=http://127.0.0.1:8912
+          python -m grants init --issuer "$VEIL_ISSUER" --master "$GRANT_HOME/master.key" --data "$GRANT_HOME/data"
+          python -m grants token --out "$GRANT_HOME/token" --verifier "$GRANT_HOME/owner.verifier"
+          docker build --target watch --build-arg VEIL_ISSUER="$VEIL_ISSUER" --build-arg STORAGE_ORIGIN=http://127.0.0.1:8911 .
+          trap 'docker compose -f compose.grants.yaml down' EXIT
+          docker compose -f compose.grants.yaml up --build -d
+          curl -fsS --retry 8 --retry-connrefused "$VEIL_ISSUER/v1/info"
+          docker compose -f compose.grants.yaml restart grants
+          curl -fsS --retry 8 --retry-connrefused "$VEIL_ISSUER/v1/info"
+
+      - name: Verify HTTPS deployments, two publisher origins and restore
+        env:
+          MOZ_NO_REMOTE: '1'
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+          FIREFOX: ${{ steps.firefox.outputs.firefox-path }}
+        run: |
+          python tests/sharing_deployment.py --firefox "$FIREFOX"
+          python tests/sharing_deployment.py --firefox "$FIREFOX" --chrome "$CHROME"

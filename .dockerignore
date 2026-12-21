@@ -45,3 +45,7 @@ deploy/native/**
 !deploy/native/*.sh
 !deploy/native/odrm.spec
 !deploy/odrm
+!deploy/grants.txt
+!grants/
+grants/**
+!grants/*.py

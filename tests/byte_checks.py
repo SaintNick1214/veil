@@ -111,6 +111,8 @@ class ByteTests(unittest.TestCase):
                               ("bytes=256-",raw[256:]),("bytes=-200",raw[-200:])]:
                 status, headers, data = get(Range=r, Origin=watch)
                 self.assertEqual((status, data), (206, answer))
+                self.assertEqual(headers["Server-Timing"], f'veil;desc="odrb2.{ident}"')
+                self.assertIsNone(headers.get("Timing-Allow-Origin"))
                 self.assertEqual(headers["Access-Control-Allow-Origin"], watch)
                 self.assertIn("Content-Range", headers["Access-Control-Expose-Headers"])
                 self.assertIn("no-store", headers["Cache-Control"])
@@ -124,8 +126,13 @@ class ByteTests(unittest.TestCase):
             self.assertEqual(get(Origin="https://other.example")[0], 403)
             for target in (url.split("?")[0],url+"x",url.replace(ident, "0"*32),
                            signed_url(base, secret, ident, 2, now=time.time()-10)):
-                self.assertEqual(get(target)[0], 403)
+                denied, hdrs, _ = get(target)
+                self.assertEqual(denied, 403)
+                self.assertIsNone(hdrs.get("Server-Timing"))
             self.assertEqual(get("/../owner/key")[0],404)
+            for invalid in [raw[:20], b"FAKE" + raw[4:], raw[:8] + bytes(16) + raw[24:]]:
+                self.obj.write_bytes(invalid)
+                self.assertIsNone(get()[1].get("Server-Timing"))
             self.obj.unlink()
             self.obj.symlink_to(self.key)
             self.assertEqual(get()[0], 404)

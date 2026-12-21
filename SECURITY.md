@@ -4,6 +4,10 @@ For a private security report or a copyright concern, contact [contact@saintnick
 
 VEIL 6.2.0 has not been independently audited. The format protects media contents against a storage operator without the key. It assumes the sender, recipient, installed software, player host and browser are trusted. It does not prevent an authorized recipient from copying a movie. Access patterns and approximate sizes remain visible. See the [format contract](docs/FORMAT.md).
 
+## Device grants
+
+[Revocable sharing](docs/sharing.md) trusts the owner, dedicated player origin, installed extension, issuer and TLS termination. Protect the issuer master key separately from its database. A restored snapshot can roll back revocations. Quarantine a stale restore offline and re-enroll devices before reconnecting. Treat codes and signed links as secrets. Publishing media metadata makes its random asset ID visible. It confers no key access by itself. Revocation stops subsequent issuance, including when an earlier challenge is still outstanding. It cannot recall issued keys or plaintext.
+
 ## Deployment checklist
 
 1. Test with a short recording you are authorized to use. Check that your rights cover each operation and each recipient. A subscription or private installation alone does not grant upload or sharing rights.
