@@ -48,7 +48,7 @@ def verify():
                     "progressive": True,
                 }
                 manifest = json.loads(z.read("manifest.json"))
-                assert manifest["version"] == "0.5.4"
+                assert manifest["version"] == "0.5.5"
                 assert {
                     f"grid-{name}.js"
                     for name in ("rows", "frames", "records", "reader", "repair")

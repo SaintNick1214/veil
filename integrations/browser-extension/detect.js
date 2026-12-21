@@ -30,6 +30,9 @@ async function readEvidence(config, expectedOrigin, withElement = false, receipt
   const store = config?.store;
   const publishers = config?.surfaces?.[location.origin] ?? [];
   const candidates = [];
+  let needsLibraryGrant = false;
+  // A format-only signal can update the badge, never authorize a player.
+  const partial = withElement || receipt ? null : 'partial';
   if (expectedOrigin && location.origin !== expectedOrigin) return null;
   if (window.top !== window || !store || (!isSecureContext && !config.standard)) return null;
   if (config.rendered) {
@@ -41,9 +44,15 @@ async function readEvidence(config, expectedOrigin, withElement = false, receipt
       if (receipt) return {id:match.id,grid:match.grid};
       return withElement ? match : match.id;
     }
-    // Never consult an adapter while a readable carrier is being identified,
-    // or after a Grid candidate has been recognized. Denial is final.
-    if (!config.standard || !observer || observer.pending()) return null;
+    if (!config.standard || !observer) return null;
+    if (observer.pending()) {
+      // Only an existing, exact owner association may identify this video
+      // after playback skipped the first group. Never infer an ID from
+      // later rows or retry an already identified Grid through the store.
+      if (!observer.missingPrefix?.()) return null;
+      if (!config.issuerOnly || !isSecureContext) return partial;
+      needsLibraryGrant = true;
+    }
   }
   // An HTTP page can present a visible carrier. Never let an insecure
   // response or metadata identify a trusted library or network endpoint.
@@ -118,11 +127,21 @@ async function readEvidence(config, expectedOrigin, withElement = false, receipt
       if (publishers.includes(url.origin)) candidates.push({id,video});
     }
   }
+  if (config.standard && config.issuerOnly && candidates.length) {
+    const observer=globalThis.veilGrid;
+    const seen=observer?.match();
+    if (seen && candidates.some(c=>c.id!==seen.id || c.video!==seen.video)) return null;
+    // A format signal on one player must never select a different player.
+    const partialVideo=observer?.missingPrefix?.();
+    if (partialVideo && candidates.some(c=>!observer.missingPrefix(c.video))) return null;
+    if (needsLibraryGrant && (seen || !partialVideo)) return null;
+  }
   if (receipt) return ids.size===1 && candidates.length===1 ?
-    {id:candidates[0].id,pair:candidates[0].pair || null} : null;
+    {id:candidates[0].id,pair:candidates[0].pair || null,
+      ...(needsLibraryGrant ? {needsLibraryGrant:true} : {})} : null;
   if (withElement) return candidates.length === 1 && ids.size === 1 ? candidates[0] : null;
   if (publishers.length && candidates.length > 1) return 'multiple';
-  return ids.size > 1 ? 'multiple' : [...ids][0] || null;
+  return ids.size > 1 ? 'multiple' : [...ids][0] || (needsLibraryGrant ? partial : null);
 }
 
 async function mediaConfig(config, origin) {

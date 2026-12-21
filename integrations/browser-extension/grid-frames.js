@@ -58,6 +58,14 @@ function startGridObserver(config, signal, report, rescan) {
     return s?.notified && s.route === location.href && single() === s.video && localSource(s.video) === s.src ?
       {id:s.id,video:s.video,grid:s.grid,clock:!s.video.controls} : null;
   }
+  // A restart or a late first frame can skip the public prefix. Later
+  // rows identify the format only. They cannot supply an asset or a key.
+  function missingPrefix(video = null) {
+    const s=current;
+    return !!(s?.advanced && (!video || video === s.video) && !s.grid && !s.notified && !s.stopped &&
+      s.route===location.href && !s.video.seeking && single()===s.video &&
+      localSource(s.video)===s.src);
+  }
   function pending() {
     if (current && !current.layout && current.misses>=12 && !current.soft.suspected()) return false;
     if (current?.notified || (current && !current.stopped)) return true;
@@ -139,6 +147,10 @@ function startGridObserver(config, signal, report, rescan) {
     const payload = row.subarray(8,-4);
     rows.set(shard,payload);
     if (!index && !shard && !s.grid) announce(s,payload);
+    if (index>0 && rows.size>=6 && !s.grid && !s.advanced && !s.video.paused) {
+      s.advanced=true;
+      rescan();
+    }
     // A player may open a temporary first frame, seek and reload it.
     // Require advancing, distinct, CRC-checked rows before an issuer check.
     if (!index && rows.size>=6 && !s.video.paused) notify(s);
@@ -291,6 +303,7 @@ function startGridObserver(config, signal, report, rescan) {
     s.lastReport=now;
     const groups=[...s.groups.entries()].slice(-4).map(([n,rows])=>[n,rows.size]);
     api.runtime.sendMessage({type:'veil-frame-progress',event,scanned:s.scanned,
+      missingPrefix:!!(s.advanced && !s.grid),
       height:s.video.videoHeight,width:s.video.videoWidth,complete:s.completed.size,
       total:s.grid?.blocks||0,groups}).catch(()=>{});
   }
@@ -443,5 +456,5 @@ function startGridObserver(config, signal, report, rescan) {
     stop(current);
   },{once:true});
   start();
-  return {match,pending};
+  return {match,pending,missingPrefix};
 }

@@ -2,7 +2,7 @@
 
 ## Standard extension
 
-Version 0.5.4 requests website access at installation. Run the [all-websites check](../../docs/standard-extension.md#all-websites-test) with the same unmodified package on both loopback hostnames. Confirm a single offline key works on both without a site prompt, including after restart and unlock. Check that pause and Forget restore the native experience.
+Starting with 0.5.4, VEIL requests website access at installation. Run the [all-websites check](../../docs/standard-extension.md#all-websites-test) with the same unmodified package on both loopback hostnames. Confirm a single offline key works on both without a site prompt, including after restart and unlock. Check that pause and Forget restore the native experience.
 
 Run the [direct-frame matrix](../../docs/standard-extension.md#direct-frame-matrix) with disposable HTTPS origins and synthetic, unprotected motion, tone and WebVTT. Keep the same browser packages across owners. Use the separate [profile upgrade and paired tests](../../docs/standard-extension.md#reproduce) to exercise existing devices and fallback.
 
@@ -14,6 +14,17 @@ Run the [direct-frame matrix](../../docs/standard-extension.md#direct-frame-matr
 | Timing | Measure preparation, first composited picture, full encrypted payload recovery and verification separately. Compare the sustained picture with completion of HLS delivery and the actual silent carrier. |
 | Scope | No unapproved origin or unrelated item triggers issuance. A denied direct grant cannot trigger a paired retry. Without a usable grant, the native video stays playable. |
 | Lifecycle | Check a locked and restarted profile, issuer outage and restart, live revocation, new-session denial and device removal without changing the installation permission. |
+
+### 0.5.5 development checks
+
+| Test | Observed result |
+| --- | --- |
+| Chrome for Testing 149 and Firefox 162, two independent profiles | Both browsers restored the same synthetic upload when the player and the separate media origin opted into CORS. The encrypted and restored digests matched. Forward and reverse seeks, decoded audio and resizing worked. Chrome needed a second Play in one custom-player run. Without CORS or without the key, the native carrier remained. |
+| Firefox 162, saved access after an update | Offline keys from 0.5.2, 0.5.3 and 0.5.4 worked after restart and unlock on another permitted host. Two library grants saved under 0.4.0 also survived the upgrade without another invitation. |
+| Firefox 162, one grant on four HTTPS origins | Native MP4, HLS and two stock Jellyfin Web 12.4.0 instances restored an unmarked Admin export at the original URL and video rectangle. Sound, captions and seeking worked without an extra Play. The issuer denied all four new sessions after revocation. No signed storage reads occurred in this test. |
+| Firefox 162, two independent owner-paired libraries | With the initial header deliberately skipped, a clean profile saw the replay notice without contacting an issuer. Authorized playback used the exact library association. The six-minute file supported a seek past 32 MiB and a backward seek with audio and captions. Two subsequent attempts per revoked device retained the carrier and made no new media reads. |
+
+These are development installs on local test hosts. Hosted Plex, a new YouTube watch-page run with 0.5.5 and store installations still require separate checks.
 
 ### 0.5.4 development checks
 

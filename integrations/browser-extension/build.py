@@ -86,7 +86,7 @@ def build(target, store=None, issuers=(), surfaces=(), jellyfin=(), issuer_pairi
         "manifest_version": 3,
         "name": "VEIL · Private player",
         "description": "Detect VEIL on enabled sites and restore authorized movies in a private player.",
-        "version": "0.5.4" if standard else "0.3.4" if pairs else VERSION,
+        "version": "0.5.5" if standard else "0.3.4" if pairs else VERSION,
         "permissions": ["activeTab", "scripting", "storage"],
         "host_permissions": sorted({f"{url.scheme}://{url.hostname}/*" for url in map(urlsplit, origins)}),
         "optional_host_permissions": ["https://*/*", "http://*/*"],
@@ -175,7 +175,7 @@ def build(target, store=None, issuers=(), surfaces=(), jellyfin=(), issuer_pairi
             assets[dep[1:]] = assets.pop(dep)
             assets[module] = assets[module].replace(("./"+dep).encode(), ("./"+dep[1:]).encode())
         assets["player.html"] = (assets["player.html"]
-            .replace(b"0.3.1 preview", b"0.5.4")
+            .replace(b"0.3.1 preview", b"0.5.5")
             .replace(b'<script src="device.js">', b'<script src="access.js"></script><script src="device.js">')
             .replace(b'maxlength="11000"', b'maxlength="65536"')
             .replace(b'Grant link or one-time invite<input', b'Grant link or viewing key<input')

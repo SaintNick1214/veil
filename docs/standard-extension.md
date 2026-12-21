@@ -17,7 +17,7 @@ You can also import an existing ODRK2 file. Its existing manual key remains usab
 
 Use the standard package for your browser. An unsigned package requires a dedicated test profile. For Chrome, extract the review ZIP, enable Developer mode at `chrome://extensions` and select **Load unpacked** on the folder containing `manifest.json`. In Firefox use **This Firefox → Load Temporary Add-on** at `about:debugging` and select the unsigned XPI. A temporary Firefox installation must be loaded again after restart. Keep the profile private.
 
-Version 0.5.4 requests access to all HTTP and HTTPS websites at installation. Approve the browser's website access prompt if it appears. If your browser withheld access or disabled the extension after an update, review the new permission in its extension settings. Refresh video tabs that were open during installation. VEIL has no separate per-site enable step.
+Starting with 0.5.4, VEIL requests access to all HTTP and HTTPS websites at installation. Approve the browser's website access prompt if it appears. If your browser withheld access or disabled the extension after an update, review the new permission in its extension settings. Refresh video tabs that were open during installation. VEIL has no separate per-site enable step.
 
 Open VEIL and choose a local vault passphrase of at least 12 characters, or unlock your existing vault. Paste your access text into **Shared access**.
 
@@ -40,7 +40,7 @@ Keep the vault tab unlocked. Open the video site, sign in normally and play the 
 
 An owner can also [pair an immutable Direct Play item](../integrations/browser-extension/README.md#owner-setup-for-stock-jellyfin-web) in Admin. Use the public Jellyfin item ID or the [local Plex Web handle](../integrations/browser-extension/README.md#local-plex-web-fallback), the exact library origin and presentation duration. An item declaration alone cannot detect a replacement with identical public metadata. Maintain the item carefully.
 
-Include that same site in **Direct video sites** to try frames first. A matching Grid candidate takes precedence. Denial, damage after recognition and failed authentication never trigger a second authorization path. An eligible pairing can supply signed storage playback after a negative frame probe, or on a site approved only for the pairing. **Remove pairing** blocks new paired requests. Revoke the grant to stop direct access too. The owner may continue using the first-party VEIL response metadata contract on unpaired signed storage.
+Include that same site in **Direct video sites** to try frames first. A matching Grid candidate takes precedence. Denial, damage after recognition and failed authentication never trigger a second authorization path. An eligible pairing can supply signed storage playback after a negative frame probe, or on a site approved only for the pairing. If playback skips the first group, later rows can identify the format but cannot identify the movie. A library-only grant can still use the owner's exact item and duration association. Otherwise, replay from the beginning. **Remove pairing** blocks new paired requests. Revoke the grant to stop direct access too. The owner may continue using the first-party VEIL response metadata contract on unpaired signed storage.
 
 ## Trust and privacy
 
@@ -72,7 +72,9 @@ Use a local Docker engine with Compose and a shared project build directory. The
 
 Add `--large` to either `sharing_standard.py` command to test authenticated range playback. The second stock library uses a six-minute captioned file larger than 40 MiB. The test measures initial reads, seeks to 321 seconds and back to 2 seconds with the stock clock, checks the cue and audio at both positions, and waits for the browser to discard older buffered media. This measures the owner-paired store path. The separate direct-frame matrix below exercises recovery from the displayed carrier.
 
-For an unsigned profile upgrade, append `--previous-packages build/previous` to each `sharing_standard.py` command. Supply a trusted 0.4.0 standard build in that directory with an unpacked `chrome/` and one Firefox XPI. The test enrolls two grants under 0.4.0, closes the disposable browser, installs 0.5.4 with the same extension identity and verifies both devices without another invitation. A developer profile upgrade does not establish a signed store update path.
+Use `--late-start` with the same command to skip the header on both players. The clean viewer should see a replay notice and the original carrier. Only the paired viewer can use the registered library item. After revocation, both replays must trigger a new authorization check with no key issued or additional protected media reads.
+
+For an unsigned profile upgrade, append `--previous-packages build/previous` to each `sharing_standard.py` command. Supply a trusted 0.4.0 standard build in that directory with an unpacked `chrome/` and one Firefox XPI. The test enrolls two grants under 0.4.0, closes the disposable browser, installs the current package with the same extension identity and verifies both devices without another invitation. A developer profile upgrade does not establish a signed store update path.
 
 ### Repeated frames
 
@@ -89,7 +91,7 @@ python3 tests/all_sites_browser.py chrome --packages build/standard
 python3 tests/all_sites_browser.py firefox --packages build/standard
 ```
 
-To check an existing Firefox vault, add `--previous-packages build/previous` to the Firefox command above. Put a trusted 0.5.2 or 0.5.3 XPI in that directory. The test creates a separate temporary profile, saves its test key in the previous version, closes Firefox, loads the new XPI and unlocks the same vault. It verifies playback on a new origin without entering the key again. Only 0.5.2 prompts for a site in this flow.
+To check an existing Firefox vault, add `--previous-packages build/previous` to the Firefox command above. Put a trusted 0.5.2, 0.5.3 or 0.5.4 XPI in that directory. The test creates a separate temporary profile, saves its test key in the previous version, closes Firefox, loads the new XPI and unlocks the same vault. It verifies playback on a new origin without entering the key again. Only 0.5.2 prompts for an individual site in this flow.
 
 ## Direct-frame matrix
 

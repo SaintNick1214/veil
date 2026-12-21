@@ -23,8 +23,9 @@ api.runtime.onMessage.addListener((message, sender, reply) => {
   }
   void (async () => {
     const id = message.id;
-    const found = (isID(id) || id === 'multiple') && await siteEnabled(origin);
-    const title = !found ? 'Open VEIL player' : id === 'multiple' ?
+    const found = (isID(id) || id === 'multiple' || id === 'partial') && await siteEnabled(origin);
+    const title = !found ? 'Open VEIL player' : id === 'partial' ?
+      'VEIL video detected. Play from the beginning to identify the movie.' : id === 'multiple' ?
       'Multiple VEIL videos detected. Show one to restore it.' :
       'VEIL video detected. Open VEIL to check access or unlock.';
     await Promise.all([

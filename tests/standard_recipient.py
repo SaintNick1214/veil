@@ -237,7 +237,7 @@ def profile_check(
         version = js(
             "return (globalThis.browser??chrome).runtime.getManifest().version"
         )
-        assert version == ("0.4.0" if mode == "before" else "0.5.4")
+        assert version == ("0.4.0" if mode == "before" else "0.5.5")
         initial = set() if mode == "before" else ALL_SITES
         actual = hosts(d)
         if mode != "after":
@@ -336,9 +336,20 @@ def profile_check(
                 wait(lambda: not visible("input[type=password]"))
                 d.get(url)
             wait(lambda: visible(".btnPlay")).click()
+            if entry.get("late_start"):
+                # Seek through the stock media control. Leave the carrier,
+                # page, player events and owner publication unmodified.
+                WebDriverWait(d, 10, poll_frequency=0.015).until(
+                    lambda _: js("""const v=document.querySelector('video');
+                        if (v?.videoWidth!==1920 || v.readyState<1 || !Number.isFinite(v.duration)) return false;
+                        v.currentTime=.42;
+                        return true;""")
+                )
             wait(
                 lambda: js(
-                    "const v=document.querySelector('video');return v?.videoWidth===1920&&v.currentTime>.25&&!v.paused"
+                    r"""const v=document.querySelector('video');return v?.videoWidth===1920 &&
+                    v.currentTime>arguments[0] && !v.paused && /^#\/?video(?:[?]|$)/.test(location.hash)""",
+                    0.68 if entry.get("late_start") else 0.25,
                 )
             )
             bounds = js(
@@ -561,20 +572,28 @@ def profile_check(
             d.switch_to.window(vault)
             if allowed:
                 wait(lambda: not el("stop").is_displayed())
+            elif mode == "clean" and entry.get("late_start"):
+                assert "first group is missing" in el("object").text
+                assert "Play from the beginning" in el("status").text
+                print(
+                    name,
+                    "PASS late start, format-only notice and no authorization",
+                    flush=True,
+                )
 
         if mode == "clean":
             play(0, False)
             play(1, False)
         else:
-            play(0, True, True)
-            play(0, False)
-            play(1, True, True)
-            play(1, False)
+            for i in range(2):
+                play(i, True, True)
+                for _ in range(2 if entries[i].get("late_start") else 1):
+                    play(i, False)
             if mode == "after":
                 assert all(
                     v.get("enroll") == 1 and v["issue"] == 1 for v in action("stats")
                 )
-                print(name, "PASS 0.4.0 to 0.5.4 with no new enrollment", flush=True)
+                print(name, "PASS 0.4.0 to 0.5.5 with no new enrollment", flush=True)
             for i in range(2):
                 el("deviceForget").click()
                 wait(lambda: d.switch_to.alert).accept()

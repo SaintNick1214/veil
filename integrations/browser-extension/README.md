@@ -1,6 +1,6 @@
 # VEIL Private Player
 
-## Standard extension 0.5.4
+## Standard extension 0.5.5
 
 Install one [standard package](../../docs/standard-extension.md#recipient) for desktop Chrome or Firefox. It asks for access to HTTP and HTTPS websites at installation. Save an offline key once to play a matching readable Grid video across sites. An online invitation authorizes the specific video and sites approved by its issuer. VEIL checks visible video locally, leaves ordinary playback in place and can pause detection on every site from the vault. See [carrier and clock limits](../../docs/standard-extension.md#frame-playback-limits).
 

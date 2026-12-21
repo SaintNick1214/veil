@@ -54,8 +54,9 @@ def saved_profile(binary, previous, folder, key, password):
         open_player(d, base)
         el = lambda which: d.find_element(By.ID, which)
         version = d.execute_script("return browser.runtime.getManifest().version")
-        assert version in ("0.5.2", "0.5.3")
-        assert not hosts(d)
+        assert version in ("0.5.2", "0.5.3", "0.5.4")
+        expected = ALL_SITES if version == "0.5.4" else set()
+        assert hosts(d) == expected
         el("pass").send_keys(password)
         el("confirm").send_keys(password)
         el("deviceInvite").send_keys(key)
@@ -69,7 +70,10 @@ def saved_profile(binary, previous, folder, key, password):
         WebDriverWait(d, 15).until(
             lambda _: "Viewing key saved" in el("deviceNote").text
         )
-        assert len(hosts(d)) == (1 if version == "0.5.2" else 0)
+        if version == "0.5.2":
+            assert len(hosts(d)) == 1
+        else:
+            assert hosts(d) == expected
         el("lock").click()
         print("firefox PASS key saved before update", version, flush=True)
         return hosts(d)
@@ -351,7 +355,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--previous-packages",
         type=Path,
-        help="Optional trusted Firefox 0.5.2 or 0.5.3 package directory for offline key migration",
+        help="Optional trusted Firefox 0.5.2, 0.5.3 or 0.5.4 package directory for offline key migration",
     )
     args = parser.parse_args()
     if args.previous_packages and args.browser != "firefox":

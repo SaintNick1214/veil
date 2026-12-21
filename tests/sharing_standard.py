@@ -480,7 +480,9 @@ def deployments(*, compose=False, large=False):
         yield root, ca, owners
 
 
-def exercise(name, packages, root, ca, owners, launch=None, previous=None):
+def exercise(
+    name, packages, root, ca, owners, launch=None, previous=None, late_start=False
+):
     def hashes():
         return {
             p.relative_to(packages): hashlib.sha256(p.read_bytes()).digest()
@@ -490,6 +492,9 @@ def exercise(name, packages, root, ca, owners, launch=None, previous=None):
 
     original = hashes()
     entries = [owner.entry() for owner in owners]
+    if late_start:
+        for entry in entries:
+            entry["late_start"] = True
 
     def action(op):
         if op == "ranges":
@@ -528,6 +533,11 @@ if __name__ == "__main__":
         action="store_true",
         help="Test a six-minute captioned movie and seek beyond 32 MiB in the second library.",
     )
+    parser.add_argument(
+        "--late-start",
+        action="store_true",
+        help="Seek past the public header on both stock players before testing paired playback.",
+    )
     args = parser.parse_args()
     with deployments(compose=args.compose_issuer, large=args.large) as fixture:
         exercise(
@@ -535,4 +545,5 @@ if __name__ == "__main__":
             args.packages.resolve(),
             *fixture,
             previous=args.previous_packages,
+            late_start=args.late_start,
         )

@@ -28,8 +28,22 @@ for (const build of process.argv.slice(2)){
    assert.equal(await test(),null);
    globalThis.veilGrid={match:()=>null,pending:()=>true};
    assert.equal(await test(),null);
+   globalThis.veilGrid={match:()=>null,pending:()=>true,missingPrefix:()=>true};
+   assert.deepEqual(await test(),{...ok,needsLibraryGrant:true});
+   const badge=new Function('window','document','location','isSecureContext','config',js+'\nreturn readEvidence(config, location.origin)');
+   const unpaired = {...config,issuerOnly:false,jellyfin:{}};
+   assert.equal(await badge(host,{}, {origin},true,unpaired),'partial');
+   assert.equal(await detect(host,{}, {origin},true,400,400,unpaired,webcrypto),null);
+   assert.equal(await test({},hash.replace('48','49')),null);
+   assert.equal(await test({duration:91}),null);
+   assert.equal(await test({},hash,2),null);
+   globalThis.veilGrid.missingPrefix=target=>!target;
+   assert.equal(await test(),null);
    globalThis.veilGrid={match:()=>({id,grid}),pending:()=>true};
    assert.deepEqual(await test(),{id,grid});
+   config.rendered=false;
+   assert.equal(await test(),null);
+   config.rendered=true;
    globalThis.veilGrid={match:()=>null,pending:()=>false};
    assert.deepEqual(await test(),ok);
  } finally {

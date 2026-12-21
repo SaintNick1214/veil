@@ -164,6 +164,8 @@ async function play(grant, key, remember, device = false, detectedId = null, pla
         args:[pairedOnly ? {...config,rendered:false} : config,origin,false,true]});
       if (signal.aborted) return;
       if (check.result?.id !== id) return fail('Open the matching video on its website.');
+      if (check.result.needsLibraryGrant && !pairedOnly)
+        return fail('The beginning of the VEIL video was missed. Play it again from the start.');
       if (config.rendered && check.result.grid) {
         if (detectedId !== id) return fail('Use the direct grant for this visible Grid video.');
         placement.grid=check.result.grid;
@@ -420,16 +422,20 @@ async function select(input, automatic) {
   const id = isID(input.id) ? input.id : null;
   const origin = siteFor(input.origin);
   const detected = !!id && input.signal === id && !!origin;
-  if (automatic && (run || !detected || $('grant').value || $('key').value ||
+  const partial = dynamic && !!origin && input.signal === 'partial' && !id;
+  if (automatic && (run || (!detected && !partial) || $('grant').value || $('key').value ||
       $('deviceInvite').value || $('pass').value || $('confirm').value)) return;
   if (run && detected && id === source.id && origin === source.origin) return;
   closeMovie();
   source = {id,origin,tabId:input.tabId,detected};
   $('source').textContent = origin || (localTest ? 'Local frame test' : 'Manual playback');
-  $('object').textContent = id || (input.signal === 'multiple' ?
+  $('object').textContent = id || (partial ? 'VEIL video detected. The first group is missing.' :
+    input.signal === 'multiple' ?
     'Multiple VEIL videos detected. Show just one to restore it.' :
     'No VEIL signal available. Ordinary playback stays unchanged.');
-  if (localTest) {
+  if (partial) {
+    statusText('Play from the beginning so VEIL can identify this video. Keep the player visible.');
+  } else if (localTest) {
     statusText(detected ? (Vault.unlocked() ?
       'VEIL video detected. Checking for a matching grant…' :
       'VEIL video detected. Unlock the vault or accept a grant to view it.') :
@@ -465,10 +471,12 @@ api.runtime.onMessage.addListener((message, sender, reply) => {
         node.id='visible-progress';
         $('status').after(node);
       }
-      const where=origin+' · '+width+' × '+height+' · '+scanned+' frames sampled. ';
+      const size=width && height ? width+' × '+height+' · ' : '';
+      const where=origin+' · '+size+scanned+' frames sampled. ';
       node.textContent=where+(event==='blocked'?'The browser refused canvas access to this media.':
         event==='unsupported'?'The browser could not read this presentation.':
         event==='received'?'Received the carrier. Check verification below.':
+        message.missingPrefix===true?'The first VEIL group was missed.':
         total || groups.length ? complete+' of '+(total||'?')+' groups complete. '+
           groups.map(([n,count])=>'Group '+(n+1)+' · '+count+'/24').join(', ') :
         'Waiting for intact VEIL packets.');
@@ -481,7 +489,7 @@ api.runtime.onMessage.addListener((message, sender, reply) => {
     void select(message, false);
   }
   if (message?.type === 'veil-evidence' && sender.frameId === 0 && sender.tab?.active &&
-      isID(message.id)) {
+      (isID(message.id) || (dynamic && message.id==='partial'))) {
     const origin = siteFor(sender.url);
     if (!origin) return;
     void siteEnabled(origin).then(enabled => {
