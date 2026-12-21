@@ -8,6 +8,10 @@ jobs:
   lifecycle:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
+    env:
+      # Chrome for Testing runs outside Ubuntu's profile for packaged Chrome.
+      # Use the runner's installed Chrome sandbox helper for those builds.
+      CHROME_DEVEL_SANDBOX: /opt/google/chrome/chrome-sandbox
     steps:
       # Checkout must initialize Git using the repository's SHA-256 object format.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -56,6 +60,9 @@ jobs:
           CHROME: ${{ steps.chrome.outputs.chrome-path }}
           FIREFOX: ${{ steps.firefox.outputs.firefox-path }}
         run: |
+          # Log browser startup failures before WebDriver wraps them in a generic error.
+          "$CHROME" --headless=new --no-first-run --disable-background-networking \
+            --user-data-dir="$RUNNER_TEMP/veil-startup" --dump-dom about:blank >/dev/null
           # Ensure a recently stopped walkthrough releases its loopback listeners.
           python tests/sharing_demo.py --check
           python tests/sharing_demo.py --check
