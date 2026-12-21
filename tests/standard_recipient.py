@@ -146,6 +146,9 @@ def approve(d, name, *, allow=True):
         )
 
 
+ALL_SITES = {"https://*/*", "http://*/*"}
+
+
 def hosts(d):
     return set(
         d.execute_script(
@@ -156,8 +159,14 @@ def hosts(d):
 
 def accept(d, name, entry, first, password):
     el = lambda key: d.find_element(By.ID, key)
+    legacy = (
+        d.execute_script(
+            "return (globalThis.browser??chrome).runtime.getManifest().version"
+        )
+        == "0.4.0"
+    )
     if first:
-        assert not hosts(d)
+        assert hosts(d) == (set() if legacy else ALL_SITES)
         el("pass").send_keys(password)
         el("confirm").send_keys(password)
     start = hosts(d)
@@ -166,7 +175,8 @@ def accept(d, name, entry, first, password):
     assert all(entry[k] in el("deviceNote").text for k in ("issuer", "store", "origin"))
     assert hosts(d) == start
     el("deviceJoin").click()
-    approve(d, name)
+    if legacy:
+        approve(d, name)
     try:
         WebDriverWait(d, 25).until(lambda _: "Grant saved" in el("deviceNote").text)
     except Exception:
@@ -179,10 +189,10 @@ def accept(d, name, entry, first, password):
         "https://" + urlsplit(entry[k]).hostname + "/*"
         for k in ("issuer", "store", "origin")
     }
-    assert actual == start | expected
+    assert actual == (start | expected if legacy else ALL_SITES)
     print(
         name,
-        "PASS explicit trust and native permission for exactly three hosts",
+        "PASS explicit trust and expected browser access",
         flush=True,
     )
 
@@ -227,19 +237,23 @@ def profile_check(
         version = js(
             "return (globalThis.browser??chrome).runtime.getManifest().version"
         )
-        assert version == ("0.4.0" if mode == "before" else "0.5.3")
-        if mode == "after":
-            assert hosts(d) == {
+        assert version == ("0.4.0" if mode == "before" else "0.5.4")
+        initial = set() if mode == "before" else ALL_SITES
+        actual = hosts(d)
+        if mode != "after":
+            assert actual == initial
+        else:
+            # Firefox may retain previous optional origins alongside the new required access.
+            legacy_hosts = {
                 "https://" + urlsplit(entry[k]).hostname + "/*"
                 for entry in entries
                 for k in ("issuer", "store", "origin")
             }
+            assert ALL_SITES <= actual <= ALL_SITES | legacy_hosts
             assert all(
                 v.get("enroll") == 1 and not v.get("issue") for v in action("stats")
             )
             assert not el("confirm").is_displayed()
-        else:
-            assert hosts(d) == set()
         if mode in ("recipient", "before"):
             before = action("stats")
             for rejected in (
@@ -249,18 +263,19 @@ def profile_check(
                 el("deviceInvite").send_keys(rejected)
                 assert not el("deviceJoin").is_enabled()
                 el("deviceInvite").clear()
-            assert before == action("stats") and not hosts(d)
-            el("deviceInvite").send_keys(entries[0]["code"])
-            assert el("deviceJoin").is_enabled() and action("stats") == before
-            el("deviceJoin").click()
-            approve(d, name, allow=False)
-            wait(lambda: "Permission declined" in el("deviceNote").text)
-            assert action("stats") == before and not hosts(d)
-            print(
-                name,
-                "PASS declining browser access made no request and retained invite",
-                flush=True,
-            )
+            assert before == action("stats") and hosts(d) == initial
+            if mode == "before":
+                el("deviceInvite").send_keys(entries[0]["code"])
+                assert el("deviceJoin").is_enabled() and action("stats") == before
+                el("deviceJoin").click()
+                approve(d, name, allow=False)
+                wait(lambda: "Permission declined" in el("deviceNote").text)
+                assert action("stats") == before and not hosts(d)
+                print(
+                    name,
+                    "PASS declining browser access made no request and retained invite",
+                    flush=True,
+                )
             for i, entry in enumerate(entries):
                 accept(d, name, entry, i == 0, password)
                 after = action("stats")
@@ -439,6 +454,33 @@ def profile_check(
                     and after[i]["reads"] > before[i]["reads"]
                 )
             else:
+                if mode != "clean":
+                    # Wait for the real denial before asserting there were no reads.
+                    try:
+                        wait(
+                            lambda: (
+                                action("stats")[i]["challenge"] > before[i]["challenge"]
+                            )
+                        )
+                    except Exception:
+                        print(
+                            "Revocation counters", before, action("stats"), flush=True
+                        )
+                        print(
+                            "Native video",
+                            js(
+                                "const v=document.querySelector('video');return [!!v,v?.readyState,v?.currentTime,v?.paused,document.hidden,frames.length]"
+                            ),
+                            flush=True,
+                        )
+                        d.switch_to.window(vault)
+                        print(
+                            "Player status",
+                            el("status").text[:95],
+                            el("stop").is_displayed(),
+                            flush=True,
+                        )
+                        raise
                 time.sleep(2.5)
                 assert js(
                     "const v=document.querySelector('video');return !v.paused && v.currentTime>1 && !frames.length && !v.style.opacity && v.videoWidth===1920"
@@ -466,8 +508,9 @@ def profile_check(
                 flush=True,
             )
             d.get("about:blank")
-            time.sleep(0.8)
             d.switch_to.window(vault)
+            if allowed:
+                wait(lambda: not el("stop").is_displayed())
 
         if mode == "clean":
             play(0, False)
@@ -481,16 +524,26 @@ def profile_check(
                 assert all(
                     v.get("enroll") == 1 and v["issue"] == 1 for v in action("stats")
                 )
-                print(name, "PASS 0.4.0 to 0.5.3 with no new enrollment", flush=True)
+                print(name, "PASS 0.4.0 to 0.5.4 with no new enrollment", flush=True)
             for i in range(2):
                 el("deviceForget").click()
                 wait(lambda: d.switch_to.alert).accept()
-                wait(lambda i=i: len(hosts(d)) == 3 * (1 - i))
+                wait(
+                    lambda i=i: (
+                        len(
+                            d.find_elements(
+                                By.CSS_SELECTOR, "#deviceChoice option:not([value=''])"
+                            )
+                        )
+                        == 1 - i
+                    )
+                )
+                assert hosts(d) == actual
             assert js(
-                "return (globalThis.browser??chrome).storage.local.get(null).then(t=>!Object.keys(t.directItems).length && !Object.keys(t.enabled).length)"
+                "return (globalThis.browser??chrome).storage.local.get(null).then(t=>!Object.keys(t.directItems).length && !Object.keys(t.enabled||{}).length)"
             )
             print(
                 name,
-                "PASS no cross-owner requests, fresh playback denied, permissions removed",
+                "PASS no cross-owner requests, fresh playback denied, devices removed",
                 flush=True,
             )

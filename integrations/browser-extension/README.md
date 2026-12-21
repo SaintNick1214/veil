@@ -1,8 +1,10 @@
 # VEIL Private Player
 
-## Standard extension 0.5.3
+## Standard extension 0.5.4
 
-Follow [standard HTTPS enrollment](../../docs/standard-extension.md) for a single owner-independent package. Keep the same ZIP or XPI for every approved deployment. A one-use invitation can authorize frame reading on several HTTPS sites with no item mapping. VEIL tries direct recovery before an approved fallback on those sites. See [carrier and clock limits](../../docs/standard-extension.md#frame-playback-limits). The following pinned examples use separate development builds.
+Install one [standard package](../../docs/standard-extension.md#recipient) for desktop Chrome or Firefox. It asks for access to HTTP and HTTPS websites at installation. Save an offline key once to play a matching readable Grid video across sites. An online invitation authorizes the specific video and sites approved by its issuer. VEIL checks visible video locally, leaves ordinary playback in place and can pause detection on every site from the vault. See [carrier and clock limits](../../docs/standard-extension.md#frame-playback-limits).
+
+The pinned examples below apply to separate test builds.
 
 ## Pinned local test 0.3.4
 

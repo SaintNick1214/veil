@@ -73,7 +73,7 @@ const DeviceAccess = (() => {
     if (!approved(issuer, binding))
       throw new AccessError('Untrusted issuer. Verify the address with the owner.')
     if (standard && !await pairing.authorized(binding, op === 'enroll' ? pairing.sites(binding.origins,binding) : site ? [site] : []))
-      throw new AccessError('Restore the approved site permissions in your browser or enroll again.')
+      throw new AccessError('Check VEIL’s website access in your browser settings.')
     const control = new AbortController()
     const cancel = () => control.abort()
     signal?.throwIfAborted()
@@ -147,7 +147,7 @@ const DeviceAccess = (() => {
     text = text.trim()
     if (standard && typeof VeilAccess !== 'undefined') {
       const parsed = VeilAccess.parse(text)
-      if (parsed.type === 'key') return {offline:parsed,site:pairing.directSite()}
+      if (parsed.type === 'key') return {offline:parsed}
       if (parsed.type === 'watch') throw new AccessError('This Watch link needs the matching ODRK2 key. Paste them together.')
       text = parsed.text
       if (text.startsWith('veil://grant/v1#')) {
@@ -349,14 +349,12 @@ const DeviceAccess = (() => {
       if (!input.value.trim()) return
       if (standard) note.textContent = ''
       try {
-        const { issuer, token, binding, offline, site } = parseInvite(input.value)
+        const { issuer, token, binding, offline } = parseInvite(input.value)
         if (standard && offline) {
-          displayed='key:'+offline.id+'@'+site
+          displayed='key:'+offline.id
           join.disabled=false
-          join.textContent=site?'Save key and enable '+site:'Save key to vault'
-          note.textContent='Offline viewing key · '+offline.id+'\n'+
-            (site ? 'Enable visible frames on '+site+'. ' : 'No new site will be enabled. ')+
-            'This key works across enabled sites. It cannot be revoked by the issuer.'
+          join.textContent='Save key to vault'
+          note.textContent='Offline viewing key · '+offline.id+'\nThis key works on all supported websites. It cannot be revoked by the issuer.'
           return
         }
         if (standard) {
@@ -366,12 +364,12 @@ const DeviceAccess = (() => {
           join.textContent = 'Trust and save · ' + issuer
           note.textContent = ['Verify with the owner before accepting.', 'Issuer · ' + issuer,
             ...(binding.store ? [(binding.frames && !binding.origins.length ?
-              'Storage reference (no read permission requested) · ' : 'Encrypted store · ') + binding.store] :
+              'Storage reference (unused for direct playback) · ' : 'Encrypted store · ') + binding.store] :
               ['Direct carrier only · no storage address']),
             ...pairing.sites(approvedSites, binding).map(site =>
               (binding.frames?.includes(site) ? (binding.origins.includes(site) ? 'Visible frames and library fallback · ' :
                 'Visible frames · ') : 'Playback site · ') + site),
-            'The browser may request access for all ports on each listed host. VEIL checks exact origins.'].join('\n')
+            'Website detection is global. This grant can authorize playback only within its listed scope.'].join('\n')
           return
         }
         if (pairing) {
@@ -420,15 +418,14 @@ const DeviceAccess = (() => {
       if (standard) {
         try { parsed=parseInvite(text) } catch { return }
         if (parsed.offline) {
-          if (displayed!=='key:'+parsed.offline.id+'@'+parsed.site) return
+          if (displayed!=='key:'+parsed.offline.id) return
           input.disabled=join.disabled=true
           try {
-            await pairing.saveKey(parsed.offline,parsed.site)
+            await pairing.saveKey(parsed.offline)
             input.value=''
-            note.textContent=parsed.site?'Viewing key saved. Play the original upload on the enabled site.':
-              'Viewing key saved. You can enable visible frames from the VEIL toolbar on your video page.'
+            note.textContent='Viewing key saved. Play the matching video on any supported website.'
           } catch {
-            note.textContent='The key was not saved. Check the site permission and vault passphrase.'
+            note.textContent='The key was not saved. Check the key and your vault passphrase.'
           } finally {
             input.disabled=false
             if (!input.value) { join.disabled=true; displayed=null }
@@ -441,22 +438,20 @@ const DeviceAccess = (() => {
       if (pairing && !origins) return
       const binding = standard ? parsed.binding : null
       if (standard && displayed !== JSON.stringify(binding)) return
-      let granted = false
       input.disabled = true
       input.value = ''
       join.disabled = true
       note.textContent = 'Preparing device…'
       try {
         if (pairing && !await pairing.permit(pairing.sites(origins,binding), binding)) throw new AccessError('Permission declined. This invitation is still unused.')
-        granted = true
         const id = await enroll(text, prepare, origins)
         if (id) await list(id)
-        if (id && pairing) {
+        if (id && pairing && !standard) {
           try { await pairing.enable(pairing.sites(origins,binding)) }
           catch { throw new AccessError('Grant saved. Site registration did not finish. Check browser permissions.') }
         }
         if (!id) note.textContent = 'Enrollment cancelled.'
-        else if (check) note.textContent = 'Device enrolled. Grant saved. Return to the enabled site to watch.'
+        else if (check) note.textContent = 'Device enrolled. Grant saved. Return to the video to watch.'
         else if (!byId('deviceShared')?.hidden) note.textContent = 'Device enrolled. Choose Play shared video.'
         else note.textContent = 'Device enrolled. Open a separate-key link and choose Play with device.'
       } catch (error) {
@@ -465,7 +460,6 @@ const DeviceAccess = (() => {
             ? error.message
             : 'Enrollment failed. Use a current browser with secure storage and Web Crypto enabled.'
       } finally {
-        if (standard && granted) await prune(binding, false).catch(() => {})
         input.disabled = false
         join.disabled = false
         preview()
@@ -483,10 +477,8 @@ const DeviceAccess = (() => {
       )
         return
       try {
-        const previous = await vault('readonly', (s) => s.get(select.value))
         await vault('readwrite', (s) => s.delete(select.value))
         await list()
-        if (standard && previous?.binding) await prune(previous.binding)
         note.textContent = 'Device forgotten on this browser.'
       } catch {
         note.textContent = 'Could not update local device storage.'
@@ -501,17 +493,18 @@ const DeviceAccess = (() => {
       note.textContent = 'Enable local storage for this player to enroll a device.'
     }
   }
-  // Do not discard a host permission shared with an approved issuer or
-  // enrolled store when disabling a manually enabled detection site.
-  async function retainsSite(pattern) {
-    if (!standard || !pairing) return true
-    const records = await vault('readonly', (s) => s.getAll())
-    return records.some(r => approved(r.issuer, r.binding) && pairing.patterns(r.binding).includes(pattern))
-  }
-  async function prune(binding, forgotten = true) {
+  // Choose a paired-only library before making any authorization request.
+  // A device enrolled for direct playback always takes priority, even when
+  // the issuer later denies it. There is no second attempt after denial.
+  async function pairedOnly(asset, origin) {
+    if (!standard) return false
     const all = await vault('readonly', (s) => s.getAll())
-    await pairing.release(binding, all.filter(r => approved(r.issuer,r.binding)).map(r => r.binding), forgotten)
+    const matching = all.filter(r => r.asset === asset && approved(r.issuer,r.binding))
+    return !matching.some(r => r.binding.frames?.includes(origin)) &&
+      matching.some(r => r.binding.origins.includes(origin) &&
+        r.jellyfin?.some(row => row.origin === origin && row.asset === asset))
   }
+
   // An exact local publication can match even while another issuer is
   // selected in the UI. Never probe unrelated owners or fan out on conflict.
   async function resolve(asset, signal, pair = null, origin = null, rendered = false) {
@@ -568,5 +561,5 @@ const DeviceAccess = (() => {
       throw new AccessError('The media link does not match the enrolled grant.')
     return { key, link: parsed }
   }
-  return { mount, issue, resolve, shared, retainsSite, AccessError }
+  return { mount, issue, resolve, shared, pairedOnly, AccessError }
 })()

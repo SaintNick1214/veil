@@ -27,7 +27,7 @@ This is **source-available software for individual, noncommercial use**. Read th
 
 ## Revocable sharing
 
-Use [Admin, the self-hosted grant service and Watch](docs/sharing.md) to share an ODRB video or collection with enrolled devices. The [Chrome and Firefox players](integrations/browser-extension/README.md) recognize readable Grid carriers and supported publisher responses on approved sites. The [standard extension](docs/standard-extension.md) can restore a video at its original URL and rectangle with one invitation across several sites. The extension can attempt visible-frame recovery on enabled HTTPS players. Support on hosted players depends on browser access and how much of the carrier survives transcoding. Use the [local walkthrough](docs/sharing.md#try-the-workflow) to try synthetic media without an account. These features require builds from this source tree.
+Use [Admin, the self-hosted grant service and Watch](docs/sharing.md) to share an ODRB video or collection with enrolled devices. The [Chrome and Firefox players](integrations/browser-extension/README.md) recognize readable Grid carriers and supported publisher responses on websites where the browser allows access. The [standard extension](docs/standard-extension.md) can restore a video at its original URL and rectangle with one invitation across several sites. The standard build requests website access once at installation. Online grants retain their issuer-approved scope. Support on hosted players depends on browser access and how much of the carrier survives transcoding. Use the [local walkthrough](docs/sharing.md#try-the-workflow) to try synthetic media without an account. These features require builds from this source tree.
 
 ## Desktop and media libraries
 

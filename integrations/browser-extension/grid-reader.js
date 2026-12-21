@@ -68,7 +68,7 @@ function observeObject(placement,signal,onProgress) {
 async function playRendered(placement,signal) {
   const {id,origin,grid}=placement;
   const config = await mediaConfig(VEIL_SURFACE,origin);
-  if (!config?.rendered || !config.surfaces[origin]?.includes(origin) || !grid || !(await sites())[origin]) throw Error();
+  if (!config?.rendered || !config.surfaces[origin]?.includes(origin) || !grid || !await siteEnabled(origin)) throw Error();
   for (const key of ['begin','received','verified','placed']) performance.clearMarks('veil-grid-'+key);
   performance.mark('veil-grid-begin');
   statusText('Grid video detected. Checking your saved access…');
@@ -80,7 +80,7 @@ async function playRendered(placement,signal) {
   let object, layer, verified;
   try {
     signal.throwIfAborted();
-    if (!await Vault.current() || !(await sites())[origin]) throw Error();
+    if (!await Vault.current() || !await siteEnabled(origin)) throw Error();
     statusText('Play the original video from the beginning. VEIL is verifying its visible frames…');
     if (grid.progressive && VEIL_SURFACE.progressive) return await streamRendered(placement,signal,access);
     ({object,layer}=await observeObject(placement,signal,(count,total)=>{
@@ -109,7 +109,7 @@ async function playRendered(placement,signal) {
     access.key=null;
   }
   signal.throwIfAborted();
-  if (!await Vault.current() || !(await sites())[origin]) throw Error();
+  if (!await Vault.current() || !await siteEnabled(origin)) throw Error();
   signal.throwIfAborted();
   await showAtSource(placement,verified,signal,()=>{
     if (!signal.aborted) fail('In-page session closed.');

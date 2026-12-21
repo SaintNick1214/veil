@@ -1,5 +1,5 @@
 'use strict';
-// On an enabled origin, sample one visible, unprotected, origin-clean video.
+// Sample one visible, unprotected video through the browser’s normal canvas API.
 // This isolated world receives no keys, invites, plaintext, URLs or grants.
 function startGridObserver(config, signal, report, rescan) {
   const math = Math;
@@ -14,8 +14,8 @@ function startGridObserver(config, signal, report, rescan) {
   const blocked = new WeakSet();
   let current;
   const authorized = config.rendered && config.surfaces[location.origin]?.includes(location.origin) &&
-    (config.standard ? location.protocol === 'https:' : location.hostname === '127.0.0.1') &&
-    window.top === window && isSecureContext;
+    (config.standard ? /^https?:$/.test(location.protocol) :
+      location.hostname === '127.0.0.1' && isSecureContext) && window.top === window;
   if (!authorized) return {match:()=>null,pending:()=>true};
 
   // The player and controls stay put. The private iframe follows the video's
@@ -38,7 +38,7 @@ function startGridObserver(config, signal, report, rescan) {
     try { source = new URL(localSource(video)); } catch { return false; }
     // Cross-origin frames must already be readable by ordinary canvas.
     // Never request a stream or change a video's CORS settings.
-    if (![location.protocol,'blob:'].includes(source.protocol) || source.username || source.password ||
+    if (![location.protocol,'https:','blob:'].includes(source.protocol) || source.username || source.password ||
         (!config.standard && source.origin !== location.origin)) return false;
     const rect = video.getBoundingClientRect();
     return rect.width > 0 && rect.height > 0 && rect.right > 0 && rect.bottom > 0 &&
@@ -67,7 +67,7 @@ function startGridObserver(config, signal, report, rescan) {
       !v.srcObject && !v.error && v.currentSrc && v.readyState < 2 && !blocked.has(v));
   }
   function finish(s) {
-    clearInterval(s.timer);
+    clearTimeout(s.timer);
     if (s.frame !== undefined) s.video.cancelVideoFrameCallback(s.frame);
     if(!s.stopped && (s.notified || s.layout)) progress(s,s.earlyReady||s.completed.size===s.blocks?'received':'stopped',true);
     s.stopped = true;
@@ -103,7 +103,11 @@ function startGridObserver(config, signal, report, rescan) {
     if (size <= 552 || size > limit) throw Error();
     s.blocks = blocks;
     s.id = Array.from(bytes.subarray(24,40), x=>x.toString(16).padStart(2,'0')).join('');
-    s.grid = {tag:crypto.randomUUID(),size,blocks,step:s.layout.step};
+    // randomUUID is unavailable on HTTP. The port tag only correlates
+    // local messages and is never used as an authentication credential.
+    const tag = Array.from(crypto.getRandomValues(new Uint8Array(18)),
+      n => n.toString(16).padStart(2,'0')).join('');
+    s.grid = {tag,size,blocks,step:s.layout.step};
     if (config.progressive && size>2*24*4038 &&
         (s.video.controls || clockLayout(s.video))) s.grid.progressive=true;
   }
@@ -280,6 +284,8 @@ function startGridObserver(config, signal, report, rescan) {
   }
 
   function progress(s,event='reading',force=false){
+    // Never announce ordinary videos, canvas failures or their dimensions.
+    if (config.standard && !s.layout && !s.notified) return;
     const now=performance.now();
     if(!force && s.lastReport && now-s.lastReport<900)return;
     s.lastReport=now;
@@ -291,6 +297,11 @@ function startGridObserver(config, signal, report, rescan) {
   function read(s) {
     if (s !== current || s.stopped) return;
     const v = s.video;
+    // Avoid layout work and frame reads on each callback for ordinary
+    // video. New load, seek, visibility and navigation events still reset.
+    if (s.misses>=12 && !s.layout && !s.soft.suspected() &&
+        s.route===location.href && localSource(v)===s.src &&
+        performance.now()-s.probed<900) return;
     if ((v.seeking || (s.seeking && v.readyState<2)) && bufferedSeek(s)) {
       s.seeking=true;
       return;
@@ -307,9 +318,7 @@ function startGridObserver(config, signal, report, rescan) {
     try {
       // A short initial probe backs off for ordinary playback. This lets
       // a single-page player reuse its element without a new load event.
-      const now=performance.now();
-      if (!s.layout && !s.soft.suspected() && s.misses>=12 && now-s.probed<900) return;
-      s.probed=now;
+      s.probed=performance.now();
       const rgba=sample(s);
       try {
         s.scanned++;
@@ -355,13 +364,25 @@ function startGridObserver(config, signal, report, rescan) {
       soft:globalThis.veilGridRepair.temporal(coarseSamples,header), scanned:0, lastReport:0};
     function frame() {
       if (s !== current || s.stopped) return;
-      if (typeof video.requestVideoFrameCallback==='function') s.frame = video.requestVideoFrameCallback(frame);
       read(s);
+      if (!s.stopped && typeof video.requestVideoFrameCallback==='function' &&
+          (s.layout || s.misses<12 || s.soft.suspected())) {
+        s.frame = video.requestVideoFrameCallback(frame);
+      } else s.frame = undefined;
     }
-    // rVFC is best-effort. Timed reads only while the visible element
-    // advances cover missed callbacks. Valid row IDs suppress duplicates.
-    s.timer = setInterval(()=>{ if (!video.paused) read(s); },12);
+    // rVFC is best-effort. Supplement it while identifying or reading a
+    // carrier. After the initial probe, ordinary videos sleep between probes.
+    function poll() {
+      if (s !== current || s.stopped) return;
+      if (!video.paused) read(s);
+      if (s.stopped) return;
+      const ordinary = s.misses >= 12 && !s.layout && !s.soft.suspected();
+      if (!ordinary && s.frame === undefined && typeof video.requestVideoFrameCallback==='function')
+        s.frame = video.requestVideoFrameCallback(frame);
+      s.timer = setTimeout(poll, ordinary ? 950 : video.paused ? 180 : 12);
+    }
     frame();
+    poll();
   }
   function listen(port) {
     const s = current;

@@ -183,7 +183,12 @@ class FrameSites:
             "/ordinary": intro
             + '<video controls playsinline src="/ordinary.mp4"><track label="Subtitles" kind="subtitles" src="/plain.vtt" default></video>',
             "/multiple": intro
-            + '<video controls playsinline src="/movie.mp4"></video>' * 2,
+            + "<style>video{width:560px;height:315px;margin:8px auto}</style>"
+            + '<video controls playsinline src="/movie.mp4"></video>' * 2
+            + """<button id="play">Play both</button><script>
+            document.getElementById('play').onclick=()=>{
+              for (const video of document.querySelectorAll('video')) video.play();
+            };</script>""",
             "/adaptive": intro
             + """<div id="stage"><video playsinline></video></div>
             <button id="play">Play</button><script>

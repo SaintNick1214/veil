@@ -11,7 +11,6 @@ function siteFor(href) {
     // Origin validation and the browser's host permissions apply uniformly.
     if (!/^https?:$/.test(url.protocol) || url.username || url.password ||
         url.hostname.endsWith('.') || url.port === '0') return null;
-    if (VEIL_SURFACE.standard && (url.protocol !== 'https:' || url.hostname.endsWith('.'))) return null;
     if (Object.keys(VEIL_SURFACE.surfaces).length && !VEIL_SURFACE.surfaces[url.origin]) {
       if (!VEIL_SURFACE.pairings || url.hostname.endsWith('.') || ODRM_ISSUERS.includes(url.origin) ||
           ODRM_STORES.includes(url.origin) || (url.protocol !== 'https:' && url.hostname !== '127.0.0.1')) return null;
@@ -26,7 +25,18 @@ function pattern(origin) {
 async function sites() {
   return (await api.storage.local.get('enabled')).enabled ?? {};
 }
-async function setSite(origin, enabled, tabId, granted = false, frames = false) {
+// Website access is granted by the browser at installation. Never infer
+// authorization to use a key, issuer or library from this permission.
+async function siteEnabled(origin) {
+  if (!origin || siteFor(origin) !== origin) return false;
+  if (!VEIL_SURFACE.standard) return !!(await sites())[origin];
+  const {detectionPaused} = await api.storage.local.get('detectionPaused');
+  return !detectionPaused && api.permissions.contains({origins:[pattern(origin)]});
+}
+
+// Per-origin registrations remain available only for configured lab builds.
+async function setSite(origin, enabled, tabId, granted = false) {
+  if (VEIL_SURFACE.standard) throw Error();
   if (!origin || siteFor(origin) !== origin) throw Error();
   const match = pattern(origin);
   // Request only on a user click, before any asynchronous work.
@@ -42,12 +52,12 @@ async function setSite(origin, enabled, tabId, granted = false, frames = false) 
       if (registered.length) await api.scripting.unregisterContentScripts({ids:[old]});
     }
     if (!enabled) {
-      if (!VEIL_SURFACE.standard && match !== pattern(ODRM_STORES[0]) && !ODRM_ISSUERS.some(issuer => match === pattern(issuer)) && !Object.keys(list).some(o => pattern(o) === match)) {
+      if (match !== pattern(ODRM_STORES[0]) && !ODRM_ISSUERS.some(issuer => match === pattern(issuer)) && !Object.keys(list).some(o => pattern(o) === match)) {
         await api.permissions.remove({origins: [match]});
       }
       return;
     }
-    const id = (VEIL_SURFACE.standard && frames ? 'veil-frames-' : 'veil-') + crypto.randomUUID();
+    const id = 'veil-' + crypto.randomUUID();
     const js = detectionFiles;
     await api.scripting.registerContentScripts([{id, js, matches: [match], runAt: 'document_idle'}]);
     list[origin] = id;
@@ -63,8 +73,16 @@ async function setSite(origin, enabled, tabId, granted = false, frames = false) 
 // registrations. Restore only sites that still have browser permission.
 async function restoreSites() {
   await navigator.locks.request('veil-sites', async () => {
-    const list = await sites();
     const scripts = await api.scripting.getRegisteredContentScripts();
+    if (VEIL_SURFACE.standard) {
+      // Upgrade from optional host permissions. Leave the vault, saved
+      // devices and owner-provided publication associations intact.
+      const ids = scripts.map(s => s.id).filter(id => id.startsWith('veil-'));
+      if (ids.length) await api.scripting.unregisterContentScripts({ids});
+      await api.storage.local.remove(['enabled', 'frameSites']);
+      return;
+    }
+    const list = await sites();
     const live = new Set(scripts.map(s => s.id));
     let changed = false;
     for (const [origin, id] of Object.entries(list)) {

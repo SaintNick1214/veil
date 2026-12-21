@@ -87,7 +87,7 @@ async function showAtSource(placement, output, signal, failed, status) {
   }
   const reply = await send({type:'end',mime:output.movie?.type || 'video/mp4',stream:output.stream,
     singleLayer:placement.grid?.step===8});
-  if (reply?.type !== 'ready' || closed || !(await sites())[origin]) throw Error();
+  if (reply?.type !== 'ready' || closed || !await siteEnabled(origin)) throw Error();
   const committed = await control('surface-commit',reply.duration);
   if (!committed || closed) throw Error();
   if (committed.clock) api.runtime.onMessage.addListener(sync);

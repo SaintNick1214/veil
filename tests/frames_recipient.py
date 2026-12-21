@@ -1,18 +1,15 @@
 """WebDriver acceptance through the actual standard packages, on synthetic media only."""
 
 import io
-import os
-import subprocess
 import json
 import secrets
 import time
-from urllib.parse import urlsplit
 
 from PIL import Image
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support.ui import WebDriverWait
-from standard_recipient import approve, client, hosts
+from standard_recipient import ALL_SITES, client, hosts
 
 
 def picture(d, box, restored):
@@ -108,7 +105,17 @@ def player(d, name, web, vault, e, action, refs, mode, permission, password):
             d.get(page)
             wait(lambda: js("return document.querySelector('video')?.readyState>=2"))
             assert js("return document.querySelector('video').paused && !frames.length")
-            btn = el("play") if what in ("adaptive", "ordinary-hls") else None
+            # The reader can select one playing video beside a paused preview.
+            # Exercise actual ambiguity with two equal, visible moving videos.
+            if what == "multiple":
+                wait(
+                    lambda: js(
+                        "return [...document.querySelectorAll('video')].every(v=>v.readyState>=2)"
+                    )
+                )
+            btn = (
+                el("play") if what in ("adaptive", "ordinary-hls", "multiple") else None
+            )
         assert js(
             "return location.origin===arguments[0] && isSecureContext && !document.hidden",
             origin,
@@ -164,6 +171,10 @@ def player(d, name, web, vault, e, action, refs, mode, permission, password):
         before = action("stats")
         address, bounds, _, _, _ = visit(what)
         wait(lambda: js("return document.querySelector('video').currentTime>2.1"))
+        if what == "multiple":
+            assert js("""const vv=[...document.querySelectorAll('video')];
+              return vv.length===2 && vv.every(v=>!v.paused && v.currentTime>1.5 &&
+                v.getBoundingClientRect().bottom<=innerHeight && !v.style.display && !v.style.opacity)""")
         assert picture(d, bounds, False)[0]
         assert js(
             """const v=document.querySelector('video'),r=v.getBoundingClientRect();
@@ -187,71 +198,17 @@ def player(d, name, web, vault, e, action, refs, mode, permission, password):
         print(name, what, why, "native and unchanged", bounds, flush=True)
 
     def detect_only():
-        # Select the actual source using the browser's toolbar. The only
-        # permission here is a separately opted-in site, without a grant.
-        switch(web)
-        d.get(e["web"] + "/movie")
-        wait(lambda: js("return document.querySelector('video')?.readyState>=2"))
-        if name == "chrome":
-            # Chrome does not grant activeTab to programmatic popup opens.
-            # Assign the action a shortcut through Chrome's own UI only in
-            # this throwaway control profile. This is a real user gesture.
-            assert os.environ.get("VEIL_DISPOSABLE_XVFB") == "1" and os.environ.get(
-                "DISPLAY"
-            )
-            d.get("chrome://extensions/shortcuts")
-            edit = wait(
-                lambda: js("""function find(root) {
-                for(const el of root.querySelectorAll('*')) {
-                    if (el.localName==='cr-shortcut-input') {
-                        const btn=el.shadowRoot.querySelector('#edit');
-                        if (btn?.getAttribute('aria-label')?.includes('VEIL')) return btn;
-                    }
-                    if(el.shadowRoot) { const result=find(el.shadowRoot); if(result)return result; }
-                }
-            }return find(document)""")
-            )
-            edit.click()
-            time.sleep(0.4)
-            key = ["xdotool", "key", "ctrl+shift+9"]
-            subprocess.run(key, check=True)
-            time.sleep(0.5)
-            d.get(e["web"] + "/movie")
-            wait(lambda: js("return document.querySelector('video')?.readyState>=2"))
-            subprocess.run(key, check=True)
-        else:
-            with d.context("chrome"):
-                js("document.querySelector('#unified-extensions-button').click()")
-                sel = "#private-player_veil_invalid-BAP"
-                wait(
-                    lambda: js(
-                        "return !!document.querySelector(arguments[0])?.getClientRects().length",
-                        sel,
-                    ),
-                    6,
-                )
-                js("document.querySelector(arguments[0]).click()", sel)
-        time.sleep(1.8)
-        switch(vault)
-        wait(
-            lambda: el("source").text == e["web"] and el("enableFrames").is_displayed()
-        )
-        el("enableFrames").click()
-        approve(d, name)
-        wait(lambda: el("disable").is_displayed())
-        assert hosts(d) == {"https://" + urlsplit(e["web"]).hostname + "/*"}
-        untouched("movie", "no grant with detection")
-        assert (
-            el("object").text == e["asset"]
-            and "VEIL video detected" in el("status").text
-        )
+        assert hosts(d) == permission
+        untouched("movie", "no grant with global detection")
+        assert el("object").text == e["asset"]
+        assert "VEIL video detected" in el("status").text
         el("disable").click()
-        wait(lambda: not hosts(d))
-        print(
-            name,
-            "recognized without a grant, no key lookup, opt-in site permission released",
-            flush=True,
-        )
+        wait(lambda: el("enable").is_displayed())
+        untouched("movie", "detection paused")
+        assert el("object").text == "" and hosts(d) == permission
+        el("enable").click()
+        wait(lambda: el("disable").is_displayed())
+        print(name, "recognized without a grant, global pause and resume", flush=True)
 
     def ordinary():
         # A separate, unprotected test card is served through every approved
@@ -397,9 +354,11 @@ def player(d, name, web, vault, e, action, refs, mode, permission, password):
         startPosition = js("return document.querySelector('video').currentTime")
         assert startPosition < 1.8
         wait(
-            lambda: js("return !document.querySelector('video').paused")
-            or (clock and el("start").is_displayed())
-            or not clock
+            lambda: (
+                js("return !document.querySelector('video').paused")
+                or (clock and el("start").is_displayed())
+                or not clock
+            )
         )
         if js("return document.querySelector('video').paused"):
             if clock:
@@ -606,13 +565,13 @@ def player(d, name, web, vault, e, action, refs, mode, permission, password):
         "library" + str(i + 1) for i in range(len(e["stock"]))
     )
     if mode == "clean":
-        assert not hosts(d)
+        assert hosts(d) == permission
         for what in cases:
             untouched(what, "no grant")
         detect_only()
         return
     if mode == "enroll":
-        assert not hosts(d)
+        assert hosts(d) == permission
         before = action("stats")
         el("pass").send_keys(password)
         el("confirm").send_keys(password)
@@ -627,9 +586,8 @@ def player(d, name, web, vault, e, action, refs, mode, permission, password):
             )
         else:
             assert e["store"] in el("deviceNote").text
-        assert not hosts(d) and before == action("stats")
+        assert hosts(d) == permission and before == action("stats")
         el("deviceJoin").click()
-        approve(d, name)
         try:
             wait(lambda: "Grant saved" in el("deviceNote").text, 25)
         except Exception:
@@ -643,7 +601,7 @@ def player(d, name, web, vault, e, action, refs, mode, permission, password):
         assert hosts(d) == permission
         print(
             name,
-            "one invitation, review then trust, exact hosts, no pairing or lookup",
+            "one invitation, explicit trust, no additional website prompt or lookup",
             flush=True,
         )
         el("lock").click()
@@ -661,7 +619,7 @@ def player(d, name, web, vault, e, action, refs, mode, permission, password):
     untouched("different", "unrelated asset")
     assert el("object").text == e["other"]
     untouched("peer", "unapproved port on same host")
-    assert el("object").text == e["other"]
+    assert el("object").text == e["asset"]
     action("offline")
     untouched("movie", "offline")
     action("online")
@@ -669,29 +627,16 @@ def player(d, name, web, vault, e, action, refs, mode, permission, password):
         live(what, what == cases[-1])
     for what in cases:
         untouched(what, "revoked")
-    # Exercise Chrome/Firefox's actual permission removal notification.
-    assert js(
-        """return (globalThis.browser??chrome).permissions.remove({origins:[arguments[0]]})""",
-        "https://" + urlsplit(e["web"]).hostname + "/*",
-    )
-    wait(
-        lambda: js(
-            """const site=arguments[0],api=globalThis.browser??chrome;
-        return Promise.all([api.storage.local.get('enabled'),api.scripting.getRegisteredContentScripts()])
-          .then(([store,scripts])=>!store.enabled?.[site] && !scripts.some(s=>
-             s.matches.includes("https://"+new URL(site).hostname+"/*")))""",
-            e["web"],
-        )
-    )
-    untouched("movie", "browser permission withdrawn")
+    # Browser host permission is independent of device enrollment.
+    assert hosts(d) == permission
     el("deviceForget").click()
     WebDriverWait(d, 5).until(lambda drv: drv.switch_to.alert).accept()
-    wait(lambda: "forgotten" in el("deviceNote").text and not hosts(d))
+    wait(lambda: "forgotten" in el("deviceNote").text and hosts(d) == permission)
     assert js("""return (globalThis.browser??chrome).storage.local.get(['frameSites','enabled']).then(v=>
                !Object.keys(v.frameSites||{}).length&&!Object.keys(v.enabled||{}).length)""")
     print(
         name,
-        "PASS active session after revoke, new sessions denied, device and permissions removed",
+        "PASS active session after revoke, new sessions denied, device removed, browser access unchanged",
         action("stats"),
         flush=True,
     )
@@ -700,10 +645,7 @@ def player(d, name, web, vault, e, action, refs, mode, permission, password):
 def run(name, binary, packages, root, ca, entry, action):
     password = secrets.token_urlsafe(22)
     refs = {}
-    permission = {
-        "https://" + urlsplit(x).hostname + "/*"
-        for x in [entry["issuer"], *entry["sites"]]
-    }
+    permission = ALL_SITES
     for mode in ("clean", "enroll", "recipient"):
         profile = root / ("control" if mode == "clean" else "recipient")
         with client(name, binary, packages, profile, ca) as (d, web, vault):

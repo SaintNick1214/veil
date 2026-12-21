@@ -50,7 +50,7 @@ def build(target, store=None, issuers=(), surfaces=(), jellyfin=(), issuer_pairi
         raise ValueError("Pairing builds require one pinned issuer, a preview surface and no static map.")
     if rendered:
         # The test switch is strictly loopback-only. The standard package
-        # instead selects HTTPS sources by explicit, per-origin consent.
+        # uses the browser’s website permission for visible-frame detection.
         if not (issuer_pairings and store in pairs and 1 <= len(pairs) <= 3
                 and all(origins == [page] for page,origins in pairs.items())
                 and all(re.fullmatch(r"http://127\.0\.0\.1:[1-9][0-9]{0,4}", item)
@@ -86,7 +86,7 @@ def build(target, store=None, issuers=(), surfaces=(), jellyfin=(), issuer_pairi
         "manifest_version": 3,
         "name": "VEIL · Private player",
         "description": "Detect VEIL on enabled sites and restore authorized movies in a private player.",
-        "version": "0.5.3" if standard else "0.3.4" if pairs else VERSION,
+        "version": "0.5.4" if standard else "0.3.4" if pairs else VERSION,
         "permissions": ["activeTab", "scripting", "storage"],
         "host_permissions": sorted({f"{url.scheme}://{url.hostname}/*" for url in map(urlsplit, origins)}),
         "optional_host_permissions": ["https://*/*", "http://*/*"],
@@ -145,9 +145,21 @@ def build(target, store=None, issuers=(), surfaces=(), jellyfin=(), issuer_pairi
             matches = ["https://*/*", "http://127.0.0.1/*"]
             ancestors = ["https:", "http://127.0.0.1:*"]
         if standard:
-            matches, ancestors = ["https://*/*"], ["https:"]
-            manifest.pop("host_permissions")
-        manifest["optional_host_permissions"] = sorted(set(matches) - set(manifest.get("host_permissions", [])))
+            # All websites, without file access. Only the presentation frame
+            # is web-accessible. Issuer and storage requests retain their CSP.
+            matches, ancestors = ["http://*/*", "https://*/*"], ["http:", "https:"]
+            manifest["description"] = "Detect VEIL videos on websites and restore authorized playback in the original video position."
+            manifest["permissions"] = ["scripting", "storage"]
+            manifest["host_permissions"] = matches
+            del manifest["optional_host_permissions"]
+            manifest["content_scripts"] = [{
+                "matches": matches,
+                "js": ["media-origin.js", "detect.js", "grid-rows.js", "grid-repair.js",
+                       "grid-frames.js", "placement.js", "observe.js"],
+                "run_at": "document_start", "all_frames": False,
+            }]
+        else:
+            manifest["optional_host_permissions"] = sorted(set(matches) - set(manifest["host_permissions"]))
         manifest["web_accessible_resources"] = [{"resources":["surface.html"],"matches":matches}]
         csp = manifest["content_security_policy"]
         csp["extension_pages"] = csp["extension_pages"].replace("frame-ancestors 'none'",
@@ -163,12 +175,11 @@ def build(target, store=None, issuers=(), surfaces=(), jellyfin=(), issuer_pairi
             assets[dep[1:]] = assets.pop(dep)
             assets[module] = assets[module].replace(("./"+dep).encode(), ("./"+dep[1:]).encode())
         assets["player.html"] = (assets["player.html"]
-            .replace(b"0.3.1 preview", b"0.5.3")
+            .replace(b"0.3.1 preview", b"0.5.4")
             .replace(b'<script src="device.js">', b'<script src="access.js"></script><script src="device.js">')
             .replace(b'maxlength="11000"', b'maxlength="65536"')
             .replace(b'Grant link or one-time invite<input', b'Grant link or viewing key<input')
             .replace(b'Paste one grant link below.', b'Paste a grant link, invitation or viewing key.'))
-        manifest["optional_host_permissions"].extend(["http://127.0.0.1/*", "http://localhost/*"])
         policy = manifest["content_security_policy"]
         policy["extension_pages"] = policy["extension_pages"].replace(
             "connect-src https:;", "connect-src https: http://127.0.0.1:* http://localhost:*;")

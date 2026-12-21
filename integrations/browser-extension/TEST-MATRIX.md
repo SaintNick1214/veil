@@ -2,6 +2,8 @@
 
 ## Standard extension
 
+Version 0.5.4 requests website access at installation. Run the [all-websites check](../../docs/standard-extension.md#all-websites-test) with the same unmodified package on both loopback hostnames. Confirm a single offline key works on both without a site prompt, including after restart and unlock. Check that pause and Forget restore the native experience.
+
 Run the [direct-frame matrix](../../docs/standard-extension.md#direct-frame-matrix) with disposable HTTPS origins and synthetic, unprotected motion, tone and WebVTT. Keep the same browser packages across owners. Use the separate [profile upgrade and paired tests](../../docs/standard-extension.md#reproduce) to exercise existing devices and fallback.
 
 | Scenario | Required observation |
@@ -11,7 +13,17 @@ Run the [direct-frame matrix](../../docs/standard-extension.md#direct-frame-matr
 | Isolation | The page cannot read the extension document, shadow root or clear track. Its messages, network requests and DOM contain no grant, key or clear media. |
 | Timing | Measure preparation, first composited picture, full encrypted payload recovery and verification separately. Compare the sustained picture with completion of HLS delivery and the actual silent carrier. |
 | Scope | No unapproved origin or unrelated item triggers issuance. A denied direct grant cannot trigger a paired retry. Without a usable grant, the native video stays playable. |
-| Lifecycle | Check a locked and restarted profile, issuer outage and restart, live revocation, new-session denial and release of permissions. |
+| Lifecycle | Check a locked and restarted profile, issuer outage and restart, live revocation, new-session denial and device removal without changing the installation permission. |
+
+### 0.5.4 development checks
+
+| Environment | Result |
+| --- | --- |
+| Chrome for Testing 149 and Firefox 162, fresh desktop profiles | A key saved once restored the same synthetic Grid movie on two loopback hostnames. The protected view matched the original 640 × 360 rectangle and both file digests. Caption, seek, restart, unlock and custom-control checks passed. Ordinary, unreadable cross-origin, missing-key, incorrect-key, paused, locked and forgotten cases retained native playback. |
+| Firefox 162, one revocable invitation | A fresh recipient enrolled once and restarted. Native MP4, HLS and two isolated stock Jellyfin Web 12.4.0 libraries restored the same raw Admin carrier at the original URL and rectangle. Audio, captions, seeking and the ordinary-media controls passed. No extra Play gesture was needed in this run. New opens after revocation retained native playback. |
+| Firefox 162, paired libraries | Independent HTTPS issuers authorized only their own registered items on two stock servers. Revocation denied new playback for each owner. |
+
+These were unpacked or temporary installations. Repeat hosted playback on each target site and browser version. The 0.5.2 owner test below covers one YouTube upload.
 
 ## Pinned publisher and compatibility checks
 
@@ -82,8 +94,8 @@ Chrome for Testing 149.0.7827.22 loaded unpacked. Firefox 162.0.1 loaded the uns
 | Stock Web after restart | Pass | Pass with temporary reinstallation | A separate 18-second fixture, manual key stored with the extension UI. A fresh browser process in the same profile remained locked with no private reads until unlock. Returning to the same stock tab restored playback with audio and the second cue after seek. No issuer challenge. Leaving the source in the background during manual setup timed out in a Chrome trial. |
 | Stock ordinary playback | Pass | Pass | Unrelated approved catalog and enrolled device. Original movie advanced without a grant challenge or private read. |
 | Unmapped stock items, transcodes and HLS | Unsupported | Unsupported | No supported identification and placement path established. A bare uploaded carrier alone is insufficient. |
-| Plex Web | Prior sign-in page | Prior splash timeout on 161.0.1 | Unsupported and unverified. No authorized test library session or supported media and placement path was available. No credentials borrowed. |
-| Real youtube.com watch URL | Test each build | Test each build | Generic visible-frame path. Confirm the same owner-uploaded Grid MP4, exact rectangle, original controls, no-access carrier, verified object and movie digests, audio, forward and reverse seeking and default autoplay. Record the selected rendition. |
+| Hosted Plex Web | Open | Open | A local server with bundled Plex Web exercises a different path. Test the hosted player separately using an authorized library and normal sign-in. |
+| Real youtube.com watch URL | Owner confirmed 0.5.2 | Owner confirmed 0.5.2 | Generic visible-frame path. Confirm the same owner-uploaded Grid MP4, exact rectangle, original controls, no-access carrier, verified object and movie digests, audio, forward and reverse seeking and default autoplay. Record the selected rendition. |
 
 The generic two-profile comparisons use the Admin encryption path. A separate UI run picks a synthetic 1280 × 720 MP4, creates and downloads the encrypted MP4 locally, verifies byte-for-byte recovery of the ODRB object before and after a local 1080p transcode, issues an invite, and compares the two profiles. Current playback can continue after revocation. The issuer denies a subsequent open. No third-party hosted transcode or carrier recovery is inferred from this.
 

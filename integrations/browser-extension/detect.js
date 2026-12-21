@@ -31,7 +31,7 @@ async function readEvidence(config, expectedOrigin, withElement = false, receipt
   const publishers = config?.surfaces?.[location.origin] ?? [];
   const candidates = [];
   if (expectedOrigin && location.origin !== expectedOrigin) return null;
-  if (window.top !== window || !isSecureContext || !store) return null;
+  if (window.top !== window || !store || (!isSecureContext && !config.standard)) return null;
   if (config.rendered) {
     // This function also runs by value in the isolated world for revalidation.
     const observer = globalThis.veilGrid;
@@ -45,6 +45,9 @@ async function readEvidence(config, expectedOrigin, withElement = false, receipt
     // or after a Grid candidate has been recognized. Denial is final.
     if (!config.standard || !observer || observer.pending()) return null;
   }
+  // An HTTP page can present a visible carrier. Never let an insecure
+  // response or metadata identify a trusted library or network endpoint.
+  if (!isSecureContext) return null;
   const ids = new Set();
   for (const video of document.querySelectorAll('video')) {
     if (!video.currentSrc || video.mediaKeys || video.srcObject ||
@@ -124,11 +127,9 @@ async function readEvidence(config, expectedOrigin, withElement = false, receipt
 
 async function mediaConfig(config, origin) {
   if (!config.pairings || config.surfaces[origin]) return config;
-  const {directItems,frameSites,enabled} = await (globalThis.browser ?? chrome).storage.local.get(
-    ['directItems','frameSites','enabled']);
+  const {directItems} = await (globalThis.browser ?? chrome).storage.local.get('directItems');
   const items = directItems?.[origin];
-  const frame = config.standard && config.rendered && !!enabled?.[origin] &&
-    (frameSites?.[origin] === true || enabled[origin].startsWith('veil-frames-'));
+  const frame = config.standard && config.rendered;
   const scoped = {store:config.standard ? origin : config.store, surfaces:{[origin]:[origin]},
     ...(frame ? {standard:true, rendered:true, progressive:config.progressive} : {})};
   if (!items || !Object.keys(items).length) return config.standard ? scoped : null;

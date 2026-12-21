@@ -48,31 +48,46 @@ def verify():
                     "progressive": True,
                 }
                 manifest = json.loads(z.read("manifest.json"))
-                assert manifest["version"] == "0.5.3"
+                assert manifest["version"] == "0.5.4"
                 assert {
                     f"grid-{name}.js"
                     for name in ("rows", "frames", "records", "reader", "repair")
                 } <= set(z.namelist())
-                assert not manifest.get("host_permissions")
-                assert not manifest.get("content_scripts")
-                assert set(manifest["permissions"]) == {
-                    "activeTab",
-                    "scripting",
-                    "storage",
-                }
-                assert manifest["optional_host_permissions"] == [
-                    "https://*/*", "http://127.0.0.1/*", "http://localhost/*"
+                websites = ["http://*/*", "https://*/*"]
+                assert manifest["host_permissions"] == websites
+                assert "optional_host_permissions" not in manifest
+                assert set(manifest["permissions"]) == {"scripting", "storage"}
+                scripts = [
+                    "media-origin.js",
+                    "detect.js",
+                    "grid-rows.js",
+                    "grid-repair.js",
+                    "grid-frames.js",
+                    "placement.js",
+                    "observe.js",
                 ]
+                assert manifest["content_scripts"] == [
+                    {
+                        "matches": websites,
+                        "js": scripts,
+                        "run_at": "document_start",
+                        "all_frames": False,
+                    }
+                ]
+                assert set(scripts) <= set(z.namelist())
                 assert manifest["web_accessible_resources"] == [
-                    {"resources": ["surface.html"], "matches": ["https://*/*"]}
+                    {"resources": ["surface.html"], "matches": websites}
                 ]
                 csp = manifest["content_security_policy"]["extension_pages"]
                 assert "script-src 'self';" in csp and "unsafe-" not in csp
-                assert "connect-src https: http://127.0.0.1:* http://localhost:*;" in csp
-                assert "http:" not in csp.replace("http://127.0.0.1:* http://localhost:*", "")
+                assert (
+                    "connect-src https: http://127.0.0.1:* http://localhost:*;" in csp
+                )
+                assert "frame-ancestors http: https:" in csp
                 assert "access.js" in z.namelist()
             print(
-                name, "PASS reproducible archive with no deployment or granted origins"
+                name,
+                "PASS reproducible archive, all HTTP(S) sites and no embedded deployment",
             )
         subprocess.run(
             ["node", ROOT / "tests/plex_adapter.mjs", a / "chrome", a / "firefox"],
@@ -80,7 +95,9 @@ def verify():
         )
         subprocess.run(
             ["node", ROOT / "tests/rendered_repeats.mjs", a / "chrome", a / "firefox"],
-            check=True, cwd=ROOT, env={**os.environ, "PYTHON": sys.executable},
+            check=True,
+            cwd=ROOT,
+            env={**os.environ, "PYTHON": sys.executable},
         )
         invalid = subprocess.run(
             [
