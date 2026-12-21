@@ -8,10 +8,6 @@ jobs:
   lifecycle:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
-    env:
-      # Chrome for Testing runs outside Ubuntu's profile for packaged Chrome.
-      # Use the runner's installed Chrome sandbox helper for those builds.
-      CHROME_DEVEL_SANDBOX: /opt/google/chrome/chrome-sandbox
     steps:
       # Checkout must initialize Git using the repository's SHA-256 object format.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -27,6 +23,27 @@ jobs:
         id: chrome
         with:
           install-chromedriver: true
+      - name: Start sandboxed Chrome for Testing
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: |
+          # Ubuntu allows the packaged browser to create its sandbox. Give the
+          # test browser the same userns permission at one root-owned path on
+          # this disposable runner. Leave the system-wide restriction in place.
+          if [[ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null)" == 1 ]]; then
+            sudo cp -R --no-preserve=ownership "$(dirname "$CHROME")" /opt/veil-test-chrome
+            sudo apparmor_parser -a <<'PROFILE'
+          abi <abi/4.0>,
+          profile veil-test-chrome /opt/veil-test-chrome/chrome flags=(unconfined) {
+            userns,
+          }
+          PROFILE
+            CHROME=/opt/veil-test-chrome/chrome
+          fi
+          "$CHROME" --headless=new --no-first-run --disable-background-networking \
+            --user-data-dir="$RUNNER_TEMP/veil-startup" --dump-dom about:blank >/dev/null
+          echo "CHROME=$CHROME" >> "$GITHUB_ENV"
+          echo "VEIL_CHROME=$CHROME" >> "$GITHUB_ENV"
       - uses: browser-actions/setup-firefox@2ddc1281882c66dd6a359947714eed0a4b91afc1
         id: firefox
       - uses: browser-actions/setup-geckodriver@78df1e66d20b8af6da82099a570868d171e5ad18
@@ -57,12 +74,8 @@ jobs:
       - name: Verify Admin export, Watch and grant revocation
         env:
           MOZ_NO_REMOTE: '1'
-          CHROME: ${{ steps.chrome.outputs.chrome-path }}
           FIREFOX: ${{ steps.firefox.outputs.firefox-path }}
         run: |
-          # Log browser startup failures before WebDriver wraps them in a generic error.
-          "$CHROME" --headless=new --no-first-run --disable-background-networking \
-            --user-data-dir="$RUNNER_TEMP/veil-startup" --dump-dom about:blank >/dev/null
           # Ensure a recently stopped walkthrough releases its loopback listeners.
           python tests/sharing_demo.py --check
           python tests/sharing_demo.py --check
@@ -71,7 +84,6 @@ jobs:
       - name: Enroll the standard package and verify direct HTML video and HLS
         env:
           MOZ_NO_REMOTE: '1'
-          VEIL_CHROME: ${{ steps.chrome.outputs.chrome-path }}
           VEIL_FF: ${{ steps.firefox.outputs.firefox-path }}
         run: |
           set -euo pipefail
@@ -102,7 +114,6 @@ jobs:
       - name: Verify HTTPS Admin and Watch deployments and restore
         env:
           MOZ_NO_REMOTE: '1'
-          CHROME: ${{ steps.chrome.outputs.chrome-path }}
           FIREFOX: ${{ steps.firefox.outputs.firefox-path }}
         run: |
           python tests/sharing_deployment.py --firefox "$FIREFOX"
