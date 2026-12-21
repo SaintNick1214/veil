@@ -3,7 +3,6 @@
 import argparse
 import contextlib
 import hashlib
-import http.server
 import json
 import os
 from pathlib import Path
@@ -194,84 +193,34 @@ def jellyfin(executable, root, ident, *, carrier=None, subtitle=None, port=18096
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--jellyfin", type=Path)
-    parser.add_argument("--chromium", type=Path)
-    parser.add_argument("--firefox", type=Path)
-    parser.add_argument("--packages", type=Path, help="Use an existing loopback build (8787 or desktop 8911)")
-    parser.add_argument("--node-only", action="store_true")
-    parser.add_argument("--large", action="store_true", help="verify a seek beyond 32 MiB")
-    args = parser.parse_args()
-
+    parser.add_argument("--node-only", action="store_true", help="Run the Node smoke checks (default).")
+    parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="veil-extension-smoke-") as tmp:
         root = Path(tmp).resolve()
-        if args.large:
-            subprocess.run([
-                "ffmpeg", "-nostdin", "-loglevel", "error", "-f", "lavfi", "-i",
-                "testsrc2=s=1280x720:r=24:d=12", "-f", "lavfi", "-i",
-                "sine=frequency=440:sample_rate=48000:duration=12", "-c:v", "libx264",
-                "-preset", "ultrafast", "-g", "24", "-pix_fmt", "yuv420p",
-                "-b:v", "32M", "-minrate", "32M", "-maxrate", "32M", "-bufsize", "32M",
-                "-x264-params", "nal-hrd=cbr:force-cfr=1", "-c:a", "aac", "-movflags",
-                "+faststart", "-shortest", str(root/"input.mp4")
-            ], check=True)
-            assert (root/"input.mp4").stat().st_size > 40*1024*1024
-            (root/"cc.vtt").write_text("WEBVTT\n\n00:00:00.000 --> 00:00:12.000\nFirst caption\n")
-        else:
-            small_fixture(root)
-        print("Synthetic MP4 bytes:", (root/"input.mp4").stat().st_size, flush=True)
+        small_fixture(root)
         stats = cli("encode", root/"input.mp4", "--store", root/"storage",
                     "--key-out", root/"private/media.odrk", "--captions", root/"cc.vtt")
         ident = stats["id"]
         key = (root/"private/media.odrk").read_text().strip()
         secret = secrets.token_bytes(32)
-        port = 0
-        if args.packages:
-            origins = (args.packages / 'chrome/origins.js').read_text()
-            port = 8911 if '["http://127.0.0.1:8911"]' in origins else 8787
-        storage = Server(("127.0.0.1",port), root/"storage", secret, WATCH)
+        storage = Server(("127.0.0.1", 0), root/"storage", secret, WATCH)
         storage.RequestHandlerClass = Storage
         storage.reads = storage.max_seek_start = 0
-        storage.large, storage.seeking = args.large, False
-
-        class Site(http.server.BaseHTTPRequestHandler):
-            def log_message(self, *_): pass
-            def do_GET(self):
-                marker = ' data-veil-id="' + ident + '"' if self.path == "/marked" else ""
-                payload = ('<!doctype html><video controls width=300' + marker + '></video>').encode()
-                self.send_response(200)
-                self.send_header("Content-Type", "text/html")
-                self.send_header("Content-Length", str(len(payload)))
-                self.end_headers()
-                self.wfile.write(payload)
-
-        with running(storage) as base, running(http.server.ThreadingHTTPServer(("127.0.0.1",0), Site)) as site:
+        storage.large = storage.seeking = False
+        extension = root/"extension"
+        subprocess.run([sys.executable, HERE/"build.py", extension, "--standard"], check=True)
+        with running(storage) as base:
             link = watch_link(base, secret, ident)
-            if args.packages:
-                extension = args.packages.resolve()
-            else:
-                extension = root/"extension"
-                subprocess.run([sys.executable, str(HERE/"build.py"), str(extension),
-                                "--storage-origin", base], check=True)
-            if args.node_only:
-                bad_body = json.dumps({"v":2,"id":ident,"url":"http://127.0.0.1:9/"+ident+".odrb"})
-                subprocess.run(["node", str(HERE/"smoke-node.mjs")], input=json.dumps({
-                    "build": str(extension/"chrome"), "id": ident, "storage": base,
+            bad_body = json.dumps({"v":2,"id":ident,"url":"http://127.0.0.1:9/"+ident+".odrb"})
+            for browser in ("chrome", "firefox"):
+                reads = storage.reads
+                subprocess.run(["node", HERE/"smoke-node.mjs"], input=json.dumps({
+                    "build": str(extension/browser), "id": ident, "storage": base,
                     "link": link, "badOrigin": WATCH + "/#odrm=" + b64(bad_body.encode()),
                     "wrong": key_text(ident, secrets.token_bytes(32)), "key": key,
                     "sha": hashlib.sha256((root/"input.mp4").read_bytes()).hexdigest(),
                 }), check=True, text=True)
-                assert storage.reads > 2
-                return
-            from browsers import checks
-            if not (args.chromium or args.firefox):
-                parser.error("Choose --node-only, --chromium or --firefox.")
-            with contextlib.ExitStack() as stack:
-                jelly = stack.enter_context(jellyfin(str(args.jellyfin.resolve()), root, ident)) if args.jellyfin else None
-                for name, binary in (("chrome", args.chromium), ("firefox", args.firefox)):
-                    if binary:
-                        storage.seeking = False
-                        storage.max_seek_start = 0
-                        checks(name, binary.resolve(), extension, root, site, storage, ident, link, key, jelly)
+                assert storage.reads > reads + 2
 
 
 if __name__ == "__main__":

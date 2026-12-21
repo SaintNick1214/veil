@@ -1,4 +1,4 @@
-**[VEIL](README.md)  ·  6.1.0**
+**[VEIL](README.md)**
 
 [Upgrade from O-DRM](Upgrade.md)
 
@@ -15,6 +15,7 @@
 **Playback**
 
 - [Watch and share](Watch.md)
+- [YouTube extension](YouTube.md) · 0.5.2 preview
 - [Local storage](Local-storage.md)
 - [Self-host Watch](HTTPS.md)
 - [Mobile and Safari](Mobile.md)

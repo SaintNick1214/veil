@@ -1,22 +1,16 @@
 # Revocable access for VEIL videos
 
-An owner can authorize a browser without sending a reusable movie key. The media host serves encrypted ODRB v2 bytes. A separate grant service checks access each time playback starts. Only the trusted Watch origin or private extension player receives a wrapped key and decrypts media.
+An owner can authorize a browser without sending a reusable movie key. The media host serves encrypted ODRB v2 bytes directly or inside a Grid video. A separate grant service checks access each time playback starts. With a grant, the trusted Watch origin or installed extension receives a wrapped key and decrypts the media.
 
 **Revocation blocks new issuance.** A running session can finish. A recipient who already saved plaintext or a key can retain it. A signed media URL can also expire during playback. Revoke read links separately if your storage supports that. Anyone with the original ODRK2 key can still play or restore that object independently of this service.
 
 ## Standard extension
 
-Use [the standard HTTPS package](standard-extension.md) for one package across independent self-hosted deployments. Admin issues a version 2 invitation that names the issuer, optional encrypted store and approved playback origins. For direct frame reading give an individual video grant the exact trusted HTTPS page origins in Admin. The older pinned examples below use different build options and the original version 1 link.
-
-## Pinned one-link stock Web test
-
-Use the [private paired build and owner guide](../integrations/browser-extension/README.md#owner-setup-for-stock-jellyfin-web) for the two-library experiment. The bundled development packages use `python tests/sharing_demo.py --isolated` on dedicated loopback ports. The instructions below retain the original generic publisher example on its own ports. Do not mix the deployments.
-
-The paired package pins a single issuer and storage origin at build time. The owner can add independent Jellyfin Web libraries in Admin without rebuilding the extension. A recipient signs into the applicable libraries normally. In the extension, create or unlock the vault, paste one invitation, check the displayed issuer and library origins and choose **Accept and save**. Leave the vault tab open while watching. Chrome or Firefox may request site access. Start playback in the original host player. If autoplay is blocked, press Play in the same video area. After restarting the browser, unlock the vault again. A different profile needs another invitation. Never open a grant in a library page or enter owner credentials there.
+For an approved HTTPS watch page, use the [0.5.2 extension preview](wiki/YouTube.md). A single review build supports independent owners. With an HTTPS issuer, select **Standard extension** for an individual video invitation and enter the exact page origins under **Direct video sites**. Follow the [owner and recipient steps](standard-extension.md). An independently held viewing key can also authorize that movie without using the issuer.
 
 ## Try the workflow
 
-Use a disposable browser profile. Leave loopback ports 8765, 8910, 8911 and 8912 free. In the source directory with Python 3.12, Node 24, npm, a C++17 compiler and FFmpeg installed, run the commands below. This demo uses a generated clip with a test tone, fresh credentials and temporary storage. It does not require the desktop codec kit.
+This local walkthrough exercises **Admin and Watch** with synthetic media. The extension requires HTTPS for in-page playback. Use separate disposable owner and recipient profiles. Leave loopback ports 8765, 8910, 8911 and 8912 free. Start in the source preview with Python 3.12, Node 24, npm, a C++17 compiler and FFmpeg.
 
 ```sh
 python3 -m venv .venv
@@ -24,27 +18,21 @@ python3 -m venv .venv
 python -m pip install -r requirements.txt
 npm ci --ignore-scripts --no-audit --no-fund
 python grid/build.py
-python integrations/browser-extension/build.py build/extensions --storage-origin http://127.0.0.1:8911 --issuer http://127.0.0.1:8912 --surface http://127.0.0.1:8911 http://127.0.0.1:8911
 python tests/sharing_demo.py
 ```
 
-1. Start Admin at the address printed by the walkthrough. In **Sharing**, connect to the printed issuer with the contents of `admin.key` from the temporary owner folder. The owner credential belongs only in Admin.
-2. Choose **Encrypt a video**, enter a label and select the printed synthetic MP4. You can instead choose a browser-playable H.264/AAC MP4 you own, subject to the [in-page playback limits](../integrations/browser-extension/README.md#authenticated-streaming-limits). Keep the carrier checkbox selected and click **Encrypt and register**. The desktop encrypts the original with a new random key, signs the media location and registers both with the issuer. Only encrypted material goes into the carrier. Preserve your original separately.
-3. Select **Download encrypted MP4** under Videos. Open **Open encrypted carrier** and copy that local watch address. Without access the normal host controls play a pattern of encrypted data. Keep the page and the owner services open. Create a grant for the selected video, then choose **Create invite** and **Copy grant link**. Share this one-time value privately.
-4. Use a separate recipient profile. [Install the test extension](../integrations/browser-extension/README.md) with in-place playback enabled. Open the same local watch address. Use the VEIL toolbar to enable automatic detection for this site and approve the browser permission if requested. In a new vault, enter and confirm a local passphrase of at least 12 characters. In **Shared access**, paste just the grant link. Verify the issuer on **Accept and save** and select that button once. The same action unlocks or creates the vault. Keep the extension tab unlocked for device authorization.
-5. Return to the original watch page and reload it. The extension prepares the restored movie at the original video's location. Use the controls there if autoplay requires a gesture. The extension tab manages access. The grant supplies the signed storage location and a fresh wrapped content key. A site cannot supply the issuer. The built-in store and grant issuer must both remain reachable.
-6. Select **Reload sharing** in Admin. Revoke the grant while the movie is playing. The current session may continue. Refresh the same URL to require fresh authorization. The ordinary encrypted video should remain available and the extension should report denial. A different enrollment needs a new invite.
-7. Stop the walkthrough with Control+C. The temporary issuer, device registrations, links and objects disappear. A downloaded MP4 has no recovery key inside it. **Do not use this temporary setup to keep the only copy of a video.**
-
-To try Watch with the **same video**, create a fresh invite under the same grant. At `http://127.0.0.1:8910/` paste that invite into **Shared access**, verify the issuer and select **Accept and save**. Choose **Play shared video**. This enrolls Watch independently of the extension. Send one invite per player and keep the original grant active until both have enrolled.
+1. Open the printed Admin address. In **Sharing**, enter the printed issuer and the contents of `admin.key` from the temporary owner folder. Choose **Validate and connect**. Keep that credential in Admin.
+2. Under **Encrypt a video**, enter a label, select the printed synthetic MP4, leave **Build an encrypted MP4** selected and choose **Encrypt and register**. **Open encrypted carrier** shows the silent block pattern. **Download encrypted MP4** saves a copy of this carrier.
+3. Create a grant for that video, choose **Create invite** and copy the one-time grant link privately. Keep all services running.
+4. In the separate recipient profile open `http://127.0.0.1:8910/`. Paste the invitation into Watch’s **Shared access** field, verify the issuer and choose **Accept and save**, then **Play shared video**. Check the picture, sound and a short seek.
+5. In Admin choose **Reload sharing** and revoke the grant. The active session may continue. Reload Watch and request playback again to check denial.
+6. Press Control+C in the terminal to discard the temporary issuer, credentials, links and objects. Use only disposable inputs. The exported carrier contains no recovery key.
 
 ### Scope of in-page playback
 
-The [standard extension](standard-extension.md) reads approved, browser-readable Grid frames before considering a library pairing. Owner-supplied site approval and a matching individual grant are needed for automatic direct playback. A media page cannot supply the issuer. Start an eligible visible carrier from the beginning. The viewer may need to press Play over the same video. The extension closes the private view if it loses the source or cannot preserve its rectangle.
+The [standard extension](standard-extension.md) tries authorized visible Grid frames before an optional library pairing. It requires a matching key or eligible direct grant. The [ODRB carrier format](sharing-api.md#encrypted-mp4-carrier-for-odrb) includes a public object ID and protected records. A page cannot supply an issuer. The private view closes if the player loses its source or can no longer occupy the original rectangle.
 
-The pinned walkthrough uses first-party VEIL response metadata and authenticated ODRB reads from a signed store. Additional first-party publishers in that build require `--surface PAGE_ORIGIN MEDIA_ORIGIN` and the documented response contract. Existing manual entry points remain available.
-
-The [carrier format](sharing-api.md#encrypted-mp4-carrier-for-odrb) includes the public object ID and protected records. A local remux, transcode or browser test cannot establish preservation or platform permission on another service. **Live YouTube and hosted Plex playback remain unverified.** The standard extension can check the visible video on an enabled HTTPS origin. For local libraries, see the [stock Direct Play guide](../integrations/browser-extension/README.md#owner-setup-for-stock-jellyfin-web) and [local Plex fallback](../integrations/browser-extension/README.md#local-plex-web-fallback). Only an authorized in-place result on the original URL qualifies.
+A local transcode test cannot predict another service’s rendition. For the limited Firefox observation see [YouTube playback](wiki/YouTube.md). For local libraries see [stock Jellyfin Direct Play](../integrations/browser-extension/README.md#owner-setup-for-stock-jellyfin-web) and [local Plex Web](../integrations/browser-extension/README.md#local-plex-web-fallback). Hosted Plex remains unverified.
 
 ## Prepare a local installation
 
@@ -64,7 +52,6 @@ npm ci --ignore-scripts --no-audit --no-fund
 python -m grants init --issuer "$VEIL_ISSUER" --data "$GRANT_HOME/data" --master "$GRANT_HOME/master.key"
 python -m grants token --out "$GRANT_HOME/admin.key" --verifier "$GRANT_HOME/owner.verifier"
 python viewer/build.py build/watch --storage-origin "$STORE_ORIGIN" --issuer "$VEIL_ISSUER"
-python integrations/browser-extension/build.py build/extensions --storage-origin "$STORE_ORIGIN" --issuer "$VEIL_ISSUER" --surface "$STORE_ORIGIN" "$STORE_ORIGIN"
 ```
 
 Run only `python -m pip install -r deploy/core.txt -r deploy/grants.txt` on a dedicated issuer host. It needs the `grants` and `odrm` packages from this tree and the applicable notices. The owner token is random and written only to the named output. Move it to the owner’s password manager. The issuer requires only its verifier, master key and database. For an auditor, generate another token with different paths and pass its verifier to `serve --reader`. The reader can view status and activity but cannot change access. Keep verifiers private too. The service checks private file permissions on POSIX. Restrict ACLs on other systems.
@@ -90,7 +77,7 @@ docker compose -f compose.grants.yaml config -q
 docker compose -f compose.grants.yaml up --build -d
 ```
 
-This standalone service has no media volume, read signer, browser token, Docker socket or access to the owner application. It publishes only on loopback. Keep a fixed hostname, issuer scheme and port. With the existing [storage deployment](deployment.md) prepared, export `VEIL_ISSUER` when building Watch and run `docker compose -f compose.yaml -f compose.grants.yaml up --build -d store watch grants`. You can also build targets `grants` and `watch` separately. The Watch build arguments are `STORAGE_ORIGIN` and `VEIL_ISSUER`. Rebuild static files and extensions when allowed origins change. Omit the issuer to retain manual-only playback. Multiple exact issuers can be supplied by repeating `--issuer` on the player builds. Keep stores and issuers separate.
+This standalone service has no media volume, read signer, browser token, Docker socket or access to the owner application. It publishes only on loopback. Keep a fixed hostname, issuer scheme and port. With the existing [storage deployment](deployment.md) prepared, export `VEIL_ISSUER` when building Watch and run `docker compose -f compose.yaml -f compose.grants.yaml up --build -d store watch grants`. You can also build targets `grants` and `watch` separately. The Watch build arguments are `STORAGE_ORIGIN` and `VEIL_ISSUER`. Rebuild Watch when its allowed origins change. Omit the issuer for manual-only Watch playback or repeat `--issuer` in the Watch builder to allow multiple exact issuers. The extension uses reviewed invitations at runtime. Keep stores and issuers separate.
 
 ### Connect the local Admin portal to Compose over HTTPS
 
@@ -149,7 +136,7 @@ python -m owner_deployment --home "$ODRM_HOME" --watch "$WATCH_ORIGIN" \
   --cert "$TLS_DIR/fullchain.pem" --key "$TLS_DIR/privkey.pem"
 ```
 
-Open `https://127.0.0.1:8765/admin#sharing`. Validate the issuer, encrypt a video and make a grant. The preview uses `https://127.0.0.1:8766` and serves only explicitly exported carriers from this session. It is independent of storage at port 19441. To exercise this publisher with the development build, supply that preview origin twice to `--surface`. Recipient Watch runs at `https://127.0.0.1:19440/`. Each browser or extension enrollment needs its own one-time invite. Closing Admin stops the preview. Watch can continue using the deployed services.
+Open `https://127.0.0.1:8765/admin#sharing`. Validate the issuer, encrypt a video and make a grant. The preview uses `https://127.0.0.1:8766` and serves only explicitly exported carriers from this session. It is independent of storage at port 19441. For a compatible Grid preview, select **Standard extension** for an individual video grant and enter `https://127.0.0.1:8766` in **Direct video sites**. Trust the test CA only in the intended profile. Recipient Watch runs at `https://127.0.0.1:19440/`. Each browser or extension enrollment needs its own one-time invite. Closing Admin stops the preview. Watch can continue using the deployed services.
 
 Use `docker compose -f compose.yaml -f compose.grants.yaml stop grants` before issuer maintenance. Restart the service with `up -d --force-recreate grants` using the same Compose files, especially after swapping a mounted key, verifier or data directory. Never run `init` or `signer` again for an existing installation. Wait for each service to become reachable before testing playback. Check Watch at its root, the issuer at `/v1/info` and the signed store with a valid read link. The store root intentionally returns 404. A proxy 502 indicates an unavailable upstream.
 
@@ -185,11 +172,9 @@ Skip encode for an existing ODRB video. Never use `--include-key` for a revocabl
 
 **Standard Chrome and Firefox extension** — Follow [installation and one-link enrollment](standard-extension.md#recipient). Check the issuer and sites shown in the extension, choose **Trust and save**, and approve the browser prompt. Keep the vault tab unlocked and play the original video on an approved site. For an individual direct grant, VEIL can identify the same Grid carrier on several sites and authorize it without an extra store link, item ID or toolbar setup. The browser may ask you to press Play in the original video rectangle.
 
-**Pinned extension and signed storage** — Follow [development installation](../integrations/browser-extension/README.md#install-in-a-dedicated-test-profile). Unlock the private vault and enroll a separate invite in that player. For explicit playback, paste the separate-key link and choose **Play with device**. Saving an online entry persists the encrypted link and device reference. Every play still requires a fresh authorized issue. An independent saved manual key remains usable without the issuer.
+**Independent key** — Open the extension from the trusted watch page. In **Shared access** paste the matching ODRK2 text and check the proposed site before choosing **Save key and enable**. This key can still open the carrier after grant revocation. Keep an offline backup and never paste the key into a media page.
 
-In the pinned walkthrough, pin the extension for detection notices. Open its toolbar on the intended site, explicitly enable that site, then leave the player tab unlocked and idle. For recognized visible media, the private player checks a matching saved entry or enrolled grants at the selected issuer. The owner must attach a current signed link for first playback by ID. No manual video ID or key entry is needed. The site cannot choose the issuer. For an in-page build, press Play in the original video location if the browser requires a gesture. A badge can appear without a grant or while locked. A grant check can disclose the public video ID to the selected issuer. Disable detection to stop checks on that site.
-
-The pinned publisher path uses browser-visible response metadata from the configured media origin. The signed store checks the ODRB prefix before returning `Server-Timing: veil;desc="odrb2.OBJECT_ID"`. A first-party publisher may attach the same metric to a preview with an authoritative mapping. Use exact `Timing-Allow-Origin` for an approved cross-origin page if required. A DOM label alone cannot trigger automatic playback. A hidden, ambiguous, unsupported, opaque or DRM-managed source cannot be assumed to identify a VEIL video. This path uses only declared metadata to identify media. Direct frame detection on approved sites in the standard extension instead checks the VEIL Grid packet format. Neither path captures the screen or accesses third-party protected video. Signed-storage in-page builds verify the entire track through 32 MiB and authenticate larger supported progressive MP4s record by record in both browsers. Standalone manual playback supports up to 64 MiB in Firefox. Standalone Chrome uses authenticated ranges with a 32 MiB memory fallback. Choose an appropriate playback copy or use Watch for larger tracks.
+For [approved signed storage](../integrations/browser-extension/README.md#optional-signed-storage), the extension checks the public ID and authenticated movie before playback. Larger supported progressive MP4s use authenticated records. [Streaming limits](../integrations/browser-extension/README.md#authenticated-streaming-limits) apply. Use Watch for standalone playback.
 
 Each profile stores non-exportable device signing and unwrapping keys using origin-isolated IndexedDB. Browser profile security and the installed player code are trusted. Protect the local profile even when device keys are non-exportable. The extension additionally requires its vault to be unlocked to request keys. Watch uses its dedicated origin and browser profile. Do not host unrelated scripts, upload endpoints or third-party assets there. Clearing storage, losing the extension ID or changing profiles can require a new invite. Use **Forget device**, then ask the owner to revoke the old enrollment.
 

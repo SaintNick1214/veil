@@ -57,7 +57,7 @@ These measurements come from the O-DRM implementation carried into VEIL. Verify 
 | [Cloudflare Stream](Cloudflare-Stream.md) | Signed HLS, thumbnails, expiry and exact recovery at 1080p and 720p for one sample. Interrupted two-part tus tested below the normal switch. | 480p, 360p and 240p each yielded 0 of 109 records. The automatic 200 MB switch used a mock. |
 | [Mux](Mux.md) | Signed highest static 1080p MP4, expiring range access, full digest and Chromium playback. | Requires an opt-in Watch build. Live mobile delivery unverified. |
 | [PeerTube](PeerTube.md) | Experimental owner recovery on 9.0.1. Retained 1080p H.264 passed. | 720p transcode failed. No direct Watch link from this adapter. |
-| YouTube | No supported adapter. | No official permitted upload-to-retrieval path qualified for this format. |
+| YouTube | A [separate 0.5.2 extension preview](YouTube.md) has played a VEIL Grid upload in place in Firefox, including sound and seeking. | No upload or retrieval adapter in the release. This check covers one rendition and does not establish Chrome or an end-to-end grant flow on YouTube. |
 
 ### How much did delivery cost in bytes?
 

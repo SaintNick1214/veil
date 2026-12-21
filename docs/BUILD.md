@@ -4,7 +4,9 @@
 
 This guide covers the independent CLI and Watch builds. Use [the desktop build guide](../packaging/BUILD.md) for portable archives and [the plugin build guide](../integrations/jellyfin/README.md) for Jellyfin. The same source tree produces all of them.
 
-Use the source archive or the public v6.2.0 tag. The desktop application and plugin are independent of the standalone encoder and static player. The following commands use a POSIX shell. Start in the source root. Use Python 3.10 or newer, Node 20.19 or newer and npm.
+**Building the browser extension?** Follow the [0.5.2 source preview](wiki/YouTube.md#build-and-install) for the separate branch and review packages.
+
+For the CLI and Watch, use the source archive or the public v6.2.0 tag. The desktop application and plugin are independent of the standalone encoder and static player. The following commands use a POSIX shell. Start in the source root. Use Python 3.10 or newer, Node 20.19 or newer and npm.
 
 ```sh
 python3 -m venv .venv

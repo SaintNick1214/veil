@@ -10,6 +10,7 @@ A Watch link points to a player and carries instructions for a specific movie. O
 
 | Item | Open it this way |
 | --- | --- |
+| YouTube watch page plus a VEIL viewing key or direct invitation | Follow the [extension 0.5.2 source preview](YouTube.md). Enter access in the extension and play on the original page. |
 | Complete Watch link with the viewing key included | Open the entire link in a current browser. Select play if autoplay is blocked. Anyone with that link can save the movie. |
 | Watch link plus a separate `.odrk` file | Open the link or paste it into Watch and choose **Watch**. At the key prompt choose **Choose key file** and select the matching file. |
 | Signed Stream URL and a viewing `.odrmkey` file | In the desktop app use **Settings → Movie keys → Import key**, unlock the viewing key, then paste the matching signed URL into **Open stream**. |

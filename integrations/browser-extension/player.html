@@ -37,15 +37,15 @@
 <section id="devicePanel" hidden>
 <h2>Shared access</h2>
 <p>Check this issuer with the owner before enrolling. <strong id="issuers"></strong></p>
-<p>Paste one grant link below. For a new vault, enter and confirm a local passphrase above, then select Accept and save. This also unlocks the vault. Saved online links contact the issuer again on every open, including automatic matches. The video key stays in memory. Each new playback contacts the issuer. A new browser, cleared storage or revoked device requires a fresh invite. Existing playback can continue.</p>
+<p>Paste a grant link, invitation or viewing key. For a new vault, enter and confirm a local passphrase above, then select Accept and save. This also unlocks the vault. Saved online links contact the issuer again on every open, including automatic matches. The video key stays in memory. Each new playback contacts the issuer. A new browser, cleared storage or revoked device requires a fresh invite. Existing playback can continue.</p>
 <p id="publicationNotice" hidden>When you paste a valid grant, VEIL sends its one-way digest to the configured issuer to show the sites you can approve. The invite itself goes to the issuer only on acceptance.</p>
-<label>Grant link or one-time invite<input id="deviceInvite" type="password" autocomplete="off" maxlength="11000" spellcheck="false" placeholder="Paste a private invite"></label>
+<label>Grant link or viewing key<input id="deviceInvite" type="password" autocomplete="off" maxlength="65536" spellcheck="false" placeholder="Paste a private invite"></label>
 <button type="button" class="primary" id="deviceJoin">Accept and save</button>
 <label>Active device<select id="deviceChoice" disabled></select></label>
 <button type="button" id="deviceForget" disabled>Forget device</button>
 <p id="deviceNote" role="status"></p>
 </section>
-<footer><a href="VEIL-license.txt">Viewer license</a> · <a href="notices.txt">Notices</a> · 0.3.1 preview</footer>
+<footer><a href="VEIL-license.txt">Viewer license</a> · <a href="notices.txt">Notices</a> · {{VERSION}}</footer>
 </main>
 <script src="origins.js"></script><script src="sites.js"></script><script src="bytes.js"></script>
-<script src="detect.js"></script><script src="vault.js"></script><script src="device.js"></script><script src="bridge.js"></script><script src="player.js"></script></body></html>
+<script src="detect.js"></script><script src="vault.js"></script><script src="access.js"></script><script src="device.js"></script><script src="grid-records.js"></script><script src="grid-reader.js"></script><script src="bridge.js"></script><script src="player.js"></script></body></html>

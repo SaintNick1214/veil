@@ -23,6 +23,10 @@ Keep the original, matching key and any receipt. Start with the [Orbit sample](.
 - **Quality setting unavailable or output larger than expected** · Check the codec and mode. Compare prepared bytes, carrier bytes and delivered media separately. A whole-movie carrier can run far longer than its payload.
 - **Verified restore, browser cannot play it** · Check native browser codec support. [Add a compatible playback copy](Encode-and-restore.md#add-an-optional-playback-copy) while keeping the original.
 
+### YouTube extension preview
+
+If a VEIL upload still shows blocks, check the [0.5.2 install and playback steps](YouTube.md#troubleshooting). Keep the extension vault unlocked, confirm visible-frame access for the exact watch site and restart the video from the beginning. Never post the viewing key or grant link.
+
 ### Watch, access and recovery
 
 | Result | Likely cause and safe next step |

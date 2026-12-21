@@ -113,6 +113,7 @@ docs/wiki/Sonarr.md
 docs/wiki/Troubleshooting.md
 docs/wiki/Upgrade.md
 docs/wiki/Watch.md
+docs/wiki/YouTube.md
 docs/wiki/_Footer.md
 docs/wiki/_Sidebar.md
 docs/wiki/images/admin.png
@@ -133,21 +134,21 @@ grid/build.py
 grid/encoder.cpp
 integrations/browser-extension/README.md
 integrations/browser-extension/TEST-MATRIX.md
+integrations/browser-extension/access.js
 integrations/browser-extension/badges.js
 integrations/browser-extension/bridge.js
 integrations/browser-extension/browsers.py
 integrations/browser-extension/build.py
 integrations/browser-extension/detect.js
-integrations/browser-extension/discovery_browser.py
 integrations/browser-extension/grid-frames.js
 integrations/browser-extension/grid-reader.js
 integrations/browser-extension/grid-records.js
+integrations/browser-extension/grid-repair.js
 integrations/browser-extension/icons/128.png
 integrations/browser-extension/icons/16.png
 integrations/browser-extension/icons/32.png
 integrations/browser-extension/icons/48.png
 integrations/browser-extension/observe.js
-integrations/browser-extension/paired_stock.py
 integrations/browser-extension/placement.js
 integrations/browser-extension/platforms.py
 integrations/browser-extension/player.html
@@ -164,7 +165,6 @@ integrations/browser-extension/stream.mjs
 integrations/browser-extension/surface.css
 integrations/browser-extension/surface.html
 integrations/browser-extension/surface.js
-integrations/browser-extension/surface_browser.py
 integrations/browser-extension/ui.css
 integrations/browser-extension/vault.js
 integrations/browser-extension/welcome.js
@@ -314,7 +314,6 @@ tests/sharing_deployment.py
 tests/sharing_export.py
 tests/sharing_frames.py
 tests/sharing_standard.py
-tests/sharing_stock_admin.py
 tests/standard_packages.py
 tests/standard_recipient.py
 tests/stream_connection.py

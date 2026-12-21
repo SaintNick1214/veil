@@ -1,4 +1,4 @@
-"""Disposable local walkthrough for the packaged players. Synthetic media only."""
+"""Disposable local walkthrough for Admin and Watch. Synthetic media only."""
 
 from __future__ import annotations
 
@@ -74,13 +74,7 @@ def listen(app, port):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="Check listeners and exit")
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument(
-        "--isolated",
-        action="store_true",
-        help="Use the private package on 28765 and 28910–28912",
-    )
-    mode.add_argument(
+    parser.add_argument(
         "--ports",
         type=int,
         nargs=4,
@@ -88,8 +82,6 @@ def main():
         default=[8765, 8910, 8911, 8912],
     )
     args = parser.parse_args()
-    if args.isolated:
-        args.ports = [28765, 28910, 28911, 28912]
     if len(set(args.ports)) != 4 or any(not 1024 <= p <= 65535 for p in args.ports):
         parser.error("Use four distinct non-privileged ports.")
     admin_port, watch_port, media_port, issuer_port = args.ports
@@ -133,7 +125,7 @@ def main():
                 if server.admin_console.media.serve(self):
                     return
                 if self.path == "/demo":
-                    page = b'<!doctype html><meta name="referrer" content="no-referrer"><title>VEIL demo</title><h1>Encrypted sample</h1><video width="480" controls src="/sample"></video><p>The browser cannot play ciphertext directly. Enable VEIL on this page and open the private player.</p>'
+                    page = b'<!doctype html><meta name="referrer" content="no-referrer"><title>VEIL demo</title><h1>Encrypted sample</h1><video width="480" controls src="/sample"></video><p>The browser cannot play ciphertext directly. Use the separate Watch player with a viewing key or grant.</p>'
                     self.send_response(200)
                     self.send_header("Content-Type", "text/html")
                     self.send_header("Content-Length", str(len(page)))
@@ -189,7 +181,7 @@ def main():
         print("Admin", admin + "/admin#sharing")
         print("Issuer", ISSUER, "Watch", WATCH)
         print(
-            "Encrypt and register the MP4 in Admin, then choose Open encrypted carrier."
+            "Encrypt and register the MP4 in Admin. Create an invite and open it in Watch."
         )
         print(
             "Use a disposable profile. Press Control+C to close and discard this demo.",

@@ -12,12 +12,11 @@ from pathlib import Path
 from sharing_standard import ROOT, Deployment, port, running, jellyfin, tls, wait
 from rendered_browser import (
     probe,
-    digest,
     host_hls,
-    compact_signal,
     sustained_signal,
     ordinary_files,
 )
+from rendered_local import compact_signal, digest
 from odrm.http import Handler, Server
 from odrm.files import save_private
 from odrm.format import encode, restore
@@ -182,8 +181,16 @@ class FrameSites:
             + '<video controls playsinline src="/other.mp4"></video>',
             "/ordinary": intro
             + '<video controls playsinline src="/ordinary.mp4"><track label="Subtitles" kind="subtitles" src="/plain.vtt" default></video>',
+            # A single moving video beside a paused one is a valid target.
+            # Start two equal-size carriers in the same gesture to test ambiguity.
             "/multiple": intro
-            + '<video controls playsinline src="/movie.mp4"></video>' * 2,
+            + '<button id="play">Play both</button>'
+            + '<video controls playsinline src="/movie.mp4"></video>' * 2
+            + """<script>
+            document.getElementById('play').onclick=()=>{
+              for(const v of document.querySelectorAll('video')) v.play();
+            };
+            </script>""",
             "/adaptive": intro
             + """<div id="stage"><video playsinline></video></div>
             <button id="play">Play</button><script>
@@ -399,7 +406,10 @@ def exercise(name, packages, root, ca, owner, sites, launch=None):
             launch(ca, entry, action)
         else:
             binary = Path(os.environ["VEIL_CHROME" if name == "chrome" else "VEIL_FF"])
-            run(name, binary, packages, Path(profile), ca, entry, action)
+            run(
+                name, binary, packages, Path(profile), ca, entry, action,
+                key_file=sites.manual[1] if sites.unlinked else None,
+            )
     assert original == hashes() and owner.storage.reads == sites.leaks == 0
     if sites.unlinked:
         obj, key, video, captions = sites.manual

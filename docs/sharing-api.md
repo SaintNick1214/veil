@@ -65,29 +65,32 @@ For a matching frame session the extension requests an ordinary one-use challeng
 
 ## Validation
 
-For the HTTPS proxy test, put Nginx with TLS support and OpenSSL on PATH. It uses temporary certificates and private loopback ports. From the source root after setup, install Selenium and place matching ChromeDriver and geckodriver binaries on PATH. Use Chrome for Testing with unpacked extension support and a current Firefox. The harness creates isolated profiles and temporary synthetic content. Firefox toolbar inspection uses privileged automation only inside its disposable test profile.
+Use a disposable environment with Node 24, Python 3.12, a C++17 compiler, FFmpeg with libx264 and AAC, ffprobe, Chrome for Testing and Firefox. A headless Linux runner needs a working audio output for Web Audio. The [CI workflow](../.github/workflows/sharing.yml) uses a PulseAudio null sink and runs Chrome with its sandbox enabled. Set `CHROME` and `FIREFOX` to the browser executables. Place matching ChromeDriver and geckodriver binaries on PATH. The HTTPS checks also need Nginx with TLS support, OpenSSL 3 and NSS `certutil`. Use isolated test profiles only.
 
 ```sh
-python -m pip install selenium==4.55.0
+python -m pip install -r requirements.txt selenium==4.55.0 Pillow==13.0.0
+npm ci --ignore-scripts --no-audit --no-fund
+python grid/build.py
 python tests/sharing.py -v
 python tests/owner_console.py
 python tests/desktop_local.py
 python tests/byte_checks.py
+python tests/standard_packages.py
+python tests/rendered_guards.py
+node tests/rendered_records.mjs
 python integrations/browser-extension/smoke.py --node-only
-export MOZ_NO_REMOTE=1
+export MOZ_NO_REMOTE=1 VEIL_CHROME="$CHROME" VEIL_FF="$FIREFOX"
 python tests/sharing_browser.py --chrome "$CHROME" --firefox "$FIREFOX"
-python grid/build.py
-python tests/sharing_export.py --chrome "$CHROME" --firefox "$FIREFOX" --transcode --two-origins
-python integrations/browser-extension/discovery_browser.py --chrome "$CHROME" --firefox "$FIREFOX"
+python tests/sharing_export.py --chrome "$CHROME" --transcode
 ```
 
-Set `CHROME` and `FIREFOX` to the browser executable paths. Add `--desktop` to the sharing browser check on macOS with the verified codec kit to launch `Start VEIL.command`. Both paths open the owner page, embedded Admin, independently built Watch, installed extension, signed store and actual issuer CLI. Validate successful enrollment, failed reuse, authenticated seek, caption and decoded audio, offline behavior, restart, live policy changes, denial before additional authenticated reads and preserved manual playback.
+The first browser test drives Admin, Watch, the signed store and issuer. It checks enrollment, replay refusal, seek, decoded audio, captions, denial after device and grant revocation, service restart and manual playback. Add `--desktop` on macOS with the verified codec kit to launch `Start VEIL.command`. The export test checks a fresh Admin download, local transcode, pairing and removal, invite creation and revocation.
 
-For the one-link Admin and two-library checks, follow [Reproduce the stock checks](../integrations/browser-extension/README.md#reproduce-the-stock-checks). Run them separately from the walkthrough. The paired package pins the issuer and store before the test creates any library, while the generic two-origin publisher example above configures its known origins at build time.
+For the installed extension use the [standard build and stock checks](standard-extension.md#reproduce) and [direct-frame tests](standard-extension.md#direct-frame-matrix). The web-only test covers two HTTPS players with no stock library. Firefox toolbar automation runs only in a disposable profile. Exercise Chrome permission prompts only inside the isolated Linux display described there.
 
 ### Disposable HTTPS deployment
 
-Use a local Docker engine with Compose, nginx with TLS, OpenSSL 3, NSS `certutil`, Firefox, geckodriver, Selenium, FFmpeg, and the dependencies above. Run from the source root after building Grid. On Linux install `libnss3-tools` for `certutil`. Set the browser binaries as above. The default uses Firefox for Admin, Watch and the recipient extension. Adding `--chrome` selects Chrome for both recipient clients with independent, temporary NSS trust directories.
+Use a local Docker engine with Compose, nginx with TLS, OpenSSL 3, NSS `certutil`, Firefox, geckodriver, Selenium, FFmpeg, and the dependencies above. Run from the source root after building Grid. On Linux install `libnss3-tools` for `certutil`. Set the browser binaries as above. The default uses Firefox for Admin and Watch. Adding `--chrome` selects Chrome for Watch with an independent, temporary NSS trust directory.
 
 ```sh
 python tests/sharing_deployment.py --firefox "$FIREFOX"
@@ -95,7 +98,7 @@ python tests/sharing_deployment.py --firefox "$FIREFOX"
 python tests/sharing_deployment.py --firefox "$FIREFOX" --chrome "$CHROME"
 ```
 
-The check builds a private Compose project, initializes a signer and an issuer, upgrades a disposable schema 1 fixture, and runs Admin with a direct TLS listener. A temporary CA is trusted only by the test clients. The test encrypts a synthetic video with WebVTT through Admin and verifies its downloaded MP4, device enrollment, replay refusal, issuer outage, key rotation, restart, two publisher origins, seek, decoded audio, caption display, live revocation and quarantined restore. It checks both clean and enrolled profiles at the same URLs and rectangles. The two test publishers serve the same encrypted export with first-party asset metadata and different layouts. These checks use development packages configured for the test origins. They do not demonstrate a universal extension or any third-party platform.
+The check builds a private Compose project, initializes a signer and issuer, upgrades a disposable schema 1 fixture and runs Admin with a direct TLS listener. A temporary CA is trusted only by the test clients. It checks encrypted MP4 export, Watch enrollment, replay refusal, issuer outage, key rotation, restart, seek, decoded audio, captions, revocation and quarantined restore. The separate extension matrix checks in-place playback on multiple sites.
 
 Run on a local engine with a shared build directory and the same non-root UID as the owner. Use a separate test machine or CI runner if other local services could conflict. The test removes its own project and temporary data on normal exit. After an abrupt interruption identify the exact project printed at startup before removing any resources.
 
