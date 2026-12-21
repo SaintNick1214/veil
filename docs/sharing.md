@@ -6,7 +6,7 @@ An owner can authorize a browser without sending a reusable movie key. The media
 
 ## Standard extension
 
-For an approved HTTPS watch page, use the [0.5.6 extension preview](wiki/YouTube.md). A single review build supports independent owners. With an HTTPS issuer, select **Standard extension** for an individual video invitation and enter the exact page origins under **Direct video sites**. Follow the [owner and recipient steps](standard-extension.md). An independently held viewing key can also authorize that movie without using the issuer.
+For an approved HTTPS watch page, use the [0.5.6 browser extension](wiki/Browser-extension.md). The same package supports independent owners. With an HTTPS issuer, select **Standard extension** for an individual video invitation and enter the exact page origins under **Direct video sites**. Follow the [owner and recipient steps](standard-extension.md). An independently held viewing key can also authorize that movie without using the issuer.
 
 ## Try the workflow
 
@@ -32,7 +32,7 @@ python tests/sharing_demo.py
 
 The [standard extension](standard-extension.md) tries authorized visible Grid frames before an optional library pairing. It requires a matching key or eligible direct grant. The [ODRB carrier format](sharing-api.md#encrypted-mp4-carrier-for-odrb) includes a public object ID and protected records. A page cannot supply an issuer. The private view closes if the player loses its source or can no longer occupy the original rectangle.
 
-A local transcode test cannot predict another service’s rendition. See [YouTube playback](wiki/YouTube.md) and the [browser test results](../integrations/browser-extension/TEST-MATRIX.md#what-has-been-checked). For local libraries see [stock Jellyfin Direct Play](../integrations/browser-extension/README.md#owner-setup-for-stock-jellyfin-web) and [local Plex Web](../integrations/browser-extension/README.md#local-plex-web-fallback). The owner also verified the same carrier through hosted Plex Web in Chrome and Firefox using a viewing key.
+A local transcode test cannot predict another service’s rendition. Check the final video on [YouTube](wiki/YouTube.md), [Plex Web](wiki/Browser-extension.md#plex-web) or [another player](wiki/Browser-extension.md#try-another-player). For an optional signed-storage fallback, see [stock Jellyfin Direct Play](../integrations/browser-extension/README.md#owner-setup-for-stock-jellyfin-web) and [local Plex Web](../integrations/browser-extension/README.md#local-plex-web-fallback).
 
 ## Prepare a local installation
 

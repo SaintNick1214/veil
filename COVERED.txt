@@ -81,6 +81,7 @@ docs/sharing-api.md
 docs/sharing.md
 docs/standard-extension.md
 docs/wiki/Admin.md
+docs/wiki/Browser-extension.md
 docs/wiki/CLI.md
 docs/wiki/Cloudflare-Stream.md
 docs/wiki/Compatibility.md

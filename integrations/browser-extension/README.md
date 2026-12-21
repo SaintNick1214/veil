@@ -1,12 +1,12 @@
 # VEIL Private Player 0.5.6
 
-[Install and try a YouTube carrier](../../docs/wiki/YouTube.md) · [Prepare a carrier and grant](../../docs/standard-extension.md#owner) · [Verification matrix](TEST-MATRIX.md)
+[Download 0.5.6](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.6) · [Installation and first test](../../docs/wiki/Browser-extension.md) · [Prepare a carrier and grant](../../docs/standard-extension.md#owner) · [Verification matrix](TEST-MATRIX.md)
 
-This is the only browser extension under development. One standard build produces unsigned Firefox and Chrome review packages. It contains no owner, store, library or preapproved site. VEIL requests access to all HTTP and HTTPS websites at installation. Online grants still cover only the exact origins approved by the owner. The extension ships separately from desktop VEIL and Watch.
+The standard desktop extension plays VEIL Grid movies in the original player on [YouTube](../../docs/wiki/YouTube.md) and [Plex Web](#plex-web-playback). It checks visible frames locally and can work on other readable web players. It requests website access for HTTP and HTTPS. A saved offline key follows the matching movie. An online grant remains limited to the owner’s approved origins. The unsigned packages ship separately from VEIL Desktop and Watch.
 
 ## Build from this checkout
 
-Use the 0.5.6 source tree, Python 3.12+, Node 24 and npm. From the repository root, use a new output directory.
+Use the [0.5.6 source ZIP](https://github.com/SaintNick1214/veil/archive/refs/tags/browser-extension-v0.5.6.zip), Python 3.12+, Node 24 and npm. From the repository root, use a new output directory.
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
@@ -15,9 +15,11 @@ python3 integrations/browser-extension/build.py build/standard --standard
 python3 tests/standard_packages.py
 ```
 
-The two checksums verify the generated archives. They are local checks, independent of store signing. Use `--standard` for compatibility with the original feature branch. This checkout also builds the same packages by default.
+Both generated files should report `OK`. This checks your local archives against their generated checksums. To verify downloaded packages, use the [release checksums](https://github.com/SaintNick1214/veil/releases/download/browser-extension-v0.5.6/SHA256SUMS.txt). The default build and `--standard` produce the same packages.
 
 ## Install in a dedicated test profile
+
+For a downloaded XPI or ZIP, follow the [release installation guide](../../docs/wiki/Browser-extension.md#download-and-install). For a local build, use the files below.
 
 - **Firefox 142+** · In `about:debugging#/runtime/this-firefox` choose **Load Temporary Add-on** and select `build/standard/VEIL-0.5.6-firefox-review.xpi`. Reload it after a restart. Normal permanent installs require [Mozilla signing](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/).
 - **Desktop Chrome** · In `chrome://extensions` enable **Developer mode** and [load the unpacked folder](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world) `build/standard/chrome/`. Alternatively, extract `VEIL-0.5.6-chrome-review.zip` and choose the folder containing `manifest.json`. Keep that path stable.
@@ -26,7 +28,7 @@ The two checksums verify the generated archives. They are local checks, independ
 
 Open an authorized VEIL Grid upload, then choose VEIL from the toolbar. Create or unlock **Device vault** using a passphrase of at least 12 characters. In **Shared access → Grant link or viewing key**, paste the matching ODRK2 text or a one-time invitation. For a viewing key choose **Save key to vault**. For an invitation review the issuer and sites before choosing **Trust and save**. If **Website access needed** appears after an update, choose **Allow access to all websites** and review the browser prompt.
 
-Leave the vault tab open and unlocked. Return to the original page, reload and play from the beginning. Look for the restored picture in the same player position, listen for audio and seek back a few seconds. Select **Play video** there if prompted. A blocked or unreadable carrier may remain visible. [Troubleshooting](../../docs/wiki/YouTube.md#troubleshooting) covers access, permissions and incomplete frames.
+Leave the vault tab open and unlocked. Return to the original page, reload and play from the beginning. Look for the restored picture in the same player position, listen for audio and seek back a few seconds. Select **Play video** there if prompted. A blocked or unreadable carrier may remain visible. [Troubleshooting](../../docs/wiki/Browser-extension.md#troubleshooting) covers access, permissions and incomplete frames.
 
 The [0.5.6 owner and recipient guide](../../docs/standard-extension.md) explains the HTTPS invitation, issuer checks, independent keys, playback limits and how to stop automatic detection. Revocation can prevent future grant issuance. Anyone holding the offline key can still use it.
 
@@ -51,7 +53,7 @@ This optional fallback uses the stock Web client. Keep the [separate Jellyfin pl
 
 ## Plex Web playback
 
-The [direct frame reader](../../docs/standard-extension.md#frame-playback-limits) works with a compatible, readable carrier. Use the same saved viewing key in the local Plex Web player or on [hosted Plex Web](https://app.plex.tv/desktop/). Open the authorized library, choose the item and play from the beginning. A browser permission change may require reloading the tab. Choose **Play video** in the same area if the browser requires it. See the [owner checks and local two-profile test](TEST-MATRIX.md#what-has-been-checked) for the tested versions and scope.
+The [direct frame reader](../../docs/standard-extension.md#frame-playback-limits) works with a compatible, readable carrier. Use the same saved viewing key in the local Plex Web player or on [hosted Plex Web](https://app.plex.tv/desktop/). Open the authorized library, choose the item and play from the beginning. A browser permission change may require reloading the tab. Choose **Play video** in the same area if the browser requires it. See the [playback checks and local two-profile test](TEST-MATRIX.md#what-has-been-checked) for the tested versions and scope.
 
 ### Local Plex Web fallback
 
