@@ -47,10 +47,10 @@ def verify():
                     "progressive": True,
                 }
                 manifest = json.loads(z.read("manifest.json"))
-                assert manifest["version"] == "0.5.0"
+                assert manifest["version"] == "0.5.2"
                 assert {
                     f"grid-{name}.js"
-                    for name in ("rows", "frames", "records", "reader")
+                    for name in ("rows", "frames", "records", "reader", "repair")
                 } <= set(z.namelist())
                 assert not manifest.get("host_permissions")
                 assert not manifest.get("content_scripts")
@@ -59,13 +59,17 @@ def verify():
                     "scripting",
                     "storage",
                 }
-                assert manifest["optional_host_permissions"] == ["https://*/*"]
+                assert manifest["optional_host_permissions"] == [
+                    "https://*/*", "http://127.0.0.1/*", "http://localhost/*"
+                ]
                 assert manifest["web_accessible_resources"] == [
                     {"resources": ["surface.html"], "matches": ["https://*/*"]}
                 ]
                 csp = manifest["content_security_policy"]["extension_pages"]
-                assert "script-src 'self';" in csp and "connect-src https:;" in csp
-                assert "unsafe-" not in csp and "http:" not in csp
+                assert "script-src 'self';" in csp and "unsafe-" not in csp
+                assert "connect-src https: http://127.0.0.1:* http://localhost:*;" in csp
+                assert "http:" not in csp.replace("http://127.0.0.1:* http://localhost:*", "")
+                assert "access.js" in z.namelist()
             print(
                 name, "PASS reproducible archive with no deployment or granted origins"
             )

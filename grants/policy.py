@@ -186,10 +186,6 @@ def jellyfin_origin(value, issuer):
         and origin != issuer
         and not host.endswith(".")
         and (parts.scheme == "https" or host == "127.0.0.1")
-        and not re.search(
-            r"(^|\.)(youtube\.com|youtube-nocookie\.com|youtu\.be|googlevideo\.com|plex\.tv)$",
-            host,
-        )
     )
     return origin
 
@@ -471,11 +467,14 @@ def recipient(db, store, op, data, now):
         }
     if op == "enroll":
         result = enroll(db, issuer, data, now)
+        frames = db.execute(
+            "SELECT i.frame_origins FROM invites i JOIN devices d ON d.invite=i.id WHERE d.id=?",
+            (result["id"],),
+        ).fetchone()[0]
+        # A frame invitation cannot be downgraded to an unscoped legacy
+        # enrollment by reformatting its one-time code.
+        require(not frames or "deployment" in data, "conflict", 409)
         if "deployment" in data:
-            frames = db.execute(
-                "SELECT i.frame_origins FROM invites i JOIN devices d ON d.invite=i.id WHERE d.id=?",
-                (result["id"],),
-            ).fetchone()[0]
             expected = deployment(
                 db, store, result["grant"], json.loads(frames) if frames else None
             )

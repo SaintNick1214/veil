@@ -1,10 +1,11 @@
 'use strict';
-// Opt-in only. Read the sole visible, same-origin, unprotected HTML video.
+// On an enabled origin, sample one visible, unprotected, origin-clean video.
 // This isolated world receives no keys, invites, plaintext, URLs or grants.
 function startGridObserver(config, signal, report, rescan) {
   const api = globalThis.browser ?? chrome;
   const {valid, erasures} = globalThis.veilGridRows;
-  const limit = 8 * 1024 * 1024;
+  // The current Grid envelope has a zero high word and a uint32 byte length.
+  const limit = config.progressive ? 0xffffffff : 8 * 1024 * 1024;
   const layouts = [
     {step:8, width:4038, frames:26},
     {step:24, width:438, frames:34},
@@ -16,45 +17,40 @@ function startGridObserver(config, signal, report, rescan) {
     window.top === window && isSecureContext;
   if (!authorized) return {match:()=>null,pending:()=>true};
 
-  // A custom control layer can retain its timing only when its video
-  // fills an untransformed positioned parent exactly. No site selectors.
+  // The player and controls stay put. The private iframe follows the video's
+  // measured rectangle even when the host adds letterboxing or side panels.
   function clockLayout(video) {
-    const box=video.parentElement;
-    if (!box || !['static','relative','absolute'].includes(getComputedStyle(video).position) ||
-        !['relative','absolute','fixed'].includes(getComputedStyle(box).position) ||
-        getComputedStyle(box).transform!=='none') return false;
-    const a=box.getBoundingClientRect(), b=video.getBoundingClientRect();
-    return ['x','y','width','height'].every(k=>Math.abs(a[k]-b[k])<=.5);
+    return !!video.parentElement && ['static','relative','absolute','fixed'].includes(getComputedStyle(video).position);
   }
   // Ignore all query parameters, including any private host playback
   // tokens. Never retain a signed locator or send a path to the extension.
   const localSource=v=>v.currentSrc.split(/[?#]/,1)[0];
   function eligible(video) {
     if (!video || !video.isConnected || (!video.controls && !clockLayout(video)) || !video.currentSrc ||
-        video.srcObject || video.mediaKeys || blocked.has(video) || video.error ||
+        video.srcObject || video.mediaKeys || video.webkitKeys || blocked.has(video) || video.error ||
+        video.closest('.ad-showing,.ad-interrupting') ||
         document.hidden || document.pictureInPictureElement === video ||
         video.closest('[hidden]') || video.readyState < 2 || !Number.isFinite(video.duration) ||
-        video.duration <= 0 || video.duration > 180 || video.videoWidth < 320 ||
-        video.videoWidth > 3840 || Math.abs(video.videoWidth/video.videoHeight - 16/9) > .025 ||
+        video.duration <= 0 || !video.videoWidth || !video.videoHeight ||
         (video.checkVisibility && !video.checkVisibility({visibilityProperty:true,opacityProperty:true}))) return false;
     let source;
     try { source = new URL(localSource(video)); } catch { return false; }
-    if (source.origin !== location.origin || ![location.protocol,'blob:'].includes(source.protocol) ||
-        source.username || source.password) return false;
+    // Cross-origin frames must already be readable by ordinary canvas.
+    // Never request a stream or change a video's CORS settings.
+    if (![location.protocol,'blob:'].includes(source.protocol) || source.username || source.password ||
+        (!config.standard && source.origin !== location.origin)) return false;
     const rect = video.getBoundingClientRect();
-    return rect.width >= 160 && rect.height >= 90 && rect.right > 0 && rect.bottom > 0 &&
+    return rect.width > 0 && rect.height > 0 && rect.right > 0 && rect.bottom > 0 &&
       rect.left < innerWidth && rect.top < innerHeight;
   }
   function single() {
-    // A second still-loading player counts too. Never guess which visible
-    // video a grant, a clock or an access indicator should belong to.
-    const visible = [...document.querySelectorAll('video')].filter(v=>{
-      if (v.closest('[hidden]') || (v.checkVisibility && !v.checkVisibility({
-        visibilityProperty:true,opacityProperty:true}))) return false;
-      const r=v.getBoundingClientRect();
-      return r.width>0 && r.height>0 && r.top<innerHeight && r.left<innerWidth && r.right>0 && r.bottom>0;
-    });
-    return visible.length===1 && eligible(visible[0]) ? visible[0] : null;
+    const visible = [...document.querySelectorAll('video')].filter(eligible);
+    if (current?.notified && visible.includes(current.video)) return current.video;
+    if (visible.length === 1) return visible[0];
+    const moving=visible.filter(v=>!v.paused&&!v.ended);
+    const area=v=>{const r=v.getBoundingClientRect();return r.width*r.height;};
+    moving.sort((a,b)=>area(b)-area(a));
+    return moving.length && (!moving[1] || area(moving[0])>area(moving[1])) ? moving[0] : null;
   }
   function match() {
     const s = current;
@@ -62,6 +58,7 @@ function startGridObserver(config, signal, report, rescan) {
       {id:s.id,video:s.video,grid:s.grid,clock:!s.video.controls} : null;
   }
   function pending() {
+    if (current && !current.layout && current.misses>=12 && !current.soft.suspected()) return false;
     if (current?.notified || (current && !current.stopped)) return true;
     if (current?.stopped) return false;
     // Give loadeddata / playing a chance to inspect the first frames.
@@ -71,9 +68,11 @@ function startGridObserver(config, signal, report, rescan) {
   function finish(s) {
     clearInterval(s.timer);
     if (s.frame !== undefined) s.video.cancelVideoFrameCallback(s.frame);
+    if(!s.stopped && (s.notified || s.layout)) progress(s,s.earlyReady||s.completed.size===s.blocks?'received':'stopped',true);
     s.stopped = true;
     s.groups.clear();
     s.fine.clear();
+    s.soft.clear();
     s.ctx.canvas.width = 0;
     if (!s.notified) rescan();
   }
@@ -98,13 +97,9 @@ function startGridObserver(config, signal, report, rescan) {
         view.getUint32(20) !== 0x02000000) throw Error();
     const size = view.getUint32(12);
     const blocks = Math.ceil((size+16)/(24*s.layout.width));
-    const expected = s.layout.step===24 && blocks<12 ? blocks*Math.ceil(12/blocks) : blocks;
-    // Admin can retime one complete Grid pass, then repeat its prefix
-    // to fill a longer original clock. IDs deduplicate the repeated rows.
-    const duration = s.video.duration;
-    const timed = blocks*s.layout.frames <= (duration+.002)*32;
-    const aligned = [blocks,expected].some(n=>Math.abs(s.video.duration-n*s.layout.frames/30)<=.25);
-    if (size <= 552 || size > limit || !(aligned || timed)) throw Error();
+    // Delivery frame rate and presentation length can change independently.
+    // The authenticated record reader verifies lengths before rendering.
+    if (size <= 552 || size > limit) throw Error();
     s.blocks = blocks;
     s.id = Array.from(bytes.subarray(24,40), x=>x.toString(16).padStart(2,'0')).join('');
     s.grid = {tag:crypto.randomUUID(),size,blocks,step:s.layout.step};
@@ -124,12 +119,14 @@ function startGridObserver(config, signal, report, rescan) {
   function accept(s, layout, row) {
     const index = new DataView(row.buffer).getUint32(3);
     if (!s.layout) {
-      if (index !== 0) return;
+      if (index > 3) return;
       s.layout = layout;
       s.blocks = Math.ceil((limit+16)/(24*layout.width));
     }
     if (s.layout !== layout || index >= s.blocks || s.completed.has(index)) return;
-    if (!s.port && index >= 2) return finish(s);
+    // Permit neighbors that finish first. Keep only a bounded amount of
+    // untrusted ciphertext while the private player decides whether to open.
+    if (!s.port && !s.groups.has(index) && s.groups.size + s.pending.size >= 4) return;
     if (!s.groups.has(index)) s.groups.set(index,new Map());
     const rows = s.groups.get(index);
     const shard = row[7];
@@ -158,7 +155,7 @@ function startGridObserver(config, signal, report, rescan) {
   // The existing two-layer Grid carries the same object in its fine
   // channel. Use it only when its own header and packet CRC agree.
   function fineRow(s, rgba, coarse) {
-    if (s.stopped || s.layout?.step!==24 || s.video.videoHeight<700) return;
+    if (s.stopped || s.layout?.step!==24) return;
     const index = new DataView(coarse.buffer).getUint32(3);
     const count = s.grid ? Math.ceil((s.grid.size + 16)/(24*4038)) : 1;
     if (index >= count || s.fineDone.has(index)) return;
@@ -214,7 +211,7 @@ function startGridObserver(config, signal, report, rescan) {
     return result;
   }
   function decode(layout,rgba) {
-    const total=Math.ceil(180*30/layout.frames);
+    const total=Math.ceil((limit+16)/(24*layout.width));
     if (layout.step===8) {
       const row=new Uint8Array(4050);
       for(let i=0;i<32400;i++) if(rgba[4*i+1]>=126) row[i>>3]|=128>>(i&7);
@@ -252,6 +249,44 @@ function startGridObserver(config, signal, report, rescan) {
       s.route===location.href && localSource(v)===s.src && s.prefix>0 &&
       v.currentTime < s.coveredUntil);
   }
+
+  function sample(s){
+    const v=s.video,g=s.ctx,canvas=g.canvas;
+    const w=v.videoWidth,h=v.videoHeight
+    const natural=Number.isInteger(w)&&Number.isInteger(h)&&w>1&&h>1&&w<=480&&h<=270&&(w!==240||h!==135)
+    const cw=natural?w:240,ch=natural?h:135
+    if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}
+    g.imageSmoothingEnabled=true
+    if('imageSmoothingQuality' in g)g.imageSmoothingQuality='high'
+    g.drawImage(v,0,0,cw,ch)
+    const raw=g.getImageData(0,0,cw,ch).data
+    if(!natural)return raw
+    // Low-resolution playback can map fewer than two source pixels
+    // to a cell. Use bilinear centers even on nearest-only renderers.
+    const dst=new Uint8Array(240*135*4)
+    try{
+      for(let y=0;y<135;y++){
+        const py=Math.max(0,(y+.5)*h/135-.5),ay=Math.floor(py),by=Math.min(ay+1,h-1),v=py-ay
+        for(let x=0;x<240;x++){
+          const px=Math.max(0,(x+.5)*w/240-.5),ax=Math.floor(px),bx=Math.min(ax+1,w-1),u=px-ax
+          const a=raw[4*(ay*w+ax)+1]*(1-u)+raw[4*(ay*w+bx)+1]*u
+          const b=raw[4*(by*w+ax)+1]*(1-u)+raw[4*(by*w+bx)+1]*u
+          dst[4*(y*240+x)+1]=Math.round(a*(1-v)+b*v)
+        }
+      }
+      return dst
+    }finally{raw.fill(0)}
+  }
+
+  function progress(s,event='reading',force=false){
+    const now=performance.now();
+    if(!force && s.lastReport && now-s.lastReport<900)return;
+    s.lastReport=now;
+    const groups=[...s.groups.entries()].slice(-4).map(([n,rows])=>[n,rows.size]);
+    api.runtime.sendMessage({type:'veil-frame-progress',event,scanned:s.scanned,
+      height:s.video.videoHeight,width:s.video.videoWidth,complete:s.completed.size,
+      total:s.grid?.blocks||0,groups}).catch(()=>{});
+  }
   function read(s) {
     if (s !== current || s.stopped) return;
     const v = s.video;
@@ -264,24 +299,36 @@ function startGridObserver(config, signal, report, rescan) {
     if (s.last === v.currentTime) return;
     s.last = v.currentTime;
     try {
-      // No screen capture or stream requests. A readback denial is final.
-      s.ctx.drawImage(v,0,0,240,135);
-      const first = s.ctx.getImageData(0,0,240,3).data;
-      for (const layout of s.layout ? [s.layout] : layouts) {
-        if (!prefix(layout,first)) continue;
-        const rgba = s.ctx.getImageData(0,0,240,135).data;
-        const packet=decode(layout,rgba);
-        if (packet) {
-          accept(s,layout,packet);
-          fineRow(s,rgba,packet);
-          return;
+      // A short initial probe backs off for ordinary playback. This lets
+      // a single-page player reuse its element without a new load event.
+      const now=performance.now();
+      if (!s.layout && !s.soft.suspected() && s.misses>=12 && now-s.probed<900) return;
+      s.probed=now;
+      const rgba=sample(s);
+      try {
+        s.scanned++;
+        for (const layout of s.layout ? [s.layout] : layouts) {
+          if (!prefix(layout,rgba) && !(layout.step===24 && s.soft.suspected())) continue;
+          const packet=decode(layout,rgba);
+          const repaired=layout.step===24 ? s.soft.observe(rgba,packet?[packet]:[]) : null;
+          if (packet) {
+            accept(s,layout,packet);
+            if(layout.step===24 && !s.stopped)fineRow(s,rgba,packet);
+          }
+          if (repaired && !s.stopped) accept(s,layout,repaired);
+          for (const row of s.soft.drain()) {
+            if (s.stopped) break;
+            accept(s,layouts[1],row);
+          }
+          if (packet || repaired || s.stopped) break;
         }
-      }
-      // Short bounded signal probe for ordinary movies. No image retention.
-      if (!s.layout && ++s.misses >= 12) finish(s);
+        if (!s.stopped)progress(s);
+        if (!s.layout && ++s.misses===12 && !s.soft.suspected()) rescan();
+      } finally { rgba.fill(0); }
     } catch (error) {
       // A refused read, unsupported layout or inconsistent header ends
       // sampling for this element. No alternative capture or stream fetch.
+      progress(s,error.name==='SecurityError'?'blocked':'unsupported',true);
       blocked.add(v);
       stop(s,'unreadable');
     }
@@ -291,17 +338,17 @@ function startGridObserver(config, signal, report, rescan) {
     if (signal.aborted || globalThis.veilSlotActive) return;
     const video = single();
     if (current && (current.route !== location.href || current.video !== video || localSource(video) !== current.src)) stop(current);
-    if (current || !video || video.currentTime > .6 ||
-        typeof video.requestVideoFrameCallback !== 'function') return;
+    if (current || !video) return;
     const canvas = document.createElement('canvas');
     canvas.width = 240; canvas.height = 135;
     const ctx = canvas.getContext('2d',{willReadFrequently:true,alpha:false});
     if (!ctx) return;
     const s = current = {video,route:location.href,src:localSource(video),ctx,misses:0,prefix:0,groups:new Map(),
-      pending:new Map(),completed:new Set(),fine:new Map(),early:new Map(),fineDone:new Set()};
+      pending:new Map(),completed:new Set(),fine:new Map(),early:new Map(),fineDone:new Set(),
+      soft:globalThis.veilGridRepair.temporal(coarseSamples,header), scanned:0, lastReport:0};
     function frame() {
       if (s !== current || s.stopped) return;
-      s.frame = video.requestVideoFrameCallback(frame);
+      if (typeof video.requestVideoFrameCallback==='function') s.frame = video.requestVideoFrameCallback(frame);
       read(s);
     }
     // rVFC is best-effort. Timed reads only while the visible element
@@ -341,11 +388,18 @@ function startGridObserver(config, signal, report, rescan) {
   for (const event of ['emptied','loadstart','encrypted','error','seeking','ended'])
     window.addEventListener(event, e=>{
       if (e.type === 'encrypted') blocked.add(e.target);
+      if (e.type === 'emptied' && !e.target.mediaKeys && !e.target.webkitKeys) blocked.delete(e.target);
       const s=current;
       if (s?.video !== e.target || (globalThis.veilSlotActive && (!s.grid?.progressive || s.stopped))) return;
       if (e.type === 'seeking' && bufferedSeek(s)) {
         s.seeking=true;
         return;
+      }
+      if (e.type==='ended' && !s.stopped) {
+        for (const packet of s.soft.drain(true)) {
+          if (s.stopped) break;
+          accept(s,layouts[1],packet);
+        }
       }
       if (e.type === 'ended' && (s.earlyReady || s.completed.size === s.blocks)) return;
       stop(s, e.type === 'ended' ? 'incomplete' : 'closed');

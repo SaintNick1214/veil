@@ -23,6 +23,32 @@
       else video.style.removeProperty('display');
     }
   }
+
+  // A custom player's video may be inset, centered or scaled inside its
+  // parent. Change only the extension surface. Keep host controls above it.
+  function fitVideo(ticket) {
+    const {video,wrapper,frame}=ticket;
+    if (!video.isConnected || !wrapper.isConnected || !frame.isConnected ||
+        video.closest('.ad-showing,.ad-interrupting') || video.webkitKeys || video.mediaKeys ||
+        video.srcObject || video.hidden || document.pictureInPictureElement===video) return false;
+    if(ticket.waiting) return true;
+    const b=video.getBoundingClientRect(), parent=wrapper.offsetParent;
+    if (!b.width || !b.height || !parent) return false;
+    const a=parent.getBoundingClientRect();
+    const sx=parent.offsetWidth?a.width/parent.offsetWidth:1;
+    const sy=parent.offsetHeight?a.height/parent.offsetHeight:1;
+    if (!Number.isFinite(sx) || !Number.isFinite(sy) || sx<=0 || sy<=0) return false;
+    const x=(b.left-a.left)/sx+parent.scrollLeft-parent.clientLeft;
+    const y=(b.top-a.top)/sy+parent.scrollTop-parent.clientTop;
+    const style=[x,y,b.width/sx,b.height/sy].map(n=>Math.round(n*1000)/1000+'px');
+    const key=style.join(',');
+    if (key!==ticket.lastFit) {
+      [wrapper.style.left,wrapper.style.top,wrapper.style.width,wrapper.style.height]=style;
+      ticket.lastFit=key;
+    }
+    const actual=frame.getBoundingClientRect();
+    return ['x','y','width','height'].every(k=>Math.abs(b[k]-actual[k])<=.5);
+  }
   async function eligible(id,pair) {
     const match = await readEvidence(globalThis.veilActiveConfig,location.origin,true);
     if ((pair || match?.pair) && (!pair || !match?.pair || match.pair.item !== pair.item ||
@@ -35,6 +61,7 @@
     if (!match || slot || match.grid?.tag !== grid) return false;
     const {video,clock,plexRoute} = match;
     const progressive=!!(globalThis.veilMediaOrigin.progressive && match.grid?.progressive && (clock || video.controls));
+    const follow=!!(grid && clock && globalThis.veilMediaOrigin.standard);
     const prop = clock ? 'opacity' : 'display';
     const wrapper = document.createElement('div');
     const root = wrapper.attachShadow({mode:'closed'});
@@ -53,7 +80,7 @@
       if (!video.isConnected || !wrapper.isConnected || source() !== src ||
           video.mediaKeys || video.srcObject || video.hidden || (!clock && !video.controls) || wrapper.previousSibling !== video) close();
     });
-    slot = {id,tag,pair,plexRoute,grid,progressive,locationAtStart: grid ? location.href : null,video,wrapper,watch,src,source,frame,clock,events:new AbortController(),
+    slot = {id,tag,pair,plexRoute,grid,progressive,follow,locationAtStart: grid ? location.href : null,video,wrapper,watch,src,source,frame,clock,events:new AbortController(),
       prior:video.style.getPropertyValue(prop),
       priority:video.style.getPropertyPriority(prop)};
     if (plexRoute) window.addEventListener('hashchange',close,{signal:slot.events.signal});
@@ -63,13 +90,14 @@
       const pinned=slot;
       const timer=setInterval(()=>{
         if (slot!==pinned) return;
-        if (pinned.progressive && pinned.visible) {
+        if (pinned.follow && pinned.visible && !fitVideo(pinned)) return close();
+        if (pinned.progressive && pinned.visible && !pinned.waiting) {
           const a=video.getBoundingClientRect(), b=frame.getBoundingClientRect();
           if (pinned.clock===video.controls || !a.width || !a.height ||
               ['x','y','width','height'].some(k=>Math.abs(a[k]-b[k])>.5)) return close();
         }
         if (location.href!==pinned.locationAtStart || source()!==src ||
-            video.mediaKeys || video.srcObject || video.error ||
+            video.mediaKeys || video.webkitKeys || video.srcObject || video.error || video.closest('.ad-showing,.ad-interrupting') ||
             document.pictureInPictureElement===video) close();
       },250);
       slot.events.signal.addEventListener('abort',()=>clearInterval(timer),{once:true});
@@ -85,10 +113,10 @@
     if (slot?.tag !== tag) return false;
     if (match?.plexRoute !== slot.plexRoute || match?.video !== video || match.grid?.tag !== slot.grid || !!match.clock !== !!clock || source() !== src) {close();return false;}
     const css = getComputedStyle(video), box = video.getBoundingClientRect();
-    const aligned = slot.grid && clock && ['static','relative','absolute'].includes(css.position) && slot.locationAtStart===location.href;
+    const aligned = slot.grid && clock && ['static','relative','absolute','fixed'].includes(css.position) && slot.locationAtStart===location.href;
     if ((!aligned && !['static','relative'].includes(css.position)) || (!clock && !video.controls) ||
         (slot.grid && (slot.locationAtStart!==location.href || (clock && !aligned))) ||
-        css.transform !== 'none') {close();return false;}
+        (!slot.follow && css.transform !== 'none')) {close();return false;}
     const display = css.display;
     if (document.pictureInPictureElement === video) {
       close(); return false;
@@ -99,7 +127,7 @@
     wrapper.style.width=box.width+'px';
     wrapper.style.height=box.height+'px';
     wrapper.style.display=display === 'inline' ? 'inline-block' : display;
-    slot.changed = !slot.progressive;
+    slot.changed = !slot.progressive && !slot.follow;
     globalThis.veilSlotActive = true;
     if (slot.progressive && !clock) {
       // Keep the carrier's original element, box and clock intact while
@@ -117,7 +145,19 @@
       }
       wrapper.style.cssText='position:absolute;inset:0;pointer-events:none;padding:0;margin:0;border:0';
       frame.tabIndex=-1;
-      if (!slot.progressive) video.style.setProperty('opacity','0','important');
+      if (slot.follow) {
+        wrapper.style.cssText='position:absolute;display:block;pointer-events:none;padding:0;margin:0;border:0;overflow:hidden;box-sizing:border-box';
+        wrapper.style.zIndex=String(Math.max(0,parseInt(css.zIndex,10)||0));
+        const active=slot;
+        const track=()=>{
+          if (slot!==active || events.signal.aborted) return;
+          if (source()!==src || location.href!==active.locationAtStart || !fitVideo(active)) return close();
+          active.animation=requestAnimationFrame(track);
+        };
+        if (!fitVideo(active)) {close();return false;}
+        active.animation=requestAnimationFrame(track);
+        events.signal.addEventListener('abort',()=>cancelAnimationFrame(active.animation),{once:true});
+      } else if (!slot.progressive) video.style.setProperty('opacity','0','important');
     } else video.style.setProperty('display','none','important');
     const actual = frame.getBoundingClientRect();
     if (['x','y','width','height'].some(k=>Math.abs(box[k]-actual[k])>.5)) {
@@ -140,6 +180,7 @@
       const validRoute=slot.grid ? slot.locationAtStart===location.href :
         slot.plexRoute ? slot.plexRoute===location.hash : /^#\/?video(?:\?|$)/.test(location.hash);
       if (!globalThis.veilActiveConfig?.surfaces[location.origin]?.includes(location.origin) || !validRoute) return close();
+      if (slot.follow && !fitVideo(slot)) return close();
       const a=video.getBoundingClientRect(),b=frame.getBoundingClientRect();
       if (!a.width || !a.height || ['x','y','width','height'].some(k=>Math.abs(a[k]-b[k])>.5)) return close();
       if (source() !== src || video.mediaKeys || video.srcObject || (video.ended && !slot.grid) ||
@@ -199,7 +240,7 @@
           frame.showPopover();
           const r=frame.getBoundingClientRect();
           if (['x','y','width','height'].some(k=>Math.abs(r[k]-box[k])>.5)) throw Error();
-          if (!current.progressive) current.video.style.setProperty('opacity','1','important');
+          if (!current.follow && !current.progressive) current.video.style.setProperty('opacity','1','important');
           respond(true);
         } catch {
           close();
@@ -213,7 +254,7 @@
         current.frame.removeAttribute('popover');
         current.frame.style.cssText=current.css;
         current.frame.tabIndex=-1;
-        if (!current.progressive) current.video.style.setProperty('opacity','0','important');
+        if (!current.follow && !current.progressive) current.video.style.setProperty('opacity','0','important');
         const resume=current.resume ? current.video.play() : Promise.resolve();
         resume.then(()=>respond(slot===current && current.state()),()=>respond(false));
         return true;
@@ -232,7 +273,9 @@
     if (area==='local' && changes.enabled && !changes.enabled.newValue?.[location.origin]) close();
   });
   window.addEventListener('pagehide',close);
-  window.addEventListener('resize',close);
+  window.addEventListener('resize',()=>{
+    if (!slot?.follow || (slot.visible && !fitVideo(slot))) close();
+  });
   for (const event of ['popstate','hashchange']) window.addEventListener(event,()=>{
     if (slot?.grid && location.href!==slot.locationAtStart) close();
   });

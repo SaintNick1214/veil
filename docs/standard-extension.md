@@ -1,6 +1,6 @@
 # Standard extension for self-hosted owners
 
-One package serves independent HTTPS owners in desktop Chrome and Firefox 142+. Each recipient needs one private invitation per browser profile. That invitation can cover several approved sites for the same video. The extension has no built-in owner or library. Watch, the pinned builds and manual offline playback remain available.
+One package serves independent HTTPS owners in desktop Chrome and Firefox 142+. A recipient can save a private invitation or a viewing key in a browser profile. That invitation can cover several approved sites for the same video. The extension has no built-in owner or library. Watch, the pinned builds and manual offline playback remain available.
 
 ## Owner
 
@@ -19,7 +19,7 @@ Use the standard package for your browser. An unsigned package requires a dedica
 
 Open VEIL. Choose and confirm a local vault passphrase of at least 12 characters, or unlock an existing vault. Paste the single link into **Shared access**. Check the issuer and every proposed site before selecting **Trust and save**. Decline unexpected addresses. Never paste an invitation into the media page or the browser address bar. Verify the sender separately.
 
-Approve the browser prompt. Browser host permissions span ports. VEIL also checks the exact scheme, host and port. A direct-only invitation requests the issuer and approved video sites. A storage reference can appear without requesting its host. Library fallback also requests its encrypted store. Pasting alone contacts no service. Approval sends the one-use token and public device keys to the displayed issuer. Trusting an impostor can disclose the token to that address.
+Approve the browser prompt. Browser host permissions span ports. VEIL also checks the exact scheme, host and port. A direct-only invitation requests the issuer and approved video sites. A storage reference can appear without requesting its host. Library fallback also requests its encrypted store. The access field accepts a v2 link, a legacy v1 link, VEIL1 text, an ODRK2 key or a Watch link with a key. Paste a separate-key Watch link with its matching key. Legacy codes and keys show the current HTTPS site for approval. If no site is selected, review the proposed YouTube origin before saving. An offline key works across sites you enable for visible frames and remains usable after issuer revocation. Pasting alone contacts no service. Approval sends the one-use token and public device keys to the displayed issuer. Trusting an impostor can disclose the token to that address.
 
 Keep the vault tab unlocked. Open a listed site, sign in normally and play the video from the beginning. Keep the video visible until verification completes. If prompted, press **Play** again over the original video. Browser autoplay preferences still apply. The restored picture appears inside an extension frame at the same URL and player rectangle. The vault tab manages access. A locked vault, missing grant, unreachable issuer or denial leaves the host carrier visible.
 
@@ -27,11 +27,11 @@ When permission is removed through browser settings, VEIL retires the correspond
 
 ## Frame playback limits
 
-- The page must permit the extension frame, with one visible, readable, unprotected 16:9 HTML video from the same HTTPS origin or a same-origin blob. Native controls and custom players with a matching, untransformed parent are supported. Custom player clocks must match the original within 250 ms. An opaque URL, protected track, incompatible layout, hidden player, different source origin or ambiguous video prevents this path.
-- Direct reading supports finite Grid carriers of up to 180 seconds, with an encrypted object up to 8 MiB. The second layer accepts up to 1,500,000 input bytes including captions. Clock matching needs room for a full pass at no more than 32 frames per second. If Admin rejects a dense file, use a smaller source or signed storage. Large in-page MP4s need a front index, H.264 and compatible audio.
+- The page must permit the extension frame. Keep the target visible, readable and unprotected. If several videos are moving, the reader selects a unique largest eligible video and verifies the recovered identity. Standard custom-player placement follows the exact video rectangle. A custom clock must match the original within 250 ms.
+- A complete set of intact packets must survive transcoding and frame pacing. The progressive reader accepts finite Grid envelopes and allocates ciphertext groups as they arrive. Backward seeking retains those groups until playback closes, so memory use grows with the video. Large in-page MP4s need a front index, H.264 and compatible audio.
 - Recovery requires intact rows. Resizing, frame drops, transcoding or switching streams can prevent recovery. Start from the beginning and avoid skipping unread sections. During recovery the silent carrier can run a few seconds ahead to buffer the original from its beginning. On full verification the extension can realign that carrier once. An explicit viewer seek takes priority. A custom player can seek within a recovered prefix. Seeking past it can require a replay. In single-layer files where bytes arrive close to their playback deadlines, the picture may lag or skip samples and the player can close at the end of the carrier. Prefer early recovery or signed storage for those files.
 - Small movies verify in full before presentation. Progressive movies use individually authenticated records and close on failed verification. WebVTT follows the movie records. Cues become available when that track verifies. Seek back to replay an early cue. Completion of the recovered object can precede the end of the carrier or its network transfer.
-- A same-origin MediaSource player may use its ordinary authorized HLS delivery. VEIL reads the visible video only. It never requests a playlist, captures the screen, modifies the host player code or bypasses browser access controls. Hosted Plex and YouTube watch pages are unsupported.
+- A same-origin MediaSource player may use its ordinary authorized HLS delivery. VEIL reads the visible video only. It never requests a playlist, captures the screen, modifies the host player code or bypasses browser access controls. The same origin-clean canvas check applies to permitted cross-origin media. Live YouTube and hosted Plex remain unverified.
 
 ## Library fallback and existing playback
 
@@ -67,7 +67,7 @@ VEIL_DISPOSABLE_XVFB=1 xvfb-run -a -s '-screen 0 1440x1024x24' python tests/shar
 
 Use a local Docker engine with Compose and a shared project build directory. The optional `--compose-issuer` flag starts a separate, loopback-only issuer container for each owner. Omit it to use an in-process issuer. The fixture initializes two independent owner applications, issuer databases, signed stores and stock Web libraries. It checks URL and rectangle, permissions, seek, captions, decoded audio, owner separation and live revocation.
 
-For an unsigned profile upgrade, append `--previous-packages build/previous` to each `sharing_standard.py` command. Supply a trusted 0.4.0 standard build in that directory with an unpacked `chrome/` and one Firefox XPI. The test enrolls two grants under 0.4.0, closes the disposable browser, installs 0.5.0 with the same extension identity and verifies both devices without another invitation. A developer profile upgrade does not establish a signed store update path.
+For an unsigned profile upgrade, append `--previous-packages build/previous` to each `sharing_standard.py` command. Supply a trusted 0.4.0 standard build in that directory with an unpacked `chrome/` and one Firefox XPI. The test enrolls two grants under 0.4.0, closes the disposable browser, installs 0.5.2 with the same extension identity and verifies both devices without another invitation. A developer profile upgrade does not establish a signed store update path.
 
 ### Direct-frame matrix
 

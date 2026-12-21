@@ -7,23 +7,48 @@ function receiveGridRecords({id,tabId,grid},signal,onProgress) {
   const mainWidth=grid.step===8 ? 4038 : grid.step===24 ? 438 : 0;
   const size=grid.size;
   if (!mainWidth || !isID(id) || !Number.isSafeInteger(size) ||
-      size<=2*24*4038 || size>8*1024*1024 ||
+      size<=2*24*4038 || size>0xffffffff ||
       grid.blocks!==Math.ceil((size+16)/(24*mainWidth)) ||
       !/^[a-f0-9-]{36}$/.test(grid.tag) || grid.progressive!==true) throw Error();
   // Store only the finite ciphertext for backward seeks. Each channel
   // proposes a contiguous prefix. Never concatenate unrelated candidates.
   function layer(width,label) {
     const stride=24*width, count=Math.ceil((size+16)/stride);
-    return {label,stride,count,seen:new Set(),next:0,buffer:new Uint8Array(stride*count)};
+    // The size hint is untrusted until the ODRB manifest authenticates.
+    // Allocate only groups the browser actually delivered.
+    return {label,stride,count,parts:new Map(),next:0};
   }
   const main=layer(mainWidth,grid.step===24?'base':'single');
   const fine=grid.step===24 ? layer(4038,'fine') : null;
   let chosen=null,available=0,closed=false,complete=false;
   const waiting=new Set();
   const port=api.tabs.connect(tabId,{name:'grid-'+grid.tag,frameId:0});
-  const timeout=setTimeout(failed,200000);
+  let compared=0;
+  const scratch=new Set();
+  function range(channel,start,end,track=false) {
+    const {stride,parts}=channel;
+    const first=Math.floor(start/stride);
+    if(Math.floor((end-1)/stride)===first)return parts.get(first).subarray(start-first*stride,end-first*stride);
+    const output=new Uint8Array(end-start);
+    let cursor=start;
+    while(cursor<end) {
+      const index=Math.floor(cursor/stride),skip=cursor-index*stride;
+      const part=parts.get(index).subarray(skip,Math.min(stride,end-index*stride));
+      output.set(part,cursor-start);
+      cursor+=part.length;
+    }
+    if(track) {
+      if(scratch.size>=32)for(const ref of scratch)if(!ref.deref())scratch.delete(ref);
+      scratch.add(new WeakRef(output));
+    }
+    return output;
+  }
+  function clearLayer(channel) {
+    if(!channel)return;
+    for(const data of channel.parts.values())data.fill(0);
+    channel.parts.clear();
+  }
   function disconnect() {
-    clearTimeout(timeout);
     port.onDisconnect.removeListener(failed);
     port.onMessage.removeListener(receive);
     port.disconnect();
@@ -33,16 +58,18 @@ function receiveGridRecords({id,tabId,grid},signal,onProgress) {
     closed=true;
     if (!complete) disconnect();
     signal.removeEventListener('abort',failed);
-    main.buffer.fill(0);
-    fine?.buffer.fill(0);
+    clearLayer(main);
+    clearLayer(fine);
+    for(const ref of scratch)ref.deref()?.fill(0);
+    scratch.clear();
     for (const waiter of waiting) waiter.reject(new GridReadError('Incomplete Grid. Replay the visible video from the beginning.'));
     waiting.clear();
   }
   function read(start,end) {
     signal.throwIfAborted();
     if (closed || !Number.isSafeInteger(start) || !Number.isSafeInteger(end) ||
-        start<0 || end<=start || end>size || waiting.size>=4) throw new GridReadError('Grid input closed.');
-    if (end<=available) return chosen.buffer.subarray(16+start,16+end);
+        start<0 || end<=start || end>size) throw new GridReadError('Grid input closed.');
+    if (end<=available) return range(chosen,16+start,16+end,true);
     return new Promise((resolve,reject)=>waiting.add({start,end,resolve,reject}));
   }
   function receive(packet) {
@@ -52,29 +79,34 @@ function receiveGridRecords({id,tabId,grid},signal,onProgress) {
       const {body,index}=packet;
       const channel=packet.fine ? fine : main;
       if (!channel || !Number.isSafeInteger(index) || index<0 || index>=channel.count ||
-          channel.seen.has(index) || typeof body!=='string' ||
+          channel.parts.has(index) || typeof body!=='string' ||
           body.length!==4*Math.ceil(channel.stride/3)) return failed();
       const data=Uint8Array.from(atob(body),x=>x.charCodeAt(0));
       if (data.length!==channel.stride) return failed();
-      channel.buffer.set(data,index*channel.stride);
-      channel.seen.add(index);
+      channel.parts.set(index,data);
       if (index!==channel.next) return;
-      while (channel.seen.has(channel.next)) channel.next++;
+      while (channel.parts.has(channel.next)) channel.next++;
       const end=Math.min(size,channel.next*channel.stride-16);
       if (end<=available) return;
-      const h=new DataView(channel.buffer.buffer);
+      const h=new DataView(channel.parts.get(0).buffer);
       if (h.getUint32(0)!==0x5645494c || h.getUint32(4)!==0x47423031 ||
           h.getUint32(8)!==0 || h.getUint32(12)!==size ||
-          (end===size && channel.buffer.subarray(size+16).some(Boolean))) return failed();
+          (end===size && channel.parts.get(channel.count-1).subarray(size+16-(channel.count-1)*channel.stride).some(Boolean))) return failed();
       if (chosen && chosen!==channel) {
-        for (let n=0;n<available+16;n++) if (channel.buffer[n]!==chosen.buffer[n]) return failed();
+        // Compare only newly overlapping ciphertext, in bounded slices.
+        while (compared<available+16) {
+          const stop=Math.min(available+16,compared+65536);
+          const a=range(chosen,compared,stop),b=range(channel,compared,stop);
+          for(let n=0;n<a.length;n++)if(a[n]!==b[n])return failed();
+          compared=stop;
+        }
       }
       chosen=channel;
       available=end;
       for (const w of waiting) {
         if (w.end>available) continue;
         waiting.delete(w);
-        w.resolve(chosen.buffer.subarray(16+w.start,16+w.end));
+        w.resolve(range(chosen,16+w.start,16+w.end,true));
       }
       onProgress(available,size,channel.label);
       if (available===size) {
@@ -117,9 +149,13 @@ async function streamRendered(placement,signal,access) {
   summary.textContent='First record verified. Checking the rest of the movie…';
   const finish=async()=>{
     const original=await output.verify();
-    const object=await source.read(0,source.size);
-    const encrypted=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',object)),
-      x=>x.toString(16).padStart(2,'0')).join('');
+    const {sha256}=await import('./sha2.js');
+    const digest=sha256.create();
+    for(let start=0;start<source.size;start+=262144) {
+      signal.throwIfAborted();
+      digest.update(await source.read(start,Math.min(source.size,start+262144)));
+    }
+    const encrypted=Array.from(digest.digest(),x=>x.toString(16).padStart(2,'0')).join('');
     signal.throwIfAborted();
     summary.textContent='Verified from visible frames · '+channel+' layer';
     digests.textContent='Encrypted SHA-256 '+encrypted+' · Video SHA-256 '+original;

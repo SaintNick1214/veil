@@ -1,6 +1,6 @@
 # VEIL Private Player
 
-## Standard extension 0.5.0
+## Standard extension 0.5.2
 
 Follow [standard HTTPS enrollment](../../docs/standard-extension.md) for a single owner-independent package. Keep the same ZIP or XPI for every approved deployment. A one-use invitation can authorize frame reading on several HTTPS sites with no item mapping. VEIL tries direct recovery before an approved fallback on those sites. See [carrier and clock limits](../../docs/standard-extension.md#frame-playback-limits). The following pinned examples use separate development builds.
 
@@ -59,7 +59,7 @@ Serve only authoritative bindings from a dedicated, non-redirecting store. Keep 
 
 For a separate approved website origin the publisher must intentionally expose the metric to that exact origin via `Timing-Allow-Origin` where required. This is a metadata permission only. Other access restrictions still apply. The extension checks browser Resource Timing in its isolated world. It never probes arbitrary video URLs or reads page media bodies. The signal is a publisher declaration. The extension independently checks the approved storage origin, object identity and authenticated media before restoration.
 
-This pinned metadata path requires a fresh metric. Examples include a cached response without a new timing entry, an opaque player, a blob URL, hidden video, stripped metadata after transcoding and a restricted cross-origin resource. Only the standard build or an explicit loopback frame test can read approved visible Grid frames. No build bypasses DRM, browser security or platform permissions. Direct YouTube pages are excluded. Stock Jellyfin Web and Plex do not supply this metadata merely because a video is visible. See the [test matrix](TEST-MATRIX.md) for validation steps.
+This pinned metadata path requires a fresh metric. Examples include a cached response without a new timing entry, an opaque player, a blob URL, hidden video, stripped metadata after transcoding and a restricted cross-origin resource. Only the standard build or an explicit loopback frame test can read approved visible Grid frames. No build bypasses DRM, browser security or platform permissions. The standard reader uses the same visible-frame test on all enabled HTTPS sites. Stock Jellyfin Web and Plex do not supply this metadata merely because a video is visible. See the [test matrix](TEST-MATRIX.md) for validation steps.
 
 ## Security and limits
 
@@ -76,7 +76,7 @@ python integrations/browser-extension/build.py build/in-place --issuer-pairings 
 python tests/sharing_export.py --issuer-pairings --isolated --packages build/in-place --chrome "$CHROME" --firefox "$FIREFOX" --transcode
 ```
 
-Each `--surface` pair pins an approved page origin and its media publisher. Configure the encrypted store and issuer separately. Use HTTPS off loopback and verify applicable publisher permissions. The pinned walkthrough excludes YouTube and Plex. The paired build has no baked-in library hosts or item IDs. The development packages are unsigned.
+Each `--surface` pair pins an approved page origin and its media publisher. Configure the encrypted store and issuer separately. Use HTTPS off loopback and verify applicable publisher permissions. Test site access with a standard build and an owner-controlled upload. The paired build has no baked-in library hosts or item IDs. The development packages are unsigned.
 
 ## Owner setup for stock Jellyfin Web
 

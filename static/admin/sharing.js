@@ -53,10 +53,10 @@ const Sharing = (() => {
         <label>Optional captions · UTF-8 WebVTT up to 4 MiB<input name="captions" type="file" accept="text/vtt,.vtt"></label>
         <label>Signed media access · days<input name="days" type="number" min="1" max="365" value="30" required></label>
         <label class="checkbox"><input name="carrier" type="checkbox" checked>Build an encrypted MP4 and create a local preview URL for this session. This can take several minutes.</label>
-        <label class="checkbox"><input name="matchDuration" type="checkbox">Match the original duration for direct playback in a library or custom player. Requires Grid, up to three minutes and 8 MiB encrypted. A video too dense for the available frames needs a smaller source.</label>
-        <label class="checkbox"><input name="largeCells" type="checkbox">Use a second Grid layer for direct playback with ten repair frames. Maximum 1.5 MB including captions. Short carriers repeat to last at least 13.6 seconds. Library controls require the original and carrier durations to match.</label>`,
+        <label class="checkbox"><input name="matchDuration" type="checkbox">Match the original duration for direct playback in a library or custom player. Requires Grid. If the presentation needs more frames than the host preserves, reduce the input bitrate or use a longer carrier.</label>
+        <label class="checkbox"><input name="largeCells" type="checkbox">Use a second Grid layer for direct playback with ten repair frames. The second layer uses more space. Short carriers repeat to last at least 13.6 seconds. Library controls require the original and carrier durations to match.</label>`,
          'Encrypt and register')}
-      <p>Larger in-page movies require an indexed H.264 MP4 with supported audio. Local grants work while this computer’s storage and issuer are reachable. Media access can expire before the grant. The carrier is for VEIL recovery tests. YouTube playback is unsupported.</p>
+      <p>Larger in-page movies require an indexed H.264 MP4 with supported audio. Local grants work while this computer’s storage and issuer are reachable. Media access can expire before the grant. For playback from visible Grid frames, enter the HTTPS site where the video will play when you create the invitation. Browser permissions, the player and transcoding affect recovery. Verify each published video before sharing it.</p>
       <p id="mediaProgress" role="status"></p>`,
     ) : ''
     const videos = card(
@@ -246,8 +246,8 @@ const Sharing = (() => {
         media.src = source
       })
       const ms = Math.round(media.duration * 1000)
-      if (!Number.isSafeInteger(ms) || ms < 1 || ms > 180000)
-        throw new Feedback('Clock matching supports finite videos up to three minutes.')
+      if (!Number.isSafeInteger(ms * 90) || ms < 1)
+        throw new Feedback('The video needs a finite positive duration.')
       return ms
     } finally {
       clearTimeout(timer)
@@ -273,8 +273,8 @@ const Sharing = (() => {
         throw new Feedback('Choose a nonempty MP4 up to 2 GiB.')
       if (data.captions.size > 4 * 1024 ** 2)
         throw new Feedback('Choose UTF-8 WebVTT captions up to 4 MiB.')
-      if (data.largeCells && (!data.carrier || data.video.size + data.captions.size > 1500000))
-        throw new Feedback('Enable the encrypted MP4 and use up to 1.5 MB total for the second layer.')
+      if (data.largeCells && !data.carrier)
+        throw new Feedback('Enable the encrypted MP4 to use the second Grid layer.')
       if (data.matchDuration && !data.carrier)
         throw new Feedback('Enable the encrypted MP4 to match the original duration.')
       const playbackMs = data.matchDuration && await playbackTime(data.video)
@@ -340,8 +340,7 @@ const Sharing = (() => {
           try {
             const u = new URL(site)
             return u.protocol === 'https:' && u.origin === site && site !== snapshot.issuer &&
-              site.length <= 255 && !u.hostname.endsWith('.') && u.port !== '0' &&
-              !/(^|\.)(youtube\.com|youtube-nocookie\.com|youtu\.be|googlevideo\.com|plex\.tv)$/.test(u.hostname)
+              site.length <= 255 && !u.hostname.endsWith('.') && u.port !== '0'
           } catch { return false }
         })) throw new Feedback('Use up to 24 supported HTTPS origins without paths, accounts or query strings. Keep the issuer separate.')
         data.frames = sites

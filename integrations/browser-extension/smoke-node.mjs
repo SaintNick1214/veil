@@ -95,8 +95,11 @@ const make = new Function('chrome','navigator', (await js('origins.js')) + (awai
   (await js('vault.js')) + '\nreturn {Vault,siteFor};');
 const context = () => make(browser,{locks:{request:async (_,callback)=>callback()}});
 const {Vault,siteFor} = context();
-assert.equal(siteFor('https://www.youtube.com/watch'),null);
-assert.equal(siteFor('https://youtube-nocookie.com/embed/'),null);
+for (const site of ['www.youtube.com','youtube-nocookie.com','youtu.be','app.plex.tv','video.example']) {
+  assert.equal(siteFor('https://'+site+'/watch?local=1'),'https://'+site);
+}
+assert.equal(siteFor('https://www.youtube.com./watch'),null);
+assert.equal(siteFor('https://user@app.plex.tv/'),null);
 assert.equal(siteFor('https://example.org:8888/a?discard=1'),'https://example.org:8888');
 assert.equal(siteFor('javascript:void(0)'),null);
 assert.equal(siteFor('https://user:pass@example.org'),null);

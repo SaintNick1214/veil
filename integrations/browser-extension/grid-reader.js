@@ -20,10 +20,10 @@ function observeObject(placement,signal,onProgress) {
     const fine=grid.step===24 ? layer(4038) : null;
     const port=api.tabs.connect(tabId,{name:'grid-'+grid.tag,frameId:0});
     let done=false;
-    const timeout=setTimeout(failed,200000);
+    // End-of-stream, source change, permission loss, lock and disconnect
+    // close the request. An ordinary pause has no arbitrary expiry.
     function clear(){
       done=true;
-      clearTimeout(timeout);
       signal.removeEventListener('abort',failed);
       port.disconnect();
     }
@@ -71,8 +71,12 @@ async function playRendered(placement,signal) {
   if (!config?.rendered || !config.surfaces[origin]?.includes(origin) || !grid || !(await sites())[origin]) throw Error();
   for (const key of ['begin','received','verified','placed']) performance.clearMarks('veil-grid-'+key);
   performance.mark('veil-grid-begin');
-  statusText('Grid video detected. Verifying your saved direct grant…');
-  const access=await DeviceAccess.resolve(id,signal,null,origin,true);
+  statusText('Grid video detected. Checking your saved access…');
+  if (!await Vault.current() || !await api.permissions.contains({origins:[pattern(origin)]})) throw Error();
+  const saved=VEIL_SURFACE.standard && Vault.get(id);
+  const access=saved?.offline && saved.key ?
+    {key:await VeilAccess.importKey(id,saved.key)} :
+    await DeviceAccess.resolve(id,signal,null,origin,true);
   let object, layer, verified;
   try {
     signal.throwIfAborted();

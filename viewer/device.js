@@ -16,7 +16,7 @@ const DeviceAccess = (() => {
   const standard = typeof VEIL_SURFACE !== 'undefined' && VEIL_SURFACE.standard === true
   let pairing
   const approved = (issuer, binding) => standard
-    ? validDeployment(binding) && binding.issuer === issuer
+    ? (validDeployment(binding) || directBinding(binding)) && binding.issuer === issuer
     : ODRM_ISSUERS.includes(issuer) && new URL(issuer).origin === issuer
 
   // The descriptor comes only from a user-pasted invitation or the private
@@ -26,8 +26,7 @@ const DeviceAccess = (() => {
       try {
         if (typeof s !== 'string' || s.length > 255 || !/^https:\/\/[a-z0-9.-]+(?::[1-9][0-9]{0,4})?$/.test(s)) return false
         const u = new URL(s)
-        return u.origin === s && u.port !== '0' && !u.hostname.endsWith('.') &&
-          !/(^|\.)(youtube\.com|youtube-nocookie\.com|youtu\.be|googlevideo\.com|plex\.tv)$/.test(u.hostname)
+        return u.origin === s && u.port !== '0' && !u.hostname.endsWith('.')
       } catch { return false }
     }
     if (!info || !['issuer,origins,store','frames,issuer,origins,store'].includes(Object.keys(info).sort().join()) ||
@@ -39,6 +38,19 @@ const DeviceAccess = (() => {
     const all = noStore ? [info.issuer] : [info.issuer, info.store, ...info.origins]
     return all.every(exact) && new Set(all).size === all.length &&
       info.origins.every((s,i) => !i || s > info.origins[i-1])
+  }
+  // Only a locally confirmed legacy code can create a direct binding.
+  // V2 links still pass through validDeployment and the issuer's reply.
+  function directBinding(b) {
+    if (!b || b.legacy !== true || b.store !== null || !Array.isArray(b.origins) || b.origins.length ||
+        !Array.isArray(b.frames) || b.frames.length !== 1 || typeof b.issuer !== 'string') return false
+    try {
+      const u=new URL(b.issuer), s=new URL(b.frames[0])
+      return u.origin === b.issuer && u.port !== '0' && !u.hostname.endsWith('.') &&
+        (u.protocol === 'https:' || (u.protocol === 'http:' && ['127.0.0.1','localhost'].includes(u.hostname))) &&
+        s.origin === b.frames[0] && s.protocol === 'https:' && s.origin !== b.issuer &&
+        s.port !== '0' && !s.hostname.endsWith('.')
+    } catch { return false }
   }
   function standardInvite(text) {
     const match = /^veil:\/\/grant\/v2#([A-Za-z0-9_-]{1,10000})!([A-Za-z0-9_-]{43})$/.exec(text)
@@ -134,6 +146,19 @@ const DeviceAccess = (() => {
 
   function parseInvite(text) {
     text = text.trim()
+    if (standard && typeof VeilAccess !== 'undefined') {
+      const parsed = VeilAccess.parse(text)
+      if (parsed.type === 'key') return {offline:parsed,site:pairing.directSite()}
+      if (parsed.type === 'watch') throw new AccessError('This Watch link needs the matching ODRK2 key. Paste them together.')
+      text = parsed.text
+      if (text.startsWith('veil://grant/v1#')) {
+        const [encoded,token]=text.split('#')[1].split('!')
+        const issuer=decodeURIComponent(encoded)
+        const binding={issuer,store:null,origins:[],frames:[pairing.directSite()],legacy:true}
+        if (!directBinding(binding)) throw new AccessError('Check the issuer and the playback site.')
+        return {issuer,token,binding,link:true}
+      }
+    }
     const next = standardInvite(text)
     if (next && (standard || (approved(next.issuer) && ODRM_STORES.includes(next.binding.store)))) return next
     if (standard) throw new AccessError('Paste a standard HTTPS grant from Admin. Verify every address before accepting.')
@@ -190,10 +215,13 @@ const DeviceAccess = (() => {
     if (!(await current())) throw new AccessError('Unlock your device vault first.')
     const optIn = typeof VEIL_SURFACE !== 'undefined' && VEIL_SURFACE.pairings
     const { id, grant, asset, jellyfin, deployment } = await request(issuer, 'enroll', {
-      token, signing, wrapping, signature, ...(optIn ? { jellyfin: 'direct-v1', origins } : {}),
-      ...(standard ? {deployment:binding} : {}),
+      token, signing, wrapping, signature, ...(optIn && !binding?.legacy ? { jellyfin: 'direct-v1', origins } : {}),
+      ...(standard && !binding.legacy ? {deployment:binding} : {}),
     }, undefined, binding)
-    if (standard && (!validDeployment(deployment) || deployment.issuer !== binding.issuer ||
+    if (standard && binding.legacy && (!directBinding(binding) || deployment !== undefined ||
+        typeof asset !== 'string' || !/^[0-9a-f]{32}$/.test(asset)))
+      throw new AccessError('This legacy enrollment has no single video ID. Use a current direct grant or the matching viewing key.')
+    if (standard && !binding.legacy && (!validDeployment(deployment) || deployment.issuer !== binding.issuer ||
         deployment.store !== binding.store || JSON.stringify(deployment.origins) !== JSON.stringify(binding.origins) ||
         JSON.stringify(deployment.frames) !== JSON.stringify(binding.frames) ||
         !pairing.validate(jellyfin, binding, asset)))
@@ -228,10 +256,12 @@ const DeviceAccess = (() => {
           (pair && !binding.origins.includes(pair.origin)) ||
           (frameSite && (pair || resolveLink || !binding.frames?.includes(frameSite) || item.asset !== asset))))
         throw new AccessError(denied)
+      if (standard && binding.legacy && !frameSite) throw new AccessError(denied)
+      const directProof = !!frameSite && !binding?.legacy
       const site = frameSite || pair?.origin
       const { nonce } = await request(issuer, 'challenge', { device, asset }, signal, binding, site)
       if (!/^[-_a-zA-Z0-9]{43}$/.test(nonce)) throw Error()
-      const extra = pair ? ['jellyfin-direct-v1', pair.origin, pair.item, pair.durationMs] : frameSite ? ['frames-v1'] : []
+      const extra = pair ? ['jellyfin-direct-v1', pair.origin, pair.item, pair.durationMs] : directProof ? ['frames-v1'] : []
       const label = message(issuer, 'issue', device, asset, nonce, ...extra)
       const signature = await sign(signing, label)
       if (!(await current())) throw new AccessError('Unlock your device vault first.')
@@ -239,10 +269,10 @@ const DeviceAccess = (() => {
         issuer,
         'issue',
         { device, asset, nonce, signature, ...(pair ? { jellyfin: pair } : {}),
-          ...(frameSite ? {transport:'frames-v1'} : {}) },
+          ...(directProof ? {transport:'frames-v1'} : {}) },
         signal, binding, site,
       )
-      if (frameSite && link !== undefined) throw new AccessError(denied)
+      if (directProof && link !== undefined) throw new AccessError(denied)
       if (standard && !frameSite) {
         const parsed = ByteWatch.parse(link, [binding.store])
         if (parsed.id !== asset || parsed.key !== undefined || new URL(parsed.url).origin !== binding.store)
@@ -318,7 +348,14 @@ const DeviceAccess = (() => {
       if (!input.value.trim()) return
       if (standard) note.textContent = ''
       try {
-        const { issuer, token, binding } = parseInvite(input.value)
+        const { issuer, token, binding, offline, site } = parseInvite(input.value)
+        if (standard && offline) {
+          displayed='key:'+offline.id+'@'+site
+          join.disabled=false
+          join.textContent='Save key and enable '+site
+          note.textContent='Offline viewing key · '+offline.id+'\nEnable visible frames on '+site+'. This key works across enabled sites. It cannot be revoked by the issuer.'
+          return
+        }
         if (standard) {
           displayed = JSON.stringify(binding)
           approvedSites = binding.origins
@@ -358,9 +395,29 @@ const DeviceAccess = (() => {
     input.addEventListener('input', preview)
     join.onclick = async () => {
       const text = input.value
+      let parsed
+      if (standard) {
+        try { parsed=parseInvite(text) } catch { return }
+        if (parsed.offline) {
+          if (displayed!=='key:'+parsed.offline.id+'@'+parsed.site) return
+          input.disabled=join.disabled=true
+          try {
+            await pairing.saveKey(parsed.offline,parsed.site)
+            input.value=''
+            note.textContent='Viewing key saved. Play the original upload on the enabled site.'
+          } catch {
+            note.textContent='The key was not saved. Check the site permission and vault passphrase.'
+          } finally {
+            input.disabled=false
+            if (!input.value) { join.disabled=true; displayed=null }
+            else join.disabled=false
+          }
+          return
+        }
+      }
       const origins = approvedSites
       if (pairing && !origins) return
-      const binding = standard ? parseInvite(text).binding : null
+      const binding = standard ? parsed.binding : null
       if (standard && displayed !== JSON.stringify(binding)) return
       let granted = false
       input.disabled = true

@@ -26,7 +26,9 @@ class Guards(unittest.TestCase):
         from odrm.files import Invalid
         from owner_media import presentation
 
-        for ms in (None, 0, -1, True, 180001, 1000):
+        self.assertEqual(presentation(120, 10, 240000), (7200, 1))
+        self.assertEqual(presentation(60, 10, 34000), (2040, 0))
+        for ms in (None, 0, -1, True, 2**53, 1):
             with self.subTest(ms=ms), self.assertRaises(Invalid):
                 presentation(120, 10, ms)
         # A short original may need more than 30 frames/s. No frame

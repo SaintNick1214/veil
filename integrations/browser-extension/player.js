@@ -59,10 +59,10 @@ function paintVault() {
   $('saved').replaceChildren();
   for (const id of Vault.ids()) {
     const entry = Vault.get(id);
-    row('saved', id + (entry.device ? ' · Online · ' : ' · ') + (entry.origin || 'Manual'), [
+    row('saved', id + (entry.device ? ' · Online · ' : ' · ') + (entry.offline ? 'Viewing key' : entry.origin || 'Manual'), [
       [inPlace ? 'Use on site' : 'Play', () => {
         if (!inPlace) return select({id,origin:entry.origin,manual:true}, false);
-        if (!source.detected || source.origin !== entry.origin || id !== source.id)
+        if (!source.detected || (!entry.offline && source.origin !== entry.origin) || id !== source.id)
           return statusText('Open the matching video on its enabled site.');
         return resume(true);
       }],
@@ -241,6 +241,24 @@ $('devicePlay').onclick = () => {
 // Only the trusted issuer's direct-grant enrollment response can publish
 // these public IDs. No page message, raw URL, title or site can register one.
 const pairings = VEIL_SURFACE.pairings ? {
+  // Direct keys carry no hostname. Enable only the origin named in this
+  // explicit confirmation and revalidate the browser permission on use.
+  directSite() {
+    return dynamic && source.origin && siteFor(source.origin) === source.origin ?
+      source.origin : 'https://www.youtube.com';
+  },
+  async saveKey(item,site) {
+    if (!dynamic || !isID(item.id) || item.type !== 'key' || siteFor(site)!==site ||
+        !await api.permissions.request({origins:[pattern(site)]})) throw Error();
+    if (!await Vault.current() && !await unlockVault(false)) throw Error();
+    await VeilAccess.importKey(item.id,item.key);
+    if (!await Vault.current()) throw Error();
+    await setSite(site,true,site===source.origin?source.tabId:undefined,true,true);
+    await Vault.change(item.id,{offline:true,key:item.key});
+    await paintSites();
+    paintVault();
+    if (source.detected && source.id===item.id && source.origin===site) void resume(true);
+  },
   valid(origin) {
     return typeof origin === 'string' && origin.length <= 255 &&
       siteFor(origin) === origin && !VEIL_SURFACE.surfaces[origin];
@@ -265,7 +283,7 @@ const pairings = VEIL_SURFACE.pairings ? {
     const keep = new Set(retained.flatMap(b => this.patterns(b)));
     const enabled = await sites();
     for (const origin of this.sites(binding.origins,binding)) {
-      if (forgotten && enabled[origin] && !retained.some(b => this.sites(b.origins,b).includes(origin)))
+      if (forgotten && enabled[origin] && !enabled[origin].startsWith('veil-frames-') && !retained.some(b => this.sites(b.origins,b).includes(origin)))
         await setSite(origin,false);
     }
     for (const origin of Object.keys(await sites())) keep.add(pattern(origin));
@@ -335,6 +353,8 @@ if (dynamic) {
   $('publicationNotice').textContent = 'Pasting stays local. Trust and save requests the listed site permissions and sends your one-time code and public device keys to the displayed issuer. On visible-frame sites VEIL samples one visible video locally. With a matching unlocked grant it sends the public video ID and device proof to this issuer. Store and library playback can request encrypted data from the approved store.';
   $('site-note').textContent = 'Keep this tab unlocked. Play Grid videos from the beginning and keep them visible until verified. Select Play in the original position if prompted. Enable visible frame detection only on trusted sites. A badge alone grants no access. Disable detection to stop automatic checks.';
   $('devicePlay').disabled = true;
+  $('store').textContent = 'For a visible Grid video use the access field below. Offline viewing keys stay encrypted in your vault.';
+  $('deviceInvite').placeholder = 'Grant link, invitation, Watch link with key, or ODRK2 viewing key';
   $('deviceJoin').before($('deviceNote'));
 }
 void DeviceAccess.mount(() => Vault.current(), () => unlockVault(false),pairings);
@@ -350,7 +370,9 @@ async function resume(automatic) {
     ? (await mediaConfig(VEIL_SURFACE,source.origin))?.issuerOnly
     : !VEIL_SURFACE.surfaces[source.origin]);
   let eligible = !paired && entry && (!automatic || entry.origin === source.origin);
-  if (!eligible && !(automatic && $('deviceChoice').value)) return;
+  const offline = dynamic && entry?.offline && !!entry.key;
+  if (offline) eligible = false;
+  if (!eligible && !(automatic && ($('deviceChoice').value || offline))) return;
   if (automatic) {
     const {tabId,origin,id} = source;
     if (!source.detected || !(await sites())[origin]) return;
@@ -362,13 +384,14 @@ async function resume(automatic) {
       // player can require a verified placement receipt from the observer.
       if ((inPlace ? scan.result?.id : scan.result) !== id || !(await sites())[origin]) return;
       if (inPlace && scan.result.grid) eligible = false;
+      else if (offline && !$('deviceChoice').value) return;
     } catch { return; }
   }
   if (!await Vault.current() || generation !== snapshot || run) return;
   const placement = automatic && inPlace ? {...source} : null;
   if (placement && !await approvedOrigin(source.origin)) return;
   if (eligible) return play(entry.grant, entry.key, false, entry.device, null, placement);
-  if (automatic && $('deviceChoice').value) return play(null, null, false, false, source.id, placement);
+  if (automatic && (offline || $('deviceChoice').value)) return play(null, null, false, false, source.id, placement);
 }
 $('vault-form').onsubmit = async event => {
   event.preventDefault();
@@ -412,7 +435,7 @@ async function select(input, automatic) {
       (create ? 'Choose a passphrase and accept one private grant below.' :
        'Unlock the vault, then play the local test video from the beginning.'));
   } else if (detected) {
-    const saved = Vault.get(id)?.origin === origin;
+    const saved = !!Vault.get(id)?.offline || Vault.get(id)?.origin === origin;
     statusText(!Vault.unlocked() ? 'VEIL video detected. Unlock your vault or enter a Watch link.' :
       saved ? 'VEIL video detected. Enable this site or select the saved item.' :
       'VEIL video detected. No saved access for this site. Add a Watch link and key or enrolled device.');
@@ -427,6 +450,30 @@ async function select(input, automatic) {
 }
 api.runtime.onMessage.addListener((message, sender, reply) => {
   if (!ready || sender.id !== api.runtime.id) return;
+  if (message?.type==='veil-frame-progress' && sender.frameId===0 && sender.tab) {
+    const origin=siteFor(sender.url);
+    const {scanned,width,height,complete,total,groups,event}=message;
+    if (!origin || !Array.isArray(groups) || groups.length>4 ||
+        ![scanned,width,height,complete,total].every(n=>Number.isSafeInteger(n)&&n>=0) ||
+        !groups.every(p=>Array.isArray(p)&&p.length===2&&p.every(x=>Number.isSafeInteger(x)&&x>=0)))return;
+    void sites().then(all=>{
+      if(!all[origin] || (source.tabId && source.tabId!==sender.tab.id && !sender.tab.active))return;
+      let node=$('visible-progress');
+      if(!node){
+        node=document.createElement('p');
+        node.id='visible-progress';
+        $('status').after(node);
+      }
+      const where=origin+' · '+width+' × '+height+' · '+scanned+' frames sampled. ';
+      node.textContent=where+(event==='blocked'?'The browser refused canvas access to this media.':
+        event==='unsupported'?'The browser could not read this presentation.':
+        event==='received'?'Received the carrier. Check verification below.':
+        total || groups.length ? complete+' of '+(total||'?')+' groups complete. '+
+          groups.map(([n,count])=>'Group '+(n+1)+' · '+count+'/24').join(', ') :
+        'Waiting for intact VEIL packets.');
+    });
+    return;
+  }
   if (message?.type === 'veil-open' && sender.url === api.runtime.getURL('popup.html')) {
     reply(true);
     void api.tabs.getCurrent().then(tab => api.tabs.update(tab.id, {active:true}));

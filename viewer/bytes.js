@@ -282,7 +282,7 @@ const ByteWatch=(()=>{
     if(!/^(chrome|moz)-extension:$/.test(location.protocol)||
        typeof VEIL_SURFACE==='undefined'||!VEIL_SURFACE.rendered||!VEIL_SURFACE.progressive||
        !(key instanceof CryptoKey)||key.extractable||!Number.isSafeInteger(source.size)||
-       source.size<HEADER||source.size>8*1024*1024)throw Error()
+       source.size<HEADER||source.size>0xffffffff)throw Error()
     const local=async(url,control,start,end,expected)=>{
       control.throwIfAborted()
       if(url!==undefined||control!==signal||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||

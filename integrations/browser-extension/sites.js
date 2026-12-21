@@ -1,16 +1,16 @@
 'use strict';
 const api = globalThis.browser ?? chrome;
 const detectionFiles = ['media-origin.js','detect.js',
-  ...(VEIL_SURFACE.rendered ? ['grid-rows.js','grid-frames.js'] : []),
+  ...(VEIL_SURFACE.rendered ? ['grid-rows.js','grid-repair.js','grid-frames.js'] : []),
   'placement.js','observe.js'];
 const isID = value => typeof value === 'string' && /^[a-f0-9]{32}$/.test(value);
 function siteFor(href) {
   try {
     const url = new URL(href);
     if (VEIL_SURFACE.rendered && !VEIL_SURFACE.standard && !VEIL_SURFACE.surfaces[url.origin]?.includes(url.origin)) return null;
-    // Hosted YouTube is outside the marker contract. Never inspect its player.
+    // Origin validation and the browser's host permissions apply uniformly.
     if (!/^https?:$/.test(url.protocol) || url.username || url.password ||
-        /(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com|googlevideo\.com|plex\.tv)\.?$/i.test(url.hostname)) return null;
+        url.hostname.endsWith('.') || url.port === '0') return null;
     if (VEIL_SURFACE.standard && (url.protocol !== 'https:' || url.hostname.endsWith('.'))) return null;
     if (Object.keys(VEIL_SURFACE.surfaces).length && !VEIL_SURFACE.surfaces[url.origin]) {
       if (!VEIL_SURFACE.pairings || url.hostname.endsWith('.') || ODRM_ISSUERS.includes(url.origin) ||

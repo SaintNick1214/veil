@@ -181,7 +181,7 @@ class Sharing(unittest.TestCase):
             + b64(json.dumps({"v": 2, "url": url, "id": self.asset}).encode())
         )
         self.call("locator", id=self.asset, link=link)
-        sites = ["https://first.example", "https://second.example:8443"]
+        sites = ["https://app.plex.tv", "https://www.youtube.com"]
         for bad in (
             [],
             None,
@@ -191,8 +191,8 @@ class Sharing(unittest.TestCase):
             [ISSUER],
             ["http://127.0.0.1:8000"],
             [sites[0] + "/path"],
-            ["https://app.plex.tv"],
-            ["https://www.youtube.com"],
+            ["https://app.plex.tv."],
+            ["https://www.youtube.com/watch"],
             [f"https://site{i:02}.example" for i in range(25)],
         ):
             self.denied("invite", "invalid", id=self.grant, standard=True, frames=bad)
@@ -208,6 +208,7 @@ class Sharing(unittest.TestCase):
             info, dict(issuer=ISSUER, store=store, frames=sites, origins=[])
         )
         payload = dict(body, jellyfin="direct-v1", origins=[])
+        self.denied("enroll", "conflict", **body)
         for bad in (sites[:1], sites + ["https://wrong.example"], None):
             self.denied(
                 "enroll", "conflict", **payload, deployment=dict(info, frames=bad)
@@ -262,7 +263,7 @@ class Sharing(unittest.TestCase):
             {"origin": "https://a.example/path"},
             {"origin": "https://a.example:443"},
             {"origin": "https://user@a.example"},
-            {"origin": "https://youtube.com"},
+            {"origin": "https://youtube.com?site=1"},
             {"origin": "http://a.example"},
             {"origin": ISSUER},
             {"item": "bad"},

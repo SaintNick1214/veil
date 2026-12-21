@@ -40,9 +40,9 @@ def build(target, store=None, issuers=(), surfaces=(), jellyfin=(), issuer_pairi
     pairs = {}
     for page, publisher in surfaces:
         for origin in (page, publisher):
-            host = urlsplit(store_origin(origin)).hostname.rstrip(".")
-            if re.search(r"(^|\.)(youtube\.com|youtube-nocookie\.com|youtu\.be|googlevideo\.com|plex\.tv)$",host):
-                raise ValueError("Unsupported platform")
+            store_origin(origin)
+            if urlsplit(origin).hostname.endswith("."):
+                raise ValueError("Use a canonical origin without a trailing dot.")
             if origin in issuers:
                 raise ValueError("Keep the issuer isolated.")
         pairs.setdefault(page, []).append(publisher)
@@ -80,12 +80,13 @@ def build(target, store=None, issuers=(), surfaces=(), jellyfin=(), issuer_pairi
     origins = [] if standard else [store, *issuers]
     if standard:
         config["standard"] = True
+        # The standard player has no baked-in issuers or media providers.
     icons = {str(n): f"icons/{n}.png" for n in (16, 32, 48, 128)}
     manifest = {
         "manifest_version": 3,
         "name": "VEIL · Private player",
         "description": "Detect VEIL on enabled sites and restore authorized movies in a private player.",
-        "version": "0.5.0" if standard else "0.3.4" if pairs else VERSION,
+        "version": "0.5.2" if standard else "0.3.4" if pairs else VERSION,
         "permissions": ["activeTab", "scripting", "storage"],
         "host_permissions": sorted({f"{url.scheme}://{url.hostname}/*" for url in map(urlsplit, origins)}),
         "optional_host_permissions": ["https://*/*", "http://*/*"],
@@ -109,8 +110,11 @@ def build(target, store=None, issuers=(), surfaces=(), jellyfin=(), issuer_pairi
         "popup.html", "badges.js", "detect.js", "popup.js", "sites.js", "observe.js",
         "player.html", "player.js", "vault.js", "ui.css"
     )}
+    if standard:
+        files["access.js"] = HERE / "access.js"
     if rendered or standard:
         files["grid-frames.js"] = HERE / "grid-frames.js"
+        files["grid-repair.js"] = HERE / "grid-repair.js"
         files["grid-reader.js"] = HERE / "grid-reader.js"
         if progressive:
             manifest.update(name="VEIL · Local record test", version="0.3.6")
@@ -158,7 +162,16 @@ def build(target, store=None, issuers=(), surfaces=(), jellyfin=(), issuer_pairi
         for module, dep in [("sha2.js", "_md.js"), ("md.js", "_u64.js")]:
             assets[dep[1:]] = assets.pop(dep)
             assets[module] = assets[module].replace(("./"+dep).encode(), ("./"+dep[1:]).encode())
-        assets["player.html"] = assets["player.html"].replace(b"0.3.1 preview", b"0.5.0")
+        assets["player.html"] = (assets["player.html"]
+            .replace(b"0.3.1 preview", b"0.5.2")
+            .replace(b'<script src="device.js">', b'<script src="access.js"></script><script src="device.js">')
+            .replace(b'maxlength="11000"', b'maxlength="65536"')
+            .replace(b'Grant link or one-time invite<input', b'Grant link or viewing key<input')
+            .replace(b'Paste one grant link below.', b'Paste a grant link, invitation or viewing key.'))
+        manifest["optional_host_permissions"].extend(["http://127.0.0.1/*", "http://localhost/*"])
+        policy = manifest["content_security_policy"]
+        policy["extension_pages"] = policy["extension_pages"].replace(
+            "connect-src https:;", "connect-src https: http://127.0.0.1:* http://localhost:*;")
     if rendered or standard:
         # Reuse the exact existing table, packet CRC and erasure code. Exclude
         # provider code, network clients and the worker entry point entirely.

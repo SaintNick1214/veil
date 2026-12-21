@@ -48,10 +48,10 @@ LARGE_GROUP = transport.fec.K * LARGE_WIDTH
 
 def presentation(groups, repair, playback_ms):
     """Preserve a complete Grid pass and repeat a prefix for spare time."""
-    if type(playback_ms) is not int or not 0 < playback_ms <= 180_000:
-        raise Invalid("Clock matching supports finite videos up to three minutes.")
+    if type(playback_ms) is not int or not 0 < playback_ms * 90 < 2**53:
+        raise Invalid("The video needs a positive, representable media clock.")
     required = groups * (transport.fec.K + repair)
-    if required * 1000 > 32 * playback_ms:
+    if required > 90 * playback_ms:
         raise Invalid(
             "The encrypted video is too dense for its clock. Use a smaller source or disable clock matching."
         )
@@ -389,7 +389,7 @@ class LocalMedia:
             if (
                 export == "0"
                 or not transport.grid_available()
-                or not re.fullmatch(r"[1-9][0-9]{0,5}", playback_ms)
+                or not re.fullmatch(r"[1-9][0-9]{0,13}", playback_ms)
             ):
                 raise Invalid(
                     "Enable an encrypted Grid MP4 and choose an original with a supported playback time."
@@ -399,15 +399,11 @@ class LocalMedia:
                 (s + CHUNK - 1) // CHUNK for s in (size - caption_size, caption_size)
             )
             object_size = HEADER + size + records * TAG
-            if object_size > 8 * 1024**2:
-                raise Invalid("Direct playback supports encrypted objects up to 8 MiB.")
             width = LARGE_GROUP if large else GROUP
             groups = (object_size + ENVELOPE.size + width - 1) // width
             presentation(groups, LARGE_REPAIR if large else REPAIR, playback_ms)
-        if large and (not transport.grid_available() or size > 1_500_000):
-            raise Invalid(
-                "The second layer requires Grid and up to 1.5 MB including captions."
-            )
+        if large and not transport.grid_available():
+            raise Invalid("The second layer requires Grid.")
         async with self.busy:
             factor = 64 if large else 6 if export == "1" else 1
             if shutil.disk_usage(self.store).free < size * factor + 32 * 1024**2:
