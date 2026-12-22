@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VEIL · Local video tools</title>
+<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="local.css">
+<script type="module" src="local.mjs"></script>
+</head>
+<body class="local">
+<header class="bar">
+  <img class="wordmark" src="veil.svg" alt="VEIL" width="106" height="30">
+  <span id="vault-status" role="status">Checking vault…</span>
+</header>
+<main>
+  <nav aria-label="Local tools">
+    <button id="create-tab" type="button" aria-pressed="true">Encrypt video</button>
+    <button id="open-tab" type="button" aria-pressed="false">Open access file</button>
+  </nav>
+  <p id="locked" role="status" hidden>Open VEIL in the browser toolbar and unlock your vault to continue.</p>
+  <section id="setup" aria-labelledby="heading">
+    <h1 id="heading" tabindex="-1">Encrypt a video</h1>
+    <p id="explain">Your original stays on this device. VEIL saves the new key in your vault and prepares two separate downloads.</p>
+    <form id="job" autocomplete="off" novalidate>
+      <fieldset id="fields" disabled>
+        <label class="picker" for="input">
+          <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="6" width="32" height="28" rx="4"/><path d="M10 6v28M30 6v28M4 13h6M4 20h6M4 27h6M30 13h6M30 20h6M30 27h6M17 15l8 5-8 5z"/></svg>
+          <span><strong id="filename" dir="auto">Choose an MP4</strong><small id="file-info">H.264 with optional AAC audio · Up to 2 GiB</small></span>
+          <span class="pick" id="pick">Browse</span>
+          <input type="file" id="input" required accept=".mp4,video/mp4" aria-label="Choose an MP4" aria-describedby="file-info">
+        </label>
+        <p id="timing" class="hint"></p>
+        <div class="passwords">
+          <label for="password">Video password
+            <input id="password" type="password" required maxlength="512" autocomplete="off" spellcheck="false" aria-describedby="pass-help">
+          </label>
+          <label for="again" id="confirm-field">Confirm video password
+            <input id="again" type="password" maxlength="512" autocomplete="off" spellcheck="false">
+          </label>
+        </div>
+        <p class="hint" id="pass-help">Use at least 12 characters. Choose a different password from your vault password.</p>
+        <p id="scope">Anyone with the access file and video password can watch the matching video. Offline access can’t be revoked.</p>
+        <button type="submit" class="primary" id="start-job">Encrypt and save key</button>
+      </fieldset>
+    </form>
+  </section>
+  <section id="working" aria-labelledby="stage" hidden>
+    <h1 id="stage" tabindex="-1">Preparing your video</h1>
+    <div class="bar">
+      <progress id="progress" max="100" value="0" aria-labelledby="stage"></progress>
+      <span id="percent">0%</span>
+    </div>
+    <p>Keep this tab open and your vault unlocked until the operation finishes.</p>
+    <button id="cancel-job" class="secondary" type="button">Cancel</button>
+  </section>
+  <section id="result" aria-labelledby="done" hidden>
+    <h1 id="done" tabindex="-1">Your video is ready</h1>
+    <p id="saved"></p>
+    <p class="identifier">Video ID <code id="video-id"></code></p>
+    <div id="exports">
+      <article>
+        <h2>Encrypted video</h2>
+        <p id="carrier-info"></p>
+        <a class="download" id="download-video">Download encrypted MP4</a>
+      </article>
+      <article>
+        <h2>Private access</h2>
+        <p>Send this file privately. Share the video password through a different channel.</p>
+        <a class="download" id="download-access">Download access file</a>
+      </article>
+    </div>
+    <details id="extra">
+      <summary>Other VEIL readers</summary>
+      <p>For Watch or the CLI, save the encrypted object. To get the original ODRK2 key, open My vault, choose this video and confirm your vault password.</p>
+      <a id="download-object">Download encrypted object (.odrb)</a>
+    </details>
+    <button type="button" class="secondary" id="reset">Start again</button>
+  </section>
+  <p id="error" role="alert"></p>
+  <p id="notice" role="status"></p>
+  <footer>Only use videos you’re authorized to share. <a href="LICENSE-OpenH264.txt" target="_blank" rel="noopener">Grid notices</a></footer>
+</main>
+</body>
+</html>

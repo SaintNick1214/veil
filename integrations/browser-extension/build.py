@@ -10,6 +10,7 @@ import zipfile
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 VERSION = "0.5.6.2"
+LOCAL_PREVIEW = "0.5.7.0"
 
 
 def store_origin(value):
@@ -27,19 +28,35 @@ def store_origin(value):
     return value
 
 
-def build(target):
+def grid_tables():
+    """Read only the numeric CABAC tables used by the native Grid writer."""
+    header = (ROOT / "grid/tables.hpp").read_text(encoding="utf-8")
+    output = ["// From grid/tables.hpp. See LICENSE-OpenH264.txt for the BSD notice."]
+    for name, columns in (("rangeLPS", 4), ("transitions", 2), ("cabacInit0", 3), ("cabacInitI", 3)):
+        body = header.split(" " + name + "[", 1)[1].split("= {", 1)[1].split("};", 1)[0]
+        rows = [list(map(int, row.split(","))) for row in re.findall(r"\{([\d,\s-]+)\}", body)]
+        if not rows or any(len(row) != columns for row in rows):
+            raise ValueError("Unexpected Grid table shape.")
+        output.append(f"export const {name} = {json.dumps(rows)};")
+    return ("\n".join(output) + "\n").encode()
+
+
+def build(target, *, local_admin=False):
+    version = LOCAL_PREVIEW if local_admin else VERSION
     # Owners and sites are approved at runtime. Never bake in a deployment.
     config = {
         "store": None, "surfaces": {}, "jellyfin": {}, "pairings": True,
         "rendered": True, "progressive": True, "standard": True,
     }
+    if local_admin:
+        config["localAdmin"] = True
     icons = {str(n): f"icons/{n}.png" for n in (16, 32, 48, 128)}
     websites = ["http://*/*", "https://*/*"]
     manifest = {
         "manifest_version": 3,
         "name": "VEIL · Private player",
         "description": "Detect VEIL videos on websites and restore authorized playback in the original video position.",
-        "version": VERSION,
+        "version": version,
         "permissions": ["scripting", "storage"],
         "host_permissions": websites,
         "icons": icons,
@@ -65,6 +82,14 @@ def build(target):
         "vault-ui.js", "idle.js", "vault-art.svg",
         "grid-frames.js", "grid-repair.js", "grid-reader.js", "grid-records.js",
     )}
+    if local_admin:
+        manifest["name"] = "VEIL · Local encryption preview"
+        files.update({name: HERE / name for name in (
+            "local.html", "local.css", "local.mjs", "local-worker.mjs",
+            "local-crypto.mjs", "local-grid.mjs", "local-h264.mjs", "local-mp4.mjs",
+            "local-popup.js", "local-session.js",
+        )})
+        files["LICENSE-OpenH264.txt"] = ROOT / "grid/LICENSE-OpenH264.txt"
     for n in ("bytes.js", "device.js"):
         files[n] = ROOT / "viewer" / n
     files.update({path: HERE / path for path in icons.values()})
@@ -93,7 +118,15 @@ def build(target):
     for module, dep in [("sha2.js", "_md.js"), ("md.js", "_u64.js")]:
         assets[dep[1:]] = assets.pop(dep)
         assets[module] = assets[module].replace(("./"+dep).encode(), ("./"+dep[1:]).encode())
-    assets["popup.html"] = assets["popup.html"].replace(b"{{VERSION}}", VERSION.encode())
+    assets["popup.html"] = assets["popup.html"].replace(b"{{VERSION}}", version.encode())
+    if local_admin:
+        assets["local-tables.mjs"] = grid_tables()
+        assets["popup.html"] = assets["popup.html"].replace(
+            b"</head>", b'<link rel="stylesheet" href="local.css">\n</head>'
+        )
+        assets["popup.html"] = assets["popup.html"].replace(
+            b"</body>", b'<script src="local-popup.js"></script>\n</body>'
+        )
 
     # Reuse the exact existing table, packet CRC and erasure code. Exclude
     # provider code, network clients and the worker entry point entirely.
@@ -108,6 +141,14 @@ def build(target):
         "function fail(){throw Error('Invalid Grid rows.')}\n"
         + rows + "\nreturn Object.freeze({valid,erasures});\n})();\n"
     ).encode()
+    if local_admin:
+        # Same finite-field arithmetic and CRC table as the desktop and
+        # in-page readers. Only the private worker needs the writer helpers.
+        assets["local-fec.mjs"] = (
+            rows[:rows.index("function valid(")] +
+            rows[rows.index("function add("):rows.index("function erasures(")] +
+            "\nexport {add, coeff, crcTable};\n"
+        ).encode()
     assets["origins.js"] = (
         "const ODRM_ISSUERS=Object.freeze([]);\n"
         "const ODRM_STORES=Object.freeze([]);\n"
@@ -122,10 +163,12 @@ def build(target):
         "access.js", "device.js", "bytes.js", "idle.js", "grid-records.js",
         "grid-reader.js", "bridge.js", "player.js", "session.js",
     )
+    if local_admin:
+        background += ("local-session.js",)
     module = b"\n;\n".join(assets[name] for name in background)
     # Unpacked Chrome can retain an older worker at the same URL even
     # after the manifest version changes. Keep it in sync with the popup.
-    background_file = f"background-{VERSION}.mjs"
+    background_file = f"background-{version}.mjs"
     assets[background_file] = b"import * as veilHashes from './sha2.js';\n" + module
 
     target.mkdir(parents=True, exist_ok=False)
@@ -146,7 +189,7 @@ def build(target):
         contents["manifest.json"] = (json.dumps(package_manifest, indent=2, ensure_ascii=False) + "\n").encode()
         folder = target / browser
         (folder / "icons").mkdir(parents=True)
-        package = target / f"VEIL-{VERSION}-{browser}-review.{suffix}"
+        package = target / f"VEIL-{version}-{browser}-review.{suffix}"
         with zipfile.ZipFile(package, "x") as archive:
             for name, data in sorted(contents.items()):
                 (folder / name).write_bytes(data)
@@ -158,5 +201,8 @@ def build(target):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--standard", action="store_true", help="Accepted for compatibility. The standard player is the only build.")
-    build(parser.parse_args().output)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--standard", action="store_true", help="Build the standard player (default).")
+    mode.add_argument("--local-admin", action="store_true", help="Build the separate local encryption preview.")
+    args = parser.parse_args()
+    build(args.output, local_admin=args.local_admin)

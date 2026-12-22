@@ -33,7 +33,7 @@ function sourceReader({chunk,size}, read, signal) {
   };
 }
 
-async function indexOfMovie(slice,size) {
+export async function indexOfMovie(slice,size) {
   // Skip mdat by its declared length, including when moov is at the end.
   // Never follow an external data reference. Read only this approved asset.
   let ftyp;
@@ -74,7 +74,7 @@ async function indexOfMovie(slice,size) {
       });
       file.onSegment=()=>{};
       const init=file.initializeSegmentation('per-track');
-      return {file,tracks,init,duration:info.duration/info.timescale};
+      return {file,tracks,init,duration:info.duration/info.timescale,indexEnd:pos+length};
     }
     pos+=length;
   }

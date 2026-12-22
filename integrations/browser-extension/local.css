@@ -1,0 +1,71 @@
+/* Shared type and colors come from the toolbar. */
+.popup #local-tools { margin: 0 0 .8rem; }
+.popup #local-tools button { flex: 1; padding-inline: .4rem; }
+.popup #revealed-key {
+  display: block; width: 100%; padding: .7rem; border: 1px solid var(--outline);
+  border-radius: .6rem; background: var(--field); color: var(--text);
+  font: 14px/1.4 ui-monospace, monospace; resize: vertical; overflow-wrap: anywhere;
+}
+.popup #reveal-note { color: var(--amber); }
+.local { max-width: 48rem; margin: auto; padding: 0 1.25rem 2rem; }
+.local header { padding: 1.6rem 0; }
+.local main { max-width: 44rem; margin: 1rem auto; }
+.local #vault-status { color: var(--muted); font-size: .9rem; font-weight: 650; }
+.local #vault-status[data-open] { color: var(--mint); }
+.local #vault-status::before {
+  content: ""; display: inline-block; border-radius: 50%; background: currentColor;
+  width: .52em; height: .52em; margin-right: .55rem; vertical-align: .1em;
+}
+.local nav { display: flex; gap: 1.4rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--line); }
+.local nav button { border-radius: 0; padding: .8rem .1rem; color: var(--muted); border-bottom-width: 2px; }
+.local nav [aria-pressed=true] { border-bottom-color: var(--amber); color: var(--amber); }
+.local section { background: var(--surface); padding: clamp(1.1rem, 5vw, 2.25rem); border-radius: 1.15rem; }
+.local h1 { margin-bottom: .65rem; }
+.local section p { line-height: 1.6; }
+.local fieldset { padding: 0; border: 0; margin: 0; min-width: 0; }
+.local fieldset:disabled { opacity: .64; }
+.local .picker {
+  position: relative; display: flex; align-items: center; gap: 1rem;
+  margin: 1.65rem 0 .65rem; padding: 1.3rem; border: 1px dashed var(--outline);
+  border-radius: .85rem; background: var(--field); overflow: hidden;
+}
+.local .picker:hover, .local .picker:focus-within { border-color: var(--amber); }
+.local .picker:focus-within { outline: 2px solid var(--sky); }
+.local .picker svg { width: 2.5rem; height: 2.5rem; color: var(--amber); }
+.local .picker span { min-width: 0; overflow-wrap: anywhere; }
+.local .picker small { display: block; color: var(--muted); font-size: .85rem; font-weight: 500; margin-top: .18rem; }
+.local .picker .pick { flex: none; margin-left: auto; color: var(--amber); }
+.local .picker input { position: absolute; inset: 0; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
+.local .passwords, .local #exports { display: flex; flex-wrap: wrap; gap: 1rem; margin: 1.45rem 0 .55rem; }
+.local .passwords label, .local article { flex: 1 1 15rem; min-width: 0; }
+.local #scope { font-size: .9rem; padding: 1rem 0; margin-top: .3rem; }
+.local #start-job { width: 100%; min-height: 3.15rem; font-size: 1rem; }
+.local #locked, .local #error, .local #notice { padding: 1rem; margin: .9rem 0; background: var(--field); border-radius: .7rem; }
+.local #locked, .local #timing { color: var(--amber); }
+.local #working .bar { margin: 1.35rem 0 .9rem; }
+.local progress { flex: 1; min-width: 0; height: 1rem; accent-color: var(--amber); }
+.local #percent, .local #file-info { font-variant-numeric: tabular-nums; }
+.local #reset, .local #cancel-job { margin-top: 1.5rem; }
+.local #video-id { color: var(--text); word-break: break-all; }
+.local .identifier { font-size: .85rem; margin-top: .6rem; }
+.local article {
+  display: flex; flex-direction: column; gap: .8rem; background: var(--field);
+  padding: 1.15rem; border: 1px solid var(--line); border-radius: .9rem;
+}
+.local article p { font-size: .9rem; margin-bottom: .3rem; }
+.local .download {
+  display: block; font-weight: 750; font-size: .92rem; padding: .75rem; margin-top: auto;
+  text-decoration: none; text-align: center; border: 1px solid var(--outline); border-radius: .65rem;
+  color: var(--text);
+}
+.local #download-video { background: var(--amber); color: #291b0f; border-color: var(--amber); }
+.local .download:hover { border-color: var(--amber); color: var(--amber); }
+.local #download-video:hover { background: #ffd38b; }
+.local details { margin-top: 1.2rem; font-size: .9rem; }
+.local details p { margin: .55rem 0; }
+@media (max-width: 420px) {
+  .local .picker { padding: 1rem; gap: .6rem; }
+  .local .picker svg { display: none; }
+  .local nav { gap: .8rem; }
+  .local { padding-inline: .75rem; }
+}
