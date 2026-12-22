@@ -73,7 +73,7 @@ async function play(grant, key, remember, device = false, detectedId = null, pla
       }
       key = await DeviceAccess.issue(link.id, signal, device);
       if (signal.aborted) return;
-    } else if (!key) key = Vault.get(link.id)?.key;
+    }
     if (!key) return fail('Enter the viewing key or unlock the vault.');
     // Save a device reference for online playback. Never put a session key in the vault.
     const entry = remember ? {grant, ...(device ? {device} : {key}), origin:source.origin || null} : null;

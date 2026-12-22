@@ -336,6 +336,7 @@ tests/tls_watch.py
 tests/toolbar_browser.py
 tests/upgrade.py
 tests/vault.py
+tests/watch_toolbar.py
 tests/wiki_export.py
 transport.py
 viewer/__init__.py

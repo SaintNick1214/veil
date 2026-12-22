@@ -36,9 +36,9 @@ Close the popup and leave the vault unlocked. Reload the original page and play 
 
 Reopen the toolbar for playback status and **Playback details**. In **My vault**, filter by **Keys** or **Grants** and search by video ID, issuer or site. Select an entry to check its scope. **Forget device** removes the local enrollment. **Forget key** removes a saved key separately. Ask the owner to revoke an old device before moving profiles.
 
-**Auto-lock** defaults to 15 minutes. Select 1, 5, 15, 30 or 60 minutes. Using the vault or actively playing private video resets the timer. Merely having the popup open does not. **Lock** stops private playback immediately. Restarting the browser or losing its background process locks the vault. **Settings → Pause detection on all websites** stops automatic checks and ends restoration until you resume.
+**Auto-lock** defaults to 15 minutes. In **My vault** or **Settings**, select 1, 5, 15, 30 or 60 minutes while unlocked. Using the vault or actively playing private video resets the timer. Merely having the popup open does not. **Lock** stops private playback immediately. Restarting the browser or losing its background process locks the vault. **Settings → Pause detection on all websites** stops automatic checks and ends restoration until you resume.
 
-For an authorized first-party HTTPS site, choose **Add access → Use a separate-key Watch link** to open a signed link in the matching video position. To renew a saved link, enter the new link, leave the key empty and select **Save this link and key for this site**. Never paste private access into the website.
+On the publisher’s HTTPS site, play the matching preview for a few seconds. Open VEIL and choose **Add access → Use a separate-key Watch link**. Check the site, enter the signed link and key, then select **Open in original video position**. To renew a link saved for this site, enter the new link, leave the key empty and select **Save this link and key for this site**. A key saved with a site-specific link stays scoped to that origin. Never paste private access into the website.
 
 ## Frame playback limits
 
@@ -71,7 +71,11 @@ Use the prerequisites below. These checks exercise the real toolbar. WebDriver u
 ```sh
 python3 tests/toolbar_browser.py chrome --packages build/standard --previous-packages build/previous-056 --check-idle
 python3 tests/toolbar_browser.py firefox --packages build/standard --previous-packages build/previous-056 --check-idle
+python3 tests/watch_toolbar.py chrome --packages build/standard
+python3 tests/watch_toolbar.py firefox --packages build/standard
 ```
+
+The Watch checks use two loopback ports with a public preview and a signed encrypted object. Verify the original site can renew a saved link, the other port cannot reuse its key, and locking restores the native preview.
 
 ## Reproduce
 

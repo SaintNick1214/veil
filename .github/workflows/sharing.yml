@@ -100,6 +100,8 @@ jobs:
           tar -xOf "$site/hls.js-1.7.5.tgz" package/dist/hls.light.min.js > "$site/hls.light.min.js"
           echo "f7e2119b620b9e46b765e9fb85c4ef8a6295b07cf29b87907425103d76518a7f  $site/hls.light.min.js" | sha256sum -c -
           python integrations/browser-extension/build.py "$site/standard" --standard
+          python tests/toolbar_browser.py chrome --packages "$site/standard"
+          python tests/toolbar_browser.py firefox --packages "$site/standard"
           args=(--web-only --compose-issuer --packages "$site/standard" --hls-player "$site/hls.light.min.js")
           python tests/sharing_frames.py "${args[@]}" firefox
           python tests/sharing_frames.py --web-only --unlinked-import --packages "$site/standard" --hls-player "$site/hls.light.min.js" firefox

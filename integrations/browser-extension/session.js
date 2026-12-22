@@ -191,8 +191,14 @@ async function handle(message) {
   if (action === 'manual') {
     if (run) throw new DeviceAccess.AccessError('Stop private playback before opening a Watch link.');
     if (!source.detected || source.tabId !== message.tabId || source.origin !== message.origin)
-      throw new DeviceAccess.AccessError('Open VEIL on the matching video page first.');
-    void play(message.link, message.key, message.remember === true);
+      throw new DeviceAccess.AccessError('Play the matching preview for a few seconds, then reopen VEIL on that page.');
+    const saved = Vault.get(source.id);
+    if (message.remember && saved && (saved.offline || saved.origin !== source.origin || saved.device))
+      throw new DeviceAccess.AccessError('You already have different access for this video. Uncheck Save to keep it.');
+    // A renewal can only reuse a site-bound key on the original site.
+    const key = message.key || (saved?.offline || saved?.origin === source.origin ? saved?.key : '');
+    if (!key) throw new DeviceAccess.AccessError('Enter the viewing key. Only a link saved for this site can be renewed here.');
+    void play(message.link, key, message.remember === true);
     return;
   }
   const device = devices.find(d => d.ref === ref);

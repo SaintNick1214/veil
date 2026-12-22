@@ -105,17 +105,19 @@
     <div class="empty" id="no-results" hidden>
       <h2>No matches</h2><button class="text" id="clear">Clear search and filters</button>
     </div>
-    <div class="timer">
-      <label for="minutes"><svg aria-hidden="true"><use href="#clock-icon"/></svg>Auto-lock</label>
-      <select id="minutes" aria-describedby="timer-note">
-        <option value="1">1 minute</option>
-        <option value="5">5 minutes</option>
-        <option value="15" selected>15 minutes</option>
-        <option value="30">30 minutes</option>
-        <option value="60">1 hour</option>
-      </select>
+    <div id="idle-settings">
+      <div class="timer">
+        <label for="minutes"><svg aria-hidden="true"><use href="#clock-icon"/></svg>Auto-lock</label>
+        <select id="minutes" aria-describedby="timer-note">
+          <option value="1">1 minute</option>
+          <option value="5">5 minutes</option>
+          <option value="15" selected>15 minutes</option>
+          <option value="30">30 minutes</option>
+          <option value="60">1 hour</option>
+        </select>
+      </div>
+      <p class="hint" id="timer-note">Playing private video keeps the vault unlocked.</p>
     </div>
-    <p class="hint" id="timer-note">Playing private video keeps the vault unlocked.</p>
   </div>
   </section>
 </div>
@@ -153,14 +155,15 @@
 </section>
 <section id="manual" class="page" data-view hidden>
   <h1 tabindex="-1">Separate-key Watch link</h1>
-  <p>For a matching video on its first-party HTTPS site. To save a key for visible frames, use Add access.</p>
+  <p id="watch-help">Play the matching preview on the publisher’s HTTPS site for a few seconds before opening VEIL.</p>
+  <p id="watch-site" dir="ltr"></p>
   <form id="watch" autocomplete="off">
     <label for="grant">Separate-key link</label>
-    <input id="grant" type="password" maxlength="18000" autocomplete="off" spellcheck="false" required>
+    <input id="grant" type="password" aria-describedby="watch-help watch-site" maxlength="18000" autocomplete="off" spellcheck="false" required>
     <label for="key">Viewing key</label>
-    <input id="key" type="password" maxlength="128" autocomplete="off" spellcheck="false">
+    <input id="key" type="password" aria-describedby="watch-renew" maxlength="128" autocomplete="off" spellcheck="false">
     <label class="check"><input id="remember" type="checkbox">Save this link and key for this site</label>
-    <p class="hint">To renew a saved link, use the new link with the key field empty and Save checked.</p>
+    <p class="hint" id="watch-renew">To renew a link saved for this site, leave the key empty and check Save.</p>
     <p role="alert" id="watch-error"></p>
     <button id="start" class="primary">Open in original video position</button>
   </form>
@@ -172,9 +175,10 @@
   <button class="secondary" id="enable" hidden>Resume detection on all websites</button>
   <button class="secondary" id="disable" hidden>Pause detection on all websites</button>
   <h2>Device vault</h2>
-  <p>Set auto-lock in My vault. Closing VEIL keeps playback going. Locking or restarting the browser ends the session.</p>
+  <div id="settings-timer"></div>
+  <p>Playback continues when you close VEIL. Locking or restarting the browser stops it.</p>
   <h2>Online grants</h2>
-  <p>VEIL checks each new play with the issuer. Website access never expands the approved sites.</p>
+  <p>Each new play needs issuer approval. Website access can’t expand a grant’s scope.</p>
   <footer><a href="VEIL-license.txt" target="_blank" rel="noopener">Viewer license</a> · <a href="notices.txt" target="_blank" rel="noopener">Notices</a> · {{VERSION}}</footer>
 </section>
 </main>

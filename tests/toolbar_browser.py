@@ -170,6 +170,12 @@ def fresh(name, binary, packages, root, check_idle):
         create_vault(d, password)
         assert el("empty").is_displayed() and el("minutes").get_property("value") == "15"
 
+        el("settings").click()
+        assert el("minutes").is_displayed()
+        timer(d, 5)
+        el("back").click()
+        assert el("minutes").is_displayed() and el("minutes").get_property("value") == "5"
+
         # The passive tab shares the extension origin, but isn't the popup.
         assert popup(d, """
             return new Promise(resolve=>{

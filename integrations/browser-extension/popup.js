@@ -57,6 +57,7 @@ function resetPrivateFields() {
   $('edit-access').hidden = true;
   $('deviceInvite').value = '';
   $('watch').reset();
+  $('watch-site').textContent = '';
   $('review').replaceChildren();
   $('scope').replaceChildren();
   $('remove').onclick = $('use').onclick = $('forget').onclick = $('cancel').onclick = null;
@@ -77,6 +78,9 @@ function navigate(next) {
     ui.notice('');
   }
   screen = next;
+  // One control and one preference, reachable from either screen.
+  const timer = screen === 'preferences' && model?.mode === 'open' ? $('settings-timer') : $('library');
+  if ($('idle-settings').parentElement !== timer) timer.append($('idle-settings'));
   for (const view of document.querySelectorAll('[data-view]')) view.hidden = view.id !== screen;
   $('back').hidden = screen === 'home';
   document.querySelector('.wordmark').hidden = screen !== 'home';
@@ -89,7 +93,10 @@ function navigate(next) {
   } else {
     $(screen).querySelector('h1').focus({preventScroll:true});
     if (screen === 'import') $('deviceInvite').focus();
-    if (screen === 'manual') $('grant').focus();
+    if (screen === 'manual') {
+      $('watch-site').textContent = context.origin || '';
+      $('grant').focus();
+    }
   }
 }
 $('back').onclick = () => navigate(screen === 'manual' ? 'import' : 'home');

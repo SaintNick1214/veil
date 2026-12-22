@@ -254,6 +254,14 @@ footer { font-size: .86rem; text-align: center; margin-top: 1.6rem; color: var(-
 .popup #notice { margin-top: .45rem; }
 .popup #saved small { font-size: .83rem; }
 .popup .timer { padding-top: .88rem; }
+#preferences { padding-top: .95rem; }
+#preferences h2 { margin-top: .9rem; }
+#preferences button { margin-top: .26rem; }
+#preferences p { margin-block: .5rem; }
+#preferences footer { margin-top: .9rem; }
+#settings-timer .timer { border: 0; padding-top: .55rem; }
+#settings-timer label { margin: 0; }
+#settings-timer .hint { margin-top: .35rem; }
 .popup .now { border-bottom: 1px solid var(--line); padding: .5rem 0 .72rem; }
 .popup .now button.text { font-size: .84rem; min-height: 32px; margin-right: -.45rem; }
 .popup #source { font-size: .87rem; flex: 1; }
