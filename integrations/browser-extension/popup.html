@@ -1,4 +1,185 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><title>VEIL</title><link rel="stylesheet" href="ui.css">
-<body class="popup"><p id="status" role="status">Opening VEIL…</p>
-<script src="origins.js"></script><script src="sites.js"></script><script src="detect.js"></script><script src="popup.js"></script></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VEIL · Device vault</title>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body class="popup">
+<main>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="lock-icon" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></symbol>
+  <symbol id="settings-icon" viewBox="0 0 24 24"><path d="M3 6h9m4 0h5M3 12h3m4 0h11M3 18h11m4 0h3"/><circle cx="14" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></symbol>
+  <symbol id="search-icon" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="key-icon" viewBox="0 0 24 24"><path d="M14 14a6 6 0 1 0-4-4l-7 7v4h4v-3h3v-2z"/><circle cx="16" cy="8" r="1"/></symbol>
+  <symbol id="grant-icon" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 5 9 8 11 3-2 8-6 8-11V5zM9 11l2 2 4-4"/></symbol>
+  <symbol id="screen-icon" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 9 5 3-5 3z"/></symbol>
+  <symbol id="clock-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="plus-icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="back-icon" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+  <symbol id="next-icon" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+</svg>
+<header class="bar">
+  <button class="text" id="back" type="button" hidden><svg aria-hidden="true"><use href="#back-icon"/></svg>Back</button>
+  <img class="wordmark" src="veil.svg" alt="VEIL" width="106" height="30">
+  <div class="actions">
+    <span id="state" role="status">Checking…</span>
+    <button class="secondary" id="lock" type="button" hidden title="Lock vault and stop private playback">
+      <svg aria-hidden="true"><use href="#lock-icon"/></svg>Lock
+    </button>
+    <button class="icon" id="settings" type="button" aria-label="Settings" title="Settings">
+      <svg aria-hidden="true"><use href="#settings-icon"/></svg>
+    </button>
+  </div>
+</header>
+<p id="notice" role="status"></p>
+<div id="home" data-view>
+  <section id="website-access" aria-labelledby="website-title" hidden>
+    <h2 id="website-title">Website access needed</h2>
+    <p id="website-help">Let VEIL check visible videos locally on all websites. Your vault lock and each grant’s approved sites stay the same.</p>
+    <button id="allow-websites" class="secondary" aria-describedby="website-help">Allow access to all websites</button>
+    <p id="website-action" role="status"></p>
+  </section>
+  <section class="now" aria-labelledby="playback-title" hidden>
+    <div class="bar">
+      <h2 id="playback-title"><svg aria-hidden="true"><use href="#screen-icon"/></svg><span id="source" dir="ltr">Playback</span></h2>
+      <button class="text" id="stop" hidden>Stop playback</button>
+    </div>
+    <p id="status" role="status"></p>
+    <details id="diagnostics" hidden>
+      <summary>Playback details</summary>
+      <p id="object" dir="ltr"></p>
+      <p id="visible-progress"></p>
+      <p id="frame-proof"></p>
+      <button class="text" id="retry" type="button" hidden>Check saved access again</button>
+    </details>
+  </section>
+  <section class="vault">
+  <form id="vault-form" autocomplete="off" hidden novalidate>
+    <img class="art" src="vault-art.svg" alt="" width="260" height="118">
+    <h1 id="welcome">Unlock your vault</h1>
+    <p id="vault-note"></p>
+    <label for="pass" id="pass-label">Vault password</label>
+    <input id="pass" type="password" required minlength="12" maxlength="512"
+           autocomplete="current-password" aria-describedby="vault-note auth-error" spellcheck="false">
+    <div id="confirm-label" hidden>
+      <label for="confirm">Confirm password</label>
+      <input id="confirm" type="password" maxlength="512" autocomplete="new-password"
+             aria-describedby="auth-error" spellcheck="false">
+    </div>
+    <p id="auth-error" role="alert"></p>
+    <button id="unlock" class="primary" type="submit">Unlock vault</button>
+    <p class="hint" id="recovery"></p>
+  </form>
+  <div id="library" hidden>
+    <div class="bar intro">
+      <h1 tabindex="-1" id="vault-title">My vault</h1>
+      <button id="add" class="primary" type="button">
+        <svg aria-hidden="true"><use href="#plus-icon"/></svg>Add access
+      </button>
+    </div>
+    <div id="tools" hidden>
+      <label class="search">
+        <svg aria-hidden="true"><use href="#search-icon"/></svg>
+        <span class="sr-only">Search keys and grants by video ID, issuer or site</span>
+        <input id="search" type="search" placeholder="Search by video ID, issuer or site" maxlength="255"
+               autocomplete="off" spellcheck="false" aria-controls="saved">
+      </label>
+      <div class="filters" role="group" aria-label="Filter saved access">
+        <button data-kind="all" aria-pressed="true" aria-controls="saved">All <span></span></button>
+        <button data-kind="key" aria-pressed="false" aria-controls="saved">Keys <span></span></button>
+        <button data-kind="grant" aria-pressed="false" aria-controls="saved">Grants <span></span></button>
+      </div>
+    </div>
+    <ul id="saved" aria-label="Saved access"></ul>
+    <p class="sr-only" role="status" id="results"></p>
+    <div class="empty" id="empty" hidden>
+      <div class="tiles" aria-hidden="true">
+        <svg><use href="#key-icon"/></svg><svg><use href="#grant-icon"/></svg>
+      </div>
+      <h2>No saved access yet</h2>
+      <p>Choose <strong>Add access</strong> to paste a viewing key or a grant from the owner.</p>
+    </div>
+    <div class="empty" id="no-results" hidden>
+      <h2>No matches</h2><button class="text" id="clear">Clear search and filters</button>
+    </div>
+    <div class="timer">
+      <label for="minutes"><svg aria-hidden="true"><use href="#clock-icon"/></svg>Auto-lock</label>
+      <select id="minutes" aria-describedby="timer-note">
+        <option value="1">1 minute</option>
+        <option value="5">5 minutes</option>
+        <option value="15" selected>15 minutes</option>
+        <option value="30">30 minutes</option>
+        <option value="60">1 hour</option>
+      </select>
+    </div>
+    <p class="hint" id="timer-note">Playing private video keeps the vault unlocked.</p>
+  </div>
+  </section>
+</div>
+<section id="import" class="page" data-view hidden>
+  <h1 tabindex="-1" id="add-title">Add access</h1>
+  <div id="paste">
+  <p id="paste-help">Paste an ODRK2 key, a Watch link with its key, or a grant invitation. Previewing stays local.</p>
+  <label for="deviceInvite">Grant link or viewing key</label>
+  <input id="deviceInvite" type="password" autocomplete="off" maxlength="65536" spellcheck="false"
+         aria-describedby="paste-help import-error" placeholder="Paste private access">
+  </div>
+  <p id="deviceNote" role="status"></p>
+  <dl id="review"></dl>
+  <p id="publicationNotice" class="hint" hidden>Check these addresses with the owner. Trusting sends the issuer your invitation code and public device keys. New plays send a video ID and device proof.</p>
+  <label class="check" id="replace-label" hidden><input type="checkbox" id="replace">Replace the saved access for this video</label>
+  <p id="import-error" role="alert"></p>
+  <button class="primary" id="deviceJoin" disabled>Save access</button>
+  <button class="text" type="button" id="edit-access" hidden>Paste a different item</button>
+  <button class="text" type="button" id="show-watch">Use a separate-key Watch link</button>
+</section>
+<section id="item" class="page" data-view hidden>
+  <h1 id="item-title" tabindex="-1"></h1>
+  <dl id="scope"></dl>
+  <p id="item-hint"></p>
+  <p id="item-error" role="alert"></p>
+  <button id="use" class="primary" type="button" hidden>Use on site</button>
+  <button id="forget" type="button" class="danger">Forget access</button>
+  <div id="confirm-forget" hidden>
+    <p id="forget-warning" role="alert"></p>
+    <div class="bar">
+      <button id="cancel" class="secondary">Cancel</button>
+      <button id="remove" class="danger" aria-describedby="forget-warning">Remove access</button>
+    </div>
+  </div>
+</section>
+<section id="manual" class="page" data-view hidden>
+  <h1 tabindex="-1">Separate-key Watch link</h1>
+  <p>For a matching video on its first-party HTTPS site. To save a key for visible frames, use Add access.</p>
+  <form id="watch" autocomplete="off">
+    <label for="grant">Separate-key link</label>
+    <input id="grant" type="password" maxlength="18000" autocomplete="off" spellcheck="false" required>
+    <label for="key">Viewing key</label>
+    <input id="key" type="password" maxlength="128" autocomplete="off" spellcheck="false">
+    <label class="check"><input id="remember" type="checkbox">Save this link and key for this site</label>
+    <p class="hint">To renew a saved link, use the new link with the key field empty and Save checked.</p>
+    <p role="alert" id="watch-error"></p>
+    <button id="start" class="primary">Open in original video position</button>
+  </form>
+</section>
+<section id="preferences" class="page" data-view hidden>
+  <h1 tabindex="-1">Settings</h1>
+  <h2>Website detection</h2>
+  <p id="detection-note"></p>
+  <button class="secondary" id="enable" hidden>Resume detection on all websites</button>
+  <button class="secondary" id="disable" hidden>Pause detection on all websites</button>
+  <h2>Device vault</h2>
+  <p>Set auto-lock in My vault. Closing VEIL keeps playback going. Locking or restarting the browser ends the session.</p>
+  <h2>Online grants</h2>
+  <p>VEIL checks each new play with the issuer. Website access never expands the approved sites.</p>
+  <footer><a href="VEIL-license.txt" target="_blank" rel="noopener">Viewer license</a> · <a href="notices.txt" target="_blank" rel="noopener">Notices</a> · {{VERSION}}</footer>
+</section>
+</main>
+<script src="origins.js"></script><script src="sites.js"></script><script src="detect.js"></script>
+<script src="access.js"></script><script src="device.js"></script><script src="idle.js"></script>
+<script src="vault-ui.js"></script><script src="popup.js"></script>
+</body>
+</html>

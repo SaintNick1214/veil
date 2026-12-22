@@ -1,6 +1,9 @@
 'use strict'
-// ODRB v2. A signed HTTP grant goes to the store. The AES key stays in this page.
+// ODRB v2. A signed HTTP grant goes to the store. The AES key stays local.
 const ByteWatch=(()=>{
+  // The extension background provides a static module. Watch loads the
+  // same pinned implementation on demand in its document.
+  const hashes=()=>typeof veilHashes==='undefined' ? import('./sha2.js') : veilHashes
   const HEADER=552, TAG=16
   const utf8=new TextDecoder('utf-8',{fatal:true})
   const hex=bytes=>Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('')
@@ -94,7 +97,7 @@ const ByteWatch=(()=>{
   }
 
   async function open(link,secret,signal,readRecord=read){
-    if(!window.isSecureContext||!crypto.subtle)throw Error('Use HTTPS or localhost to open Watch.')
+    if(!(globalThis.isSecureContext ?? globalThis.window?.isSecureContext)||!crypto.subtle)throw Error('Use HTTPS or localhost to open Watch.')
     const key=secret instanceof CryptoKey ? secret : await importKey(link,secret)
     secret='';delete link.key
     const {output,total}=await readRecord(link.url,signal,0,HEADER)
@@ -111,7 +114,9 @@ const ByteWatch=(()=>{
     }
     const tracks=manifest(await decrypt(0,output.subarray(24)),total)
     const media=tracks.play||tracks.original
-    if(!document.createElement('video').canPlayType(media.mime)||media.mime==='application/octet-stream')
+    // The MV3 service worker has no DOM. Its isolated video frame checks
+    // the codec before the host player can be replaced.
+    if(media.mime==='application/octet-stream'||(typeof document!=='undefined'&&!document.createElement('video').canPlayType(media.mime)))
       throw Error('This original needs a compatible MP4 playback copy. The sender can add one during encryption.')
     const cache=new Map()
     // Safari can reopen overlapping ranges while seeking. Keep a bounded
@@ -149,7 +154,7 @@ const ByteWatch=(()=>{
     }
     signal.addEventListener('abort',()=>cache.clear(),{once:true})
     async function blob(track){
-      const {sha256}=await import('./sha2.js')
+      const {sha256}=await hashes()
       const sha=sha256.create(),parts=[]
       for(let i=0;i<track.count;i++){
         const bytes=await record(track,i)
@@ -304,7 +309,7 @@ const ByteWatch=(()=>{
     await record(media,0)
     signal.throwIfAborted()
     async function verify(){
-      const {sha256}=await import('./sha2.js')
+      const {sha256}=await hashes()
       const hash=sha256.create()
       for(let i=0;i<media.count;i++){
         const bytes=await record(media,i)

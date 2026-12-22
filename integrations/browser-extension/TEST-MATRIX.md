@@ -1,5 +1,19 @@
 # Browser verification matrix
 
+## Toolbar development revision 0.5.6.1
+
+Use the [toolbar checks](../../docs/standard-extension.md#toolbar-checks) with a clean profile and a copy of the 0.5.6 packages. The tests open real action panels. The configuration document is used only when preparing an older profile. All media in the checks below is synthetic.
+
+| Scenario | Observed result |
+| --- | --- |
+| Chrome for Testing 149 and Firefox 162 | Created a vault, checked password mismatch and wrong-password recovery, saved multiple viewing keys from raw text and Watch links, previewed grant scope, filtered and searched, cancelled replacement, forgot an entry, locked and unlocked. Browser restart retained encrypted entries and preferences. An existing 0.5.6 vault and its paused setting survived the upgrade. |
+| Idle and keyboard | One minute of inactivity locked each browser. Tab reached both password fields, Enter opened Add access and returning to the vault restored focus. Automated axe-core 4.14.1 checks found no violations across setup, unlock, empty and populated vaults, add, key review, details and settings. A manual screen reader session remains to be checked. |
+| Independent key playback | Both browsers restored the matching carrier in place with sound, captions and seeks. Ordinary media, unsupported frames, wrong keys and unreadable cross-origin frames stayed native. |
+| Firefox running update | Loaded 0.5.5 with access withheld. Declined Firefox’s real website prompt and reopened the toolbar. **Website access needed** remained visible with the original key intact. Approval on an explicit retry and reload restored playback without another import. Removing permission stopped restoration. |
+| Firefox direct grant | An enrollment created in 0.5.6 worked after the update without another invitation. Tested fresh enrollment, restart, MP4 and HLS playback, issuer outage, revocation, device removal and a separate independent key. A 68-second run checked picture, sound, captions and seeking on both deliveries. |
+
+For the prompt use the [running update test](../../docs/standard-extension.md#all-websites-test). For the grant upgrade use the [direct frame test](../../docs/standard-extension.md#direct-frame-matrix) with `--previous-packages build/previous-056`. Historical site and server results below describe their named builds.
+
 ## Standard extension 0.5.6
 
 Starting with 0.5.4, VEIL requests website access at installation. Run the [all-websites check](../../docs/standard-extension.md#all-websites-test) with the same unmodified package on both loopback hostnames. Confirm a single offline key works on both without a site prompt, including after restart and unlock. Check that pause and Forget restore the native experience.

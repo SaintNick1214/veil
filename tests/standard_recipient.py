@@ -1,11 +1,13 @@
 """Fresh-profile WebDriver checks for a deployment-independent, permissioned package."""
 
 import hashlib
+import json
 import os
 import secrets
 import shutil
 import subprocess
 import time
+import zipfile
 from contextlib import contextmanager
 from urllib.parse import urlsplit
 
@@ -15,6 +17,10 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.firefox.service import Service as Firefox
 from selenium.webdriver.support.ui import WebDriverWait
+from extension_ui import (
+    Control, add_access, close_action, create_vault, forget, open_action, open_toolbar,
+    popup, toolbar_switch,
+)
 
 
 def trusted(directory, ca):
@@ -31,6 +37,12 @@ def trusted(directory, ca):
 @contextmanager
 def client(name, binary, packages, root, ca):
     profile = root / "user"
+    if name == "firefox":
+        with zipfile.ZipFile(next(packages.glob("*.xpi"))) as archive:
+            manifest = json.loads(archive.read("manifest.json"))
+    else:
+        manifest = json.loads((packages / name / "manifest.json").read_text())
+    legacy = manifest["version"] == "0.4.0" or bool(manifest.get("options_ui"))
     if name == "chrome":
         assert os.environ.get("VEIL_DISPOSABLE_XVFB") == "1"
         options = webdriver.ChromeOptions()
@@ -86,18 +98,23 @@ def client(name, binary, packages, root, ca):
                     "arguments"
                 ]
             )
-            web = d.current_window_handle
-            d.switch_to.new_window("tab")
             ident = (
                 hashlib.sha256(os.fsencode(ext))
                 .hexdigest()[:32]
                 .translate(str.maketrans("0123456789abcdef", "abcdefghijklmnop"))
             )
-            d.get("chrome-extension://" + ident + "/player.html")
+            url = "chrome-extension://" + ident + "/"
+        else:
+            url = None
+            d.install_addon(str(next(packages.glob("*.xpi"))), temporary=True)
+        if not legacy:
+            web, vault = open_toolbar(d, name, url)
+        elif url:
+            web = d.current_window_handle
+            d.switch_to.new_window("tab")
+            d.get(url + "player.html")
             vault = d.current_window_handle
         else:
-            d.install_addon(str(next(packages.glob("*.xpi"))), temporary=True)
-
             def welcome(driver):
                 for handle in driver.window_handles:
                     driver.switch_to.window(handle)
@@ -110,10 +127,14 @@ def client(name, binary, packages, root, ca):
             d.switch_to.new_window("tab")
             web = d.current_window_handle
             d.switch_to.window(vault)
-        WebDriverWait(d, 15).until(
-            lambda x: x.find_element(By.ID, "unlock").is_displayed()
-        )
+        if legacy:
+            WebDriverWait(d, 15).until(
+                lambda x: x.find_element(By.ID, "unlock").is_displayed()
+            )
         yield d, web, vault
+        if not legacy and d.current_window_handle == vault:
+            close_action(d)
+            d.switch_to.window(web)
     finally:
         driver.quit()
 
@@ -167,18 +188,27 @@ def accept(d, name, entry, first, password):
     )
     if first:
         assert hosts(d) == (set() if legacy else ALL_SITES)
-        el("pass").send_keys(password)
-        el("confirm").send_keys(password)
+        if legacy:
+            el("pass").send_keys(password)
+            el("confirm").send_keys(password)
     start = hosts(d)
-    el("deviceInvite").send_keys(entry["code"])
-    assert el("deviceJoin").is_enabled() and entry["issuer"] in el("deviceJoin").text
-    assert all(entry[k] in el("deviceNote").text for k in ("issuer", "store", "origin"))
+    if legacy:
+        el("deviceInvite").send_keys(entry["code"])
+        assert entry["issuer"] in el("deviceJoin").text
+    else:
+        el = lambda key: Control(d, key)
+        add_access(d)
+        el("deviceInvite").fill(entry["code"])
+        assert el("deviceJoin").text == "Trust and save"
+    assert el("deviceJoin").is_enabled()
+    review = el("deviceNote" if legacy else "review").text
+    assert all(entry[k] in review for k in ("issuer", "store", "origin"))
     assert hosts(d) == start
     el("deviceJoin").click()
     if legacy:
         approve(d, name)
     try:
-        WebDriverWait(d, 25).until(lambda _: "Grant saved" in el("deviceNote").text)
+        WebDriverWait(d, 25).until(lambda _: "Grant saved" in el("deviceNote" if legacy else "notice").text)
     except Exception:
         print("Enrollment status", el("deviceNote").text[:95], flush=True)
         raise
@@ -232,12 +262,19 @@ def profile_check(
     with client(name, binary, packages, profile, ca) as (d, web, vault):
         handles = set(d.window_handles)
         js = d.execute_script
-        el = lambda key: d.find_element(By.ID, key)
+        legacy = mode == "before"
+        switch = d.switch_to.window if legacy else toolbar_switch(d, name, vault)
+
+        def el(key):
+            if not legacy and d.current_window_handle == vault:
+                return Control(d, key)
+            return d.find_element(By.ID, key)
+
         wait = lambda fn: WebDriverWait(d, 25, poll_frequency=0.2).until(lambda _: fn())
         version = js(
             "return (globalThis.browser??chrome).runtime.getManifest().version"
         )
-        assert version == ("0.4.0" if mode == "before" else "0.5.6")
+        assert version == ("0.4.0" if mode == "before" else "0.5.6.1")
         initial = set() if mode == "before" else ALL_SITES
         actual = hosts(d)
         if mode != "after":
@@ -256,14 +293,25 @@ def profile_check(
             assert not el("confirm").is_displayed()
         if mode in ("recipient", "before"):
             before = action("stats")
+            if mode == "recipient":
+                create_vault(d, password)
+                add_access(d)
             for rejected in (
                 "veil://grant/v1#https%3A%2F%2Fevil.example!" + "x" * 43,
                 "veil://grant/v2#bad!" + "y" * 43,
             ):
-                el("deviceInvite").send_keys(rejected)
+                if legacy:
+                    el("deviceInvite").send_keys(rejected)
+                else:
+                    el("deviceInvite").fill(rejected)
                 assert not el("deviceJoin").is_enabled()
-                el("deviceInvite").clear()
+                if legacy:
+                    el("deviceInvite").clear()
+                else:
+                    el("deviceInvite").fill("")
             assert before == action("stats") and hosts(d) == initial
+            if mode == "recipient":
+                el("back").click()
             if mode == "before":
                 el("deviceInvite").send_keys(entries[0]["code"])
                 assert el("deviceJoin").is_enabled() and action("stats") == before
@@ -282,30 +330,27 @@ def profile_check(
                 assert after[i].get("enroll") == 1 and not after[i].get("libraries")
                 assert after[1 - i] == before[1 - i]
                 before = after
-            # Verify that the first deployment plays even with the second selected.
-            assert len(d.find_elements(By.CSS_SELECTOR, "#deviceChoice option")) == 2
-            assert entries[1]["issuer"] in js(
-                "return document.querySelector('#deviceChoice').selectedOptions[0].text"
-            )
+            if legacy:
+                assert len(d.find_elements(By.CSS_SELECTOR, "#deviceChoice option")) == 2
+            else:
+                assert popup(d, "return el('saved').querySelectorAll('[data-item=grant]').length") == 2
             el("lock").click()
-            if mode == "before":
+            if legacy:
                 print(name, "Two grants saved in 0.4.0 before upgrade", flush=True)
                 return
-            d.refresh()
+            wait(lambda: el("unlock").is_displayed())
+            close_action(d)
+            open_action(d, name)
         if mode != "clean":
             wait(lambda: el("unlock").is_displayed())
-            el("pass").send_keys(password)
+            el("pass").fill(password)
             el("unlock").click()
             wait(lambda: el("lock").is_displayed())
-            wait(
-                lambda: (
-                    len(d.find_elements(By.CSS_SELECTOR, "#deviceChoice option")) == 2
-                )
-            )
-            js(
-                "const s=document.querySelector('#deviceChoice');s.selectedIndex=[...s.options].findIndex(o=>o.text.includes(arguments[0]));s.dispatchEvent(new Event('change'))",
-                entries[1]["issuer"],
-            )
+            assert popup(d, "return el('saved').querySelectorAll('[data-item=grant]').length") == 2
+            for entry in entries:
+                el("search").fill(entry["issuer"])
+                assert popup(d, "return el('saved').querySelectorAll('[data-item=grant]').length") == 1
+            el("search").fill("")
 
         def visible(selector):
             return next(
@@ -321,7 +366,7 @@ def profile_check(
             entry = entries[i]
             before = action("stats")
             origin = entry["origin"]
-            d.switch_to.window(web)
+            switch(web)
             url = origin + "/web/index.html#!/details?id=" + entry["item"]
             d.get(url)
             assert js(
@@ -377,7 +422,7 @@ def profile_check(
                     )
                 except Exception:
                     print("Aggregate counts", action("stats"), flush=True)
-                    d.switch_to.window(vault)
+                    switch(vault)
                     print("Player status", el("status").text[:95], flush=True)
                     raise
                 assert set(d.window_handles) == handles
@@ -534,7 +579,7 @@ def profile_check(
                             ),
                             flush=True,
                         )
-                        d.switch_to.window(vault)
+                        switch(vault)
                         print(
                             "Player status",
                             el("status").text[:95],
@@ -569,11 +614,11 @@ def profile_check(
                 flush=True,
             )
             d.get("about:blank")
-            d.switch_to.window(vault)
+            switch(vault)
             if allowed:
                 wait(lambda: not el("stop").is_displayed())
             elif mode == "clean" and entry.get("late_start"):
-                assert "first group is missing" in el("object").text
+                assert "first group is missing" in el("status").text
                 assert "Play from the beginning" in el("status").text
                 print(
                     name,
@@ -593,20 +638,11 @@ def profile_check(
                 assert all(
                     v.get("enroll") == 1 and v["issue"] == 1 for v in action("stats")
                 )
-                print(name, "PASS 0.4.0 to 0.5.6 with no new enrollment", flush=True)
+                print(name, "PASS 0.4.0 to toolbar preview with no new enrollment", flush=True)
             for i in range(2):
-                el("deviceForget").click()
-                wait(lambda: d.switch_to.alert).accept()
-                wait(
-                    lambda i=i: (
-                        len(
-                            d.find_elements(
-                                By.CSS_SELECTOR, "#deviceChoice option:not([value=''])"
-                            )
-                        )
-                        == 1 - i
-                    )
-                )
+                forget(d, "grant")
+                wait(lambda i=i: popup(d,
+                    "return el('saved').querySelectorAll('[data-item=grant]').length") == 1-i)
                 assert hosts(d) == actual
             assert js(
                 "return (globalThis.browser??chrome).storage.local.get(null).then(t=>!Object.keys(t.directItems).length && !Object.keys(t.enabled||{}).length)"

@@ -27,11 +27,11 @@ This is **source-available software for individual, noncommercial use**. Read th
 
 ## Play a VEIL upload on YouTube or Plex Web
 
-**[Extension 0.5.6 setup and first test](docs/wiki/YouTube.md)** · The [shared development branch](https://github.com/SaintNick1214/veil/tree/feature/browser-extension) contains the source for unsigned Chrome and Firefox review builds. The VEIL 6.2.0 desktop downloads do not include the extension.
+**[Extension toolbar preview and first test](docs/wiki/YouTube.md)** · The [shared development branch](https://github.com/SaintNick1214/veil/tree/feature/browser-extension) contains the source for unsigned Chrome and Firefox review builds. The VEIL 6.2.0 desktop downloads do not include the extension.
 
 The owner confirmed playback in the original player on one YouTube upload with 0.5.2 and on both local and [hosted Plex Web](https://app.plex.tv/desktop/) with 0.5.5 in Chrome and Firefox. [Check the evidence by version](integrations/browser-extension/TEST-MATRIX.md#what-has-been-checked). Results depend on how the host delivers each rendition.
 
-Open VEIL, approve website access if prompted and unlock the vault. In **Shared access**, save the matching viewing key or verify the issuer and sites on a direct invitation. Keep the vault open and play from the beginning. Without access the ordinary carrier remains visible. The [standard player](integrations/browser-extension/README.md) checks visible frames locally and provides no upload or download service.
+Open **VEIL** from the toolbar and unlock the vault. Choose **Add access** to save a viewing key or review the issuer and sites on a direct invitation. If prompted, grant browser website access separately. Close the popup and play from the beginning. Without access the ordinary carrier remains visible. The [standard player](integrations/browser-extension/README.md) checks visible frames locally and provides no upload or download service.
 
 ## Revocable sharing
 

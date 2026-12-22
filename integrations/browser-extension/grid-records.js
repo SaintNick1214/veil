@@ -126,30 +126,23 @@ async function streamRendered(placement,signal,access) {
   const config = await mediaConfig(VEIL_SURFACE,origin);
   if (!config?.rendered || !config.progressive ||
       !config.surfaces[origin]?.includes(origin)) throw Error();
-  let available=0,channel='',placed=false;
-  const started=performance.now();
-  const proof=document.createElement('details');
-  proof.id='frame-progress';
-  proof.style.overflowWrap='anywhere';
-  const summary=document.createElement('summary'),progress=document.createElement('p');
-  const digests=document.createTextNode('');
-  proof.append(summary,progress,digests);
-  $('status').after(proof);
-  signal.addEventListener('abort',()=>proof.remove(),{once:true});
+  const proof=playbackProof(signal);
+  let channel='';
   const source=receiveGridRecords(placement,signal,(arrived,size,label)=>{
-    available=arrived;
+    proof.arrived=arrived;
+    proof.size=size;
     channel=label;
     if (arrived===size) performance.mark('veil-grid-received');
-    progress.textContent='Recovered '+arrived+' of '+size+' encrypted bytes from visible frames.';
+
   });
-  summary.textContent='Verifying the first records…';
+  statusText('Verifying the first records…');
   const output=await ByteWatch.prepareGridStream(id,source,access.key,signal);
   access.key=null;
   signal.throwIfAborted();
-  summary.textContent='First record verified. Checking the rest of the movie…';
+  statusText('First record verified. Checking the rest of the movie…');
   const finish=async()=>{
     const original=await output.verify();
-    const {sha256}=await import('./sha2.js');
+    const {sha256}=veilHashes;
     const digest=sha256.create();
     for(let start=0;start<source.size;start+=262144) {
       signal.throwIfAborted();
@@ -157,12 +150,8 @@ async function streamRendered(placement,signal,access) {
     }
     const encrypted=Array.from(digest.digest(),x=>x.toString(16).padStart(2,'0')).join('');
     signal.throwIfAborted();
-    summary.textContent='Verified from visible frames · '+channel+' layer';
-    digests.textContent='Encrypted SHA-256 '+encrypted+' · Video SHA-256 '+original;
+    proof.digest={layer:channel,encrypted,original};
     performance.mark('veil-grid-verified');
-    proof.id='frame-proof';
-    proof.dataset.completeBeforePlacement=String(!placed);
-    proof.dataset.completeMs=String(Math.round(performance.now()-started));
   };
   // Continue authenticating in sequence even if the owner seeks past a
   // damaged record. Abort and remove the private player on any failure.
@@ -178,8 +167,4 @@ async function streamRendered(placement,signal,access) {
   },statusText);
   signal.throwIfAborted();
   performance.mark('veil-grid-placed');
-  placed=true;
-  proof.dataset.placementMs=String(Math.round(performance.now()-started));
-  proof.dataset.bytesAtPlacement=String(available);
-  proof.dataset.total=String(source.size);
 }

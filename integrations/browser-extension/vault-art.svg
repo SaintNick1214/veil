@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 118" fill="none">
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#ff6760"/><stop offset=".42" stop-color="#ff944e"/><stop offset="1" stop-color="#ffd986"/>
+    </linearGradient>
+    <linearGradient id="steel" x1="0" x2="1" y1=".6" y2="0">
+      <stop stop-color="#9b6c54"/><stop offset=".54" stop-color="#fff4d9"/><stop offset="1" stop-color="#ffbe79"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#ff772b" stop-opacity=".19"/><stop offset="1" stop-color="#ff772b" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dust" width="12" height="12" patternUnits="userSpaceOnUse">
+      <rect x="4" y="4" width="2" height="2" fill="#fdd1a0" opacity=".2"/>
+    </pattern>
+  </defs>
+  <ellipse cx="130" cy="64" rx="127" ry="53" fill="url(#glow)"/>
+  <rect x="16" y="16" width="228" height="84" fill="url(#dust)"/>
+  <path d="M109 55V41a21 21 0 0 1 42 0v14" stroke="url(#steel)" stroke-width="10"/>
+  <rect x="97" y="50" width="66" height="54" rx="12" fill="#8f4631"/>
+  <rect x="97" y="46" width="66" height="54" rx="12" fill="url(#body)"/>
+  <path d="M103 51Q105 48 110 48H150Q156 48 159 54" stroke="#fff0cd" stroke-width="2" opacity=".65"/>
+  <path d="M124 62Q122 61 122 64V82Q122 85 124 84L141 74Q143 73 141 72Z" fill="#351d1d"/>
+  <path fill="#ff6561" d="M58 41h6v6h-6zM82 56h9v9h-9zM185 23h8v8h-8zM208 65h6v6h-6z"/>
+  <path fill="#ff914f" d="M70 48h9v9h-9zM58 77h5v5h-5zM170 72h9v9h-9zM185 83h5v5h-5zM212 39h5v5h-5z"/>
+  <path fill="#ffc266" d="M82 76h8v8h-8zM39 61h5v5h-5zM82 24h5v5h-5zM171 40h8v8h-8zM191 54h8v8h-8z"/>
+</svg>

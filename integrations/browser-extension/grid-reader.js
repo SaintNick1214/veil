@@ -1,5 +1,5 @@
 'use strict';
-// Top-level extension page only. A content script can send candidate
+// Private extension background only. A content script can send candidate
 // ciphertext. It never receives a key, clear bytes or a signed locator.
 class GridReadError extends Error {}
 function observeObject(placement,signal,onProgress) {
@@ -96,14 +96,7 @@ async function playRendered(placement,signal) {
     // Nonsecret checksums for test comparison. Keep them inside the vault
     // and remove them immediately when the viewing session closes.
     performance.mark('veil-grid-verified');
-    const proof=document.createElement('details');
-    proof.id='frame-proof';
-    const summary=document.createElement('summary');
-    summary.textContent='Verified from visible frames · '+layer+' layer';
-    proof.append(summary,document.createTextNode('Encrypted SHA-256 '+encrypted+' · Video SHA-256 '+original));
-    proof.style.overflowWrap='anywhere';
-    $('status').after(proof);
-    signal.addEventListener('abort',()=>proof.remove(),{once:true});
+    playbackProof(signal).digest = {layer,encrypted,original};
   } finally {
     object?.fill(0);
     access.key=null;

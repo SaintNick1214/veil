@@ -5,7 +5,7 @@ const Vault = (() => {
   const random = n => crypto.getRandomValues(new Uint8Array(n));
   const aad = bytes.encode('VEIL local vault v1 / PBKDF2-SHA256-600000 / AES-256-GCM');
   const read = async () => (await api.storage.local.get('vault')).vault;
-  let state = null, epoch = 0;
+  let state = null, epoch = 0, active = () => true;
   function lock() { state = null; ++epoch; }
   async function derive(passphrase, salt) {
     const material = bytes.encode(passphrase);
@@ -58,7 +58,7 @@ const Vault = (() => {
   async function change(id, entry) {
     const snapshot = state;
     await navigator.locks.request('veil-vault', async () => {
-      if (!snapshot || !isID(id) || (await read())?.box !== snapshot.box || snapshot !== state) throw Error();
+      if (!active() || !snapshot || !isID(id) || (await read())?.box !== snapshot.box || snapshot !== state) throw Error();
       const entries = {...snapshot.entries};
       if (entry) entries[id] = entry;
       else delete entries[id];
@@ -67,10 +67,11 @@ const Vault = (() => {
   }
   return {
     lock, unlock, change,
+    guard: check => { active = check; },
     exists: async () => (await read()) !== undefined,
-    current: async () => !!state && (await read())?.box === state?.box && !!state,
-    unlocked: () => !!state,
-    get: id => isID(id) && state?.entries[id],
-    ids: () => Object.keys(state?.entries ?? {}),
+    current: async () => !!state && active() && (await read())?.box === state?.box && !!state && active(),
+    unlocked: () => !!state && active(),
+    get: id => isID(id) && active() && state?.entries[id],
+    ids: () => active() ? Object.keys(state?.entries ?? {}) : [],
   };
 })();

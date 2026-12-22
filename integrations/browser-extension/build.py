@@ -9,7 +9,9 @@ import zipfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-VERSION = "0.5.6"
+# A distinct review revision makes Chrome replace the old worker when a
+# developer upgrades an unpacked 0.5.6 directory without changing its ID.
+VERSION = "0.5.6.1"
 
 
 def store_origin(value):
@@ -43,12 +45,11 @@ def build(target):
         "permissions": ["scripting", "storage"],
         "host_permissions": websites,
         "icons": icons,
-        "action": {"default_icon": icons, "default_title": "Open VEIL player", "default_popup": "popup.html"},
-        "options_ui": {"page": "player.html", "open_in_tab": True},
+        "action": {"default_icon": icons, "default_title": "Open VEIL vault", "default_popup": "popup.html"},
         "content_security_policy": {"extension_pages": (
             "default-src 'none'; script-src 'self'; style-src 'self'; "
             "connect-src https: http://127.0.0.1:* http://localhost:*; "
-            "img-src 'self'; media-src 'self' blob:; worker-src 'self'; "
+            "img-src 'self'; font-src 'self'; media-src 'self' blob:; worker-src 'self'; "
             "base-uri 'none'; form-action 'none'; frame-ancestors http: https:"
         )},
         "content_scripts": [{
@@ -62,12 +63,19 @@ def build(target):
     files = {n: HERE / n for n in (
         "surface.html", "surface.css", "surface.js", "bridge.js", "placement.js",
         "popup.html", "badges.js", "detect.js", "popup.js", "sites.js", "observe.js",
-        "player.html", "player.js", "vault.js", "ui.css", "access.js", "stream.mjs",
+        "session.js", "player.js", "vault.js", "ui.css", "access.js", "stream.mjs",
+        "vault-ui.js", "idle.js", "vault-art.svg",
         "grid-frames.js", "grid-repair.js", "grid-reader.js", "grid-records.js",
     )}
-    for n in ("bytes.js", "playback-worker.js", "device.js"):
+    for n in ("bytes.js", "device.js"):
         files[n] = ROOT / "viewer" / n
     files.update({path: HERE / path for path in icons.values()})
+    font = ROOT / "node_modules/@fontsource-variable/manrope"
+    files.update({
+        "veil.svg": ROOT / "brand/veil-on-dark.svg",
+        "manrope.woff2": font / "files/manrope-latin-wght-normal.woff2",
+        "manrope-license.txt": font / "LICENSE",
+    })
     hashes = ROOT / "node_modules/@noble/hashes"
     for name in ("sha2.js", "_md.js", "_u64.js", "utils.js"):
         files[name] = hashes / name
@@ -80,15 +88,14 @@ def build(target):
         "notices.txt": ROOT / "THIRD_PARTY.md", "sha256-license.txt": hashes / "LICENSE",
         "mp4-license.txt": mp4 / "LICENSE",
     })
-    welcome = HERE / "welcome.js"
-    if any(p.is_symlink() or not p.is_file() for p in (*files.values(), welcome)):
+    if any(p.is_symlink() or not p.is_file() for p in files.values()):
         raise ValueError("Missing source assets. Run npm ci --ignore-scripts.")
     assets = {name: path.read_bytes() for name, path in files.items()}
     # The store uploader reserves filenames beginning with an underscore.
     for module, dep in [("sha2.js", "_md.js"), ("md.js", "_u64.js")]:
         assets[dep[1:]] = assets.pop(dep)
         assets[module] = assets[module].replace(("./"+dep).encode(), ("./"+dep[1:]).encode())
-    assets["player.html"] = assets["player.html"].replace(b"{{VERSION}}", VERSION.encode())
+    assets["popup.html"] = assets["popup.html"].replace(b"{{VERSION}}", VERSION.encode())
 
     # Reuse the exact existing table, packet CRC and erasure code. Exclude
     # provider code, network clients and the worker entry point entirely.
@@ -110,17 +117,25 @@ def build(target):
     ).encode()
     assets["media-origin.js"] = ("globalThis.veilMediaOrigin=" + json.dumps(config) + ";\n").encode()
 
+    # A single module keeps the same lexical scope in the Chrome MV3
+    # worker and Firefox event page. Service workers require static imports.
+    background = (
+        "origins.js", "sites.js", "badges.js", "detect.js", "vault.js",
+        "access.js", "device.js", "bytes.js", "idle.js", "grid-records.js",
+        "grid-reader.js", "bridge.js", "player.js", "session.js",
+    )
+    module = b"\n;\n".join(assets[name] for name in background)
+    assets["background.mjs"] = b"import * as veilHashes from './sha2.js';\n" + module
+
     target.mkdir(parents=True, exist_ok=False)
     checksums = []
     for browser, suffix in [("chrome", "zip"), ("firefox", "xpi")]:
         package_manifest = manifest.copy()
         contents = assets.copy()
         if browser == "chrome":
-            package_manifest["background"] = {"service_worker": "playback-worker.js"}
-            contents["playback-worker.js"] += b"\nimportScripts('origins.js','sites.js','badges.js');\n"
+            package_manifest["background"] = {"service_worker": "background.mjs", "type": "module"}
         else:
-            package_manifest["background"] = {"scripts": ["origins.js", "sites.js", "badges.js", "welcome.js"]}
-            contents["welcome.js"] = welcome.read_bytes()
+            package_manifest["background"] = {"scripts": ["background.mjs"], "type": "module"}
             package_manifest["browser_specific_settings"] = {"gecko": {
                 "id": "private-player@veil.invalid", "strict_min_version": "142.0",
                 "data_collection_permissions": {"required": [

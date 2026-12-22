@@ -16,12 +16,12 @@ BUILD = ROOT / "integrations/browser-extension/build.py"
 def verify():
     with tempfile.TemporaryDirectory() as tmp:
         a, b = Path(tmp) / "first", Path(tmp) / "repeat"
-        # The default and the published 0.5.6 command must be identical.
+        # The default and the documented review command must be identical.
         subprocess.run([sys.executable, BUILD, a], check=True)
         subprocess.run([sys.executable, BUILD, b, "--standard"], check=True)
         checksums = []
         for name, ext in [("chrome", "zip"), ("firefox", "xpi")]:
-            path = a / f"VEIL-0.5.6-{name}-review.{ext}"
+            path = a / f"VEIL-0.5.6.1-{name}-review.{ext}"
             assert list(a.glob("*." + ext)) == [path]
             assert path.read_bytes() == (b / path.name).read_bytes()
             checksums.append(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}")
@@ -53,13 +53,27 @@ def verify():
                     "progressive": True,
                 }
                 manifest = json.loads(z.read("manifest.json"))
-                assert manifest["version"] == "0.5.6"
-                player = z.read("player.html").decode()
-                assert "0.5.6</footer>" in player
-                assert "Grant link or viewing key" in player
-                assert 'id="allow-websites"' in player
-                assert player.index("access.js") < player.index("device.js")
-                assert player.index("grid-records.js") < player.index("grid-reader.js")
+                assert manifest["version"] == "0.5.6.1"
+                assert not {"options_ui", "options_page"}.intersection(manifest)
+                assert not {"player.html", "welcome.js"}.intersection(z.namelist())
+                assert manifest["action"]["default_popup"] == "popup.html"
+                popup = z.read("popup.html").decode()
+                assert "0.5.6.1</footer>" in popup
+                assert "Grant link or viewing key" in popup
+                assert 'id="allow-websites"' in popup
+                assert popup.index("access.js") < popup.index("device.js")
+                assert {"manrope.woff2", "manrope-license.txt", "veil.svg"} <= set(z.namelist())
+                background = {"type": "module"}
+                if name == "chrome":
+                    background["service_worker"] = "background.mjs"
+                else:
+                    background["scripts"] = ["background.mjs"]
+                assert manifest["background"] == background
+                module = z.read("background.mjs")
+                assert module.index(z.read("grid-records.js")) < module.index(z.read("grid-reader.js"))
+                for script in [module, z.read("popup.js"), z.read("vault-ui.js")]:
+                    assert b"openOptionsPage" not in script and b"tabs.create" not in script
+                subprocess.run(["node", "--check", a / name / "background.mjs"], check=True)
                 if name == "firefox":
                     gecko = manifest["browser_specific_settings"]["gecko"]
                     assert gecko["id"] == "private-player@veil.invalid"

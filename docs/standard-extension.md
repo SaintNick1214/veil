@@ -1,8 +1,8 @@
-# VEIL 0.5.6 standard extension
+# VEIL toolbar preview on the 0.5.6 line
 
 [Install and try a YouTube carrier](wiki/YouTube.md) · [Build from this checkout](../integrations/browser-extension/README.md#build-from-this-checkout) · [What has been checked](../integrations/browser-extension/TEST-MATRIX.md#what-has-been-checked)
 
-This source preview uses one desktop extension for independent owners. The unsigned review builds target Firefox 142+ and Chrome. On a trusted HTTPS page the installed extension can recover an authorized movie from the visible frames of an ODRB v2 Grid carrier. The site serves a playable, silent pattern. The restored picture and sound play in its original video area. The vault tab manages access.
+This source preview uses one desktop extension for independent owners. The unsigned review builds target Firefox 142+ and Chrome. On a trusted HTTPS page the installed extension can recover an authorized movie from the visible frames of an ODRB v2 Grid carrier. The site serves a playable, silent pattern. The restored picture and sound play in its original video area. The VEIL toolbar popup contains the vault, access controls and settings. The standalone configuration page has been retired.
 
 ## Owner
 
@@ -21,7 +21,7 @@ You can also import an existing ODRK2 file. Its existing manual key remains usab
 
 VEIL requests access to HTTP and HTTPS websites at installation. Firefox can retain only the earlier site permissions when updating a running add-on. Starting with 0.5.6 the vault checks what the browser actually granted. If you see **Website access needed**, select **Allow access to all websites** and confirm the browser prompt. If the browser has disabled VEIL, review its extension settings first. Reload video pages that were already open and play from the beginning. No per-site VEIL setup is needed. Granting website access preserves your saved keys and pause setting.
 
-Create or unlock **Device vault** with a passphrase of at least 12 characters. Paste one item into **Shared access → Grant link or viewing key**.
+Open **VEIL** in the browser toolbar. Create a local password of at least 12 characters, or unlock with your existing password. Keep independent backups of your keys. There is no password recovery. Select **Add access** and paste one item in **Grant link or viewing key**. You can review it before you save it.
 
 | Input | Approval and scope |
 | --- | --- |
@@ -32,9 +32,13 @@ Create or unlock **Device vault** with a passphrase of at least 12 characters. P
 
 Pasting stays local. Approving an invite sends the one-use token and public device keys to the displayed issuer. Confirm the sender separately. Browser host permissions span ports. VEIL checks the exact scheme, hostname and port before using an online grant. Approving website access cannot change an issuer’s scope.
 
-Leave the vault open and unlocked. Reload the original page and play from the beginning. If prompted, press **Play video** in the original video area. Keep the carrier visible through verification. Confirm sound and seek back a few seconds. [Check permissions and incomplete frames](wiki/YouTube.md#troubleshooting) if the carrier stays visible.
+Close the popup and leave the vault unlocked. Reload the original page and play from the beginning. If prompted, press **Play video** in the original video area. Keep the carrier visible through verification. Confirm sound and seek back a few seconds. [Check permissions and incomplete frames](wiki/YouTube.md#troubleshooting) if the carrier stays visible.
 
-**Pause detection on all websites** ends active restoration and stops automatic checks until you resume. **Lock & close movie** locks this vault. **Forget device** removes the enrollment from this browser. Forget saved offline keys separately. Ask the owner to revoke an old device before moving profiles.
+Reopen the toolbar for playback status and **Playback details**. In **My vault**, filter by **Keys** or **Grants** and search by video ID, issuer or site. Select an entry to check its scope. **Forget device** removes the local enrollment. **Forget key** removes a saved key separately. Ask the owner to revoke an old device before moving profiles.
+
+**Auto-lock** defaults to 15 minutes. Select 1, 5, 15, 30 or 60 minutes. Using the vault or actively playing private video resets the timer. Merely having the popup open does not. **Lock** stops private playback immediately. Restarting the browser or losing its background process locks the vault. **Settings → Pause detection on all websites** stops automatic checks and ends restoration until you resume.
+
+For an authorized first-party HTTPS site, choose **Add access → Use a separate-key Watch link** to open a signed link in the matching video position. To renew a saved link, enter the new link, leave the key empty and select **Save this link and key for this site**. Never paste private access into the website.
 
 ## Frame playback limits
 
@@ -52,11 +56,22 @@ Include that same site in **Direct video sites** to try frames first. A matching
 
 ## Trust and privacy
 
-The extension keeps non-exportable device keys in the profile’s extension IndexedDB. The vault stores encrypted manual entries in local extension storage. Keep the entire profile secure. Locking stops automatic playback in that tab. No records are synced. VEIL does not keep a history of visited websites. Saved grants and public item mappings can reveal viewing interests to someone with profile access.
+The extension keeps non-exportable device keys in the profile’s extension IndexedDB. The vault stores encrypted manual entries in local extension storage. Keep the entire profile secure. Locking stops private playback for this extension profile. No records are synced. VEIL does not keep a history of visited websites. Saved grants and public item mappings can reveal viewing interests to someone with profile access.
 
 On websites where the browser grants access, VEIL checks visible top-level video locally in an isolated content script. It samples a small canvas and backs off after the initial check on ordinary videos. File URLs, browser pages, nested players, protected media and unreadable cross-origin frames are outside this path. Use HTTPS for online grants and library publications. An HTTP page can present a browser-readable Grid carrier for a saved offline key. The reader validates Grid packet headers and repair rows. A public video ID can select an existing enrollment, never an issuer. If more than one issuer matches the same frame scope, requests stop. A matching unlocked device sends its ID, proof and public asset ID to the owner. Direct issuance returns a wrapped key without a media URL. Signed fallback adds the approved library origin, item handle and duration. Its storage host sees encrypted object and range requests. These services can see normal network metadata.
 
 The page can observe a change in presentation. A closed shadow root and cross-origin extension frame keep restored media and controls apart from page scripts. The frame shell alone is web-accessible. A one-use channel verifies the source tab and extension frame before playback data moves. The extension never provides page code with the invite, passphrase, private keys, decrypted bytes or restored captions. Media queries and library logins stay with the host.
+
+## Toolbar checks
+
+The development packages use revision **0.5.6.1** so Chrome replaces the earlier worker when the unpacked directory is updated in place. The website permission set, Firefox extension ID, encrypted vault format and local device database are unchanged. On Chrome keep the same unpacked path and profile. On Firefox load the new temporary XPI in the same test profile. Do not uninstall the previous extension or clear its data.
+
+Use the prerequisites below. These checks exercise the real toolbar. WebDriver uses a passive bundled notices document to inspect the action panel. Only the older package opens its legacy configuration screen. Omit `--previous-packages` for a fresh profile alone. The optional `--check-idle` includes a full minute of inactivity.
+
+```sh
+python3 tests/toolbar_browser.py chrome --packages build/standard --previous-packages build/previous-056 --check-idle
+python3 tests/toolbar_browser.py firefox --packages build/standard --previous-packages build/previous-056 --check-idle
+```
 
 ## Reproduce
 
@@ -103,9 +118,11 @@ python3 tests/all_sites_browser.py firefox --packages build/standard
 
 To check an existing Firefox vault, add `--previous-packages build/previous` to the Firefox command above. Put a single trusted XPI from 0.5.2 through 0.5.5 in that directory. The test creates a separate temporary profile, saves its test key in the previous version, closes Firefox, loads the new XPI and unlocks the same vault. It verifies playback on a new origin without entering the key again. Only 0.5.2 prompts for an individual site in this flow.
 
-Also run with both `--previous-packages build/previous` and `--running-update` to exercise a live Firefox update. The test retains the initial host list from 0.5.2 or 0.5.3. With 0.5.4 or 0.5.5 it first withdraws website access in the disposable profile. It checks that declining leaves the native carrier alone, approving restores playback after reload with the saved key, removing access ends restoration, and granting access again respects Pause.
+Also run with both `--previous-packages build/previous` and `--running-update` to exercise a live Firefox update. The test retains the initial host list from 0.5.2 or 0.5.3. With 0.5.4 or 0.5.5 it first withdraws website access in the disposable profile. After declining the native prompt, the test closes and reopens the toolbar twice. It checks **Website access needed** and the existing saved key, with no false missing-key or revocation message. Native playback continues until a second explicit request succeeds. Reloading then restores playback with the original key. Removing permission ends restoration and granting access again preserves Pause.
 
 ## Direct-frame matrix
+
+Add `--previous-packages build/previous-056` to a `sharing_frames.py` command below to enroll the test device once in an original 0.5.6 build. The same profile then unlocks, searches for the grant in the new toolbar and runs playback, scope and revocation checks without another invitation.
 
 Install Pillow in the disposable environment. The synthetic HLS host uses a local copy of hls.js 1.7.5. The extension contains no HLS library and loads no remote code. Run the following from the same source root after the setup above.
 

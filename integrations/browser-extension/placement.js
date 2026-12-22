@@ -213,7 +213,7 @@
     return {clock:state()};
   }
   ext.runtime.onMessage.addListener((msg,sender,respond) => {
-    if (sender.id!==ext.runtime.id || sender.url?.split('#')[0]!==ext.runtime.getURL('player.html') ||
+    if (!fromPlayer(sender, ext) ||
         msg?.origin!==location.origin || !/^[a-f0-9]{64}$/.test(msg.tag)) return;
     if (msg.type==='surface-close') {
       if (slot?.tag===msg.tag) close();

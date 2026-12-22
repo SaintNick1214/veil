@@ -1,4 +1,4 @@
-[VEIL](README.md) / **Playback** / Extension 0.5.6 preview
+[VEIL](README.md) / **Playback** / Extension toolbar preview
 
 ## Watch a VEIL video on YouTube
 
@@ -8,7 +8,7 @@ You need permission to view the upload, a **VEIL Grid carrier containing an ODRB
 
 ### Build and install
 
-The VEIL 6.2.0 downloads do not include the extension. Use the [source ZIP](https://github.com/SaintNick1214/veil/archive/refs/heads/feature/browser-extension.zip) from [`feature/browser-extension`](https://github.com/SaintNick1214/veil/tree/feature/browser-extension). Extract it and open a terminal in the folder containing `package.json`. With Python 3.12+, Node.js 24 and npm, run these commands in a POSIX shell. Choose a fresh output directory each time.
+The VEIL 6.2.0 downloads do not include the extension. Use a checkout of this toolbar preview. Open a terminal in the folder containing `package.json`. With Python 3.12+, Node.js 24 and npm, run these commands in a POSIX shell. Choose a fresh output directory each time.
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
@@ -20,25 +20,25 @@ Both packages should report `OK`. Use a separate test profile. These are unsigne
 
 | Desktop browser | Install the review build |
 | --- | --- |
-| **Firefox 142+** | Open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and select `build/standard/VEIL-0.5.6-firefox-review.xpi`. [Load it again after restarting Firefox](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/). Normal permanent installs require [Mozilla signing](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/). |
-| **Chrome** | At `chrome://extensions`, enable **Developer mode**, choose [Load unpacked](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world) and select `build/standard/chrome/`, the folder containing `manifest.json`. The build also writes `VEIL-0.5.6-chrome-review.zip`. |
+| **Firefox 142+** | Open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and select `build/standard/VEIL-0.5.6.1-firefox-review.xpi`. [Load it again after restarting Firefox](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/). Normal permanent installs require [Mozilla signing](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/). |
+| **Chrome** | At `chrome://extensions`, enable **Developer mode**, choose [Load unpacked](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world) and select `build/standard/chrome/`, the folder containing `manifest.json`. The build also writes `VEIL-0.5.6.1-chrome-review.zip`. |
 
-This preview requests access to all HTTP and HTTPS websites at installation. If **Website access needed** appears in the vault after an update, choose **Allow access to all websites** and confirm the browser prompt. Reload pages that were open during the update. Use **Pause detection on all websites** to stop automatic checks.
+This preview requests access to all HTTP and HTTPS websites at installation. If **Website access needed** appears in the vault after an update, choose **Allow access to all websites** and confirm the browser prompt. Reload pages that were open during the update. Use **Settings → Pause detection on all websites** to stop automatic checks.
 
 The YouTube result covers one upload. Verify new renditions, browser versions and online grant revocation separately. The owner also confirmed [local and hosted Plex Web playback](../../integrations/browser-extension/README.md#plex-web-playback) in both browsers with 0.5.5.
 
 ### First playback check
 
-1. Open the authorized YouTube watch page and pause at the start. Choose **VEIL** from the browser’s extensions menu. In **Device vault**, enter and confirm a local passphrase of at least 12 characters, then choose **Create vault**. For an existing vault, choose **Unlock vault**.
-2. Paste **one** item into **Shared access → Grant link or viewing key** in the extension. For an invitation, check the issuer and site addresses before approving it.
-3. Keep the vault tab open and unlocked. Return to the same watch page, reload it and play from the beginning. Keep the video visible. Choose **Play video** in the same area if prompted. When the picture appears, listen for the original audio and seek back a few seconds. Playback should resume in the same rectangle.
+1. Open the authorized YouTube watch page and pause at the start. Choose **VEIL** from the browser’s extensions menu. In the popup, enter and confirm a local password of at least 12 characters, then choose **Create vault**. For an existing vault, choose **Unlock vault**.
+2. Paste **one** item into **Add access → Grant link or viewing key** in the extension. For an invitation, check the issuer and site addresses before approving it.
+3. Close the popup. Reload the same watch page and play from the beginning. Keep the video visible. Choose **Play video** in the same area if prompted. When the picture appears, listen for the original audio and seek back a few seconds. Playback should resume in the same rectangle.
 
 | What you have | What to check before saving |
 | --- | --- |
 | A viewing key | Paste `ODRK2` text from the matching `.odrk` file and choose **Save key to vault**. This key works on websites where your browser can read that carrier without a grant service. The owner cannot revoke it. |
 | A one-use grant link | Verify the issuer with the owner and look for the exact watch origin under **Visible frames**. Choose **Trust and save**. Each new grant-based session needs the issuer. A new profile needs its own invitation. |
 
-Keep keys and invitations out of the watch page, address bar, comments, screenshots and support logs. **Lock & close movie** stops playback. Use **Forget** for a saved key or **Forget device** for a local enrollment. Ask the owner to revoke an old device separately.
+Keep keys and invitations out of the watch page, address bar, comments, screenshots and support logs. Open the toolbar again to see playback details. **Lock** ends private playback. Select a saved entry and choose **Forget key** or **Forget device** to remove it locally. Ask the owner to revoke an old device separately.
 
 ### For the owner
 
@@ -51,6 +51,7 @@ If you can publish the carrier under the host’s rules, check the resulting ren
 | What you see | What to do |
 | --- | --- |
 | No VEIL action after a restart | Reload the temporary XPI in the same Firefox profile. Reopen VEIL and unlock the vault. |
+| Website access needed | Open the toolbar. Check what will change and approve the browser prompt if you want VEIL to detect videos on all websites. Declining keeps your saved access. Reopen VEIL to try again. |
 | Only blocks or a badge | Check the key or grant and exact HTTPS site. A badge shows detection only. Confirm that website access is granted and detection is running. Reload the page. Website access cannot expand a grant. |
 | Waiting for intact packets or incomplete groups | Keep one video playing in the foreground from the start. Try a stable higher-quality rendition if available. Transcoding, dropped frames or a jump over unread data can prevent recovery. |
 | The browser refused canvas access | Stop there. Ask for an authorized compatible copy or a [Watch link](Watch.md). |

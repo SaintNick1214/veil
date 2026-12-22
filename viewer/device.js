@@ -143,7 +143,7 @@ const DeviceAccess = (() => {
     }
   }
 
-  function parseInvite(text) {
+  function parseInvite(text, site) {
     text = text.trim()
     if (standard && typeof VeilAccess !== 'undefined') {
       const parsed = VeilAccess.parse(text)
@@ -153,7 +153,7 @@ const DeviceAccess = (() => {
       if (text.startsWith('veil://grant/v1#')) {
         const [encoded,token]=text.split('#')[1].split('!')
         const issuer=decodeURIComponent(encoded)
-        const target=pairing.directSite()
+        const target=site
         if (!target) throw new AccessError('Open VEIL from the toolbar on the intended video page before accepting this legacy invite.')
         const binding={issuer,store:null,origins:[],frames:[target],legacy:true}
         if (!directBinding(binding)) throw new AccessError('Check the issuer and the playback site.')
@@ -184,8 +184,8 @@ const DeviceAccess = (() => {
     return { issuer, token, link: !!link }
   }
 
-  async function enroll(text, prepare, origins) {
-    const { issuer, token, link, binding } = parseInvite(text)
+  async function enroll(text, prepare, origins, site) {
+    const { issuer, token, link, binding } = parseInvite(text, site)
     if (
       !link && !confirm(
         'Trust ' +
@@ -234,7 +234,7 @@ const DeviceAccess = (() => {
           id, grant, issuer, signing: proof.privateKey, wrapping: wrap.privateKey,
           ...(standard ? { binding, ...(asset ? {asset} : {}) } : {}),
           ...(optIn && jellyfin ? { jellyfin } : {}),
-          ...((byId('deviceShared') || (typeof VEIL_SURFACE !== 'undefined' && VEIL_SURFACE.rendered)) && typeof asset === 'string' && /^[0-9a-f]{32}$/.test(asset)
+          ...(((typeof VEIL_SURFACE !== 'undefined' && VEIL_SURFACE.rendered) || byId('deviceShared')) && typeof asset === 'string' && /^[0-9a-f]{32}$/.test(asset)
             ? { asset } : {}),
         }),
       )
@@ -249,7 +249,7 @@ const DeviceAccess = (() => {
   async function issue(asset, signal, selected, resolveLink = false, pair = null, frameSite = null) {
     try {
       if (!(await current())) throw new AccessError('Unlock your device vault first.')
-      const device = selected || byId('deviceChoice').value
+      const device = selected || (standard ? pairing.selected() : byId('deviceChoice').value)
       const item = await vault('readonly', (s) => s.get(device))
       if (!item) throw new AccessError('Enroll this browser with a one-time invite first.')
       const { issuer, signing, wrapping, binding } = item
@@ -303,9 +303,44 @@ const DeviceAccess = (() => {
     }
   }
 
+  // The standard extension keeps the same issuer, enrollment, device
+  // database and resolution checks. Its short-lived toolbar has no access
+  // to signing keys or the decrypted playback session.
+  function preview(text, site) {
+    const {offline, binding} = parseInvite(text, site)
+    return offline ? {id:offline.id} : {binding}
+  }
+  function extension(check, callbacks) {
+    if (!standard) throw Error()
+    current = check
+    pairing = callbacks
+    return {
+      async list() {
+        const records = await vault('readonly', s => s.getAll())
+        return records.filter(r => approved(r.issuer, r.binding)).map(
+          ({id, issuer, asset, grant, binding, jellyfin}) =>
+            ({id, issuer, asset, reference:grant.slice(0,8), binding, jellyfin}),
+        )
+      },
+      async accept(text, site, reviewed) {
+        if (!await current()) throw new AccessError('Unlock your device vault first.')
+        const {binding} = parseInvite(text, site)
+        if (!binding || JSON.stringify(binding) !== JSON.stringify(reviewed))
+          throw new AccessError('Check the sites again before trusting this grant.')
+        if (!await pairing.authorized(binding, pairing.sites(binding.origins, binding)))
+          throw new AccessError('Website access needed. This invitation is still unused.')
+        return enroll(text, null, binding.origins, site)
+      },
+      async forget(id) {
+        if (!await current()) throw new AccessError('Unlock your device vault first.')
+        await vault('readwrite', s => s.delete(id))
+      },
+    }
+  }
+
   async function mount(check, prepare, callbacks) {
     pairing = callbacks
-    if (typeof ODRM_ISSUERS === 'undefined' || (!standard && !ODRM_ISSUERS.length) || window.top !== window) return
+    if (typeof ODRM_ISSUERS === 'undefined' || !ODRM_ISSUERS.length || window.top !== window) return
     if (check) current = check
     byId('devicePanel').hidden = false
     const select = byId('deviceChoice'),
@@ -313,7 +348,7 @@ const DeviceAccess = (() => {
       note = byId('deviceNote')
     const join = byId('deviceJoin'),
       forget = byId('deviceForget')
-    byId('issuers').textContent = standard ? 'Only accept addresses you recognize.' : ODRM_ISSUERS.join(', ')
+    byId('issuers').textContent = ODRM_ISSUERS.join(', ')
     async function list(selected) {
       const records = await vault('readonly', (s) => s.getAll())
       const trusted = records.filter(r => approved(r.issuer, r.binding))
@@ -340,38 +375,15 @@ const DeviceAccess = (() => {
         select.onchange()
       }
     }
-    let previewId = 0, approvedSites = null, displayed = null
+    let previewId = 0, approvedSites = null
     async function preview() {
       const attempt = ++previewId
-      approvedSites = displayed = null
+      approvedSites = null
       if (pairing) join.disabled = true
       join.textContent = 'Accept and save'
       if (!input.value.trim()) return
-      if (standard) note.textContent = ''
       try {
-        const { issuer, token, binding, offline } = parseInvite(input.value)
-        if (standard && offline) {
-          displayed='key:'+offline.id
-          join.disabled=false
-          join.textContent='Save key to vault'
-          note.textContent='Offline viewing key · '+offline.id+'\nThis key works on all supported websites. It cannot be revoked by the issuer.'
-          return
-        }
-        if (standard) {
-          displayed = JSON.stringify(binding)
-          approvedSites = binding.origins
-          join.disabled = false
-          join.textContent = 'Trust and save · ' + issuer
-          note.textContent = ['Verify with the owner before accepting.', 'Issuer · ' + issuer,
-            ...(binding.store ? [(binding.frames && !binding.origins.length ?
-              'Storage reference (unused for direct playback) · ' : 'Encrypted store · ') + binding.store] :
-              ['Direct carrier only · no storage address']),
-            ...pairing.sites(approvedSites, binding).map(site =>
-              (binding.frames?.includes(site) ? (binding.origins.includes(site) ? 'Visible frames and library fallback · ' :
-                'Visible frames · ') : 'Playback site · ') + site),
-            'Website detection is global. This grant can authorize playback only within its listed scope.'].join('\n')
-          return
-        }
+        const { issuer, token } = parseInvite(input.value)
         if (pairing) {
           note.textContent = 'Checking approved library origins…'
           const digest = encode(await crypto.subtle.digest('SHA-256', bytes.encode(token)))
@@ -393,61 +405,21 @@ const DeviceAccess = (() => {
         if (attempt === previewId) note.textContent = error.message
       }
     }
-    // A password field otherwise deletes line breaks, joining the issuer
-    // to its code in a multiline VEIL1 invite. Preserve the separators on
-    // an intentional paste. This needs no clipboard permission.
-    if (standard) input.addEventListener('paste',event=>{
-      if (!event.isTrusted || !event.clipboardData || input.disabled) return
-      const value=event.clipboardData.getData('text/plain')
-      if (!/[\r\n]/.test(value)) return
-      event.preventDefault()
-      const text=value.replace(/[\r\n]+/g,' ')
-      const before=input.value.slice(0,input.selectionStart)
-      const after=input.value.slice(input.selectionEnd)
-      if (before.length+text.length+after.length>input.maxLength) {
-        note.textContent='The pasted text is too long. Paste one grant or key.'
-        return
-      }
-      input.setRangeText(text,input.selectionStart,input.selectionEnd,'end')
-      void preview()
-    })
     input.addEventListener('input', preview)
     join.onclick = async () => {
       const text = input.value
-      let parsed
-      if (standard) {
-        try { parsed=parseInvite(text) } catch { return }
-        if (parsed.offline) {
-          if (displayed!=='key:'+parsed.offline.id) return
-          input.disabled=join.disabled=true
-          try {
-            await pairing.saveKey(parsed.offline)
-            input.value=''
-            note.textContent='Viewing key saved. Play the matching video on any supported website.'
-          } catch {
-            note.textContent='The key was not saved. Check the key and your vault passphrase.'
-          } finally {
-            input.disabled=false
-            if (!input.value) { join.disabled=true; displayed=null }
-            else join.disabled=false
-          }
-          return
-        }
-      }
       const origins = approvedSites
       if (pairing && !origins) return
-      const binding = standard ? parsed.binding : null
-      if (standard && displayed !== JSON.stringify(binding)) return
       input.disabled = true
       input.value = ''
       join.disabled = true
       note.textContent = 'Preparing device…'
       try {
-        if (pairing && !await pairing.permit(pairing.sites(origins,binding), binding)) throw new AccessError('Permission declined. This invitation is still unused.')
+        if (pairing && !await pairing.permit(pairing.sites(origins))) throw new AccessError('Permission declined. This invitation is still unused.')
         const id = await enroll(text, prepare, origins)
         if (id) await list(id)
-        if (id && pairing && !standard) {
-          try { await pairing.enable(pairing.sites(origins,binding)) }
+        if (id && pairing) {
+          try { await pairing.enable(pairing.sites(origins)) }
           catch { throw new AccessError('Grant saved. Site registration did not finish. Check browser permissions.') }
         }
         if (!id) note.textContent = 'Enrollment cancelled.'
@@ -508,7 +480,7 @@ const DeviceAccess = (() => {
   // An exact local publication can match even while another issuer is
   // selected in the UI. Never probe unrelated owners or fan out on conflict.
   async function resolve(asset, signal, pair = null, origin = null, rendered = false) {
-    const device = byId('deviceChoice').value
+    const device = standard ? pairing.selected() : byId('deviceChoice').value
     const records = await vault('readonly', (s) => s.getAll())
     if (standard) {
       // A public Grid header can identify an asset, never an issuer. For
@@ -519,7 +491,10 @@ const DeviceAccess = (() => {
         : pair ? pair.origin === origin && r.binding.origins.includes(origin) && r.jellyfin?.some(row =>
           row.origin === origin && row.item === pair.item && row.durationMs === pair.durationMs && row.asset === asset)
         : !r.binding.origins.length && !r.binding.frames && origin === r.binding.store && (r.asset === asset || (!r.asset && r.id === device))))
-      if (new Set(candidates.map(r => r.issuer)).size !== 1) throw new AccessError(denied)
+      if (!candidates.length)
+        throw new AccessError('No saved grant covers this video on this site. Check the approved sites or add access.')
+      if (new Set(candidates.map(r => r.issuer)).size !== 1)
+        throw new AccessError('Multiple issuers match this site and video. Check your saved grants.')
       for (const r of candidates) {
         try {
           if (rendered) return {key: await issue(asset, signal, r.id, false, null, origin)}
@@ -561,5 +536,6 @@ const DeviceAccess = (() => {
       throw new AccessError('The media link does not match the enrolled grant.')
     return { key, link: parsed }
   }
-  return { mount, issue, resolve, shared, pairedOnly, AccessError }
+  return standard ? { extension, preview, issue, resolve, pairedOnly, AccessError } :
+    { mount, issue, resolve, shared, pairedOnly, AccessError }
 })()

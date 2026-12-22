@@ -1,4 +1,14 @@
 'use strict';
+// Only the background owns playback. Chrome's worker can omit the sender
+// URL, Firefox supplies its generated event page. Never accept a tab,
+// including an embedded extension frame, as a playback controller.
+function fromPlayer(sender, api) {
+  if (sender?.id !== api.runtime.id || sender.tab || sender.frameId > 0) return false;
+  const worker = api.runtime.getManifest().background.service_worker;
+  if (worker) return !sender.url || sender.url === api.runtime.getURL(worker);
+  return sender.url === api.runtime.getURL('_generated_background_page.html');
+}
+
 // Self-contained for scripting.executeScript. Return only a public candidate ID.
 function readMarkedItem() {
   const ids = new Set();

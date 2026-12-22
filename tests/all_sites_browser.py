@@ -20,6 +20,10 @@ from selenium.webdriver.support.ui import WebDriverWait
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "integrations/browser-extension")]
 from browsers import browser, open_player
+from extension_ui import (
+    Control, add_access, close_action, create_vault, firefox_permission_click,
+    forget, open_action, open_toolbar, popup, toolbar_switch,
+)
 from rendered_local import compact_signal, digest
 from smoke import running
 from standard_recipient import ALL_SITES, approve, hosts
@@ -52,21 +56,35 @@ def live_permission_change(d, packages, url, password, asset):
     old = hosts(d)
     assert not ALL_SITES.intersection(old)
     d.install_addon(str(next(packages.glob("*.xpi"))), temporary=True)
-    web, vault = open_player(d, None)
-    el = lambda key: d.find_element(By.ID, key)
+    d.switch_to.window(d.window_handles[0])
+    web, vault = open_toolbar(d, "firefox")
+    el = lambda key: Control(d, key) if d.current_window_handle == vault else d.find_element(By.ID, key)
     wait = WebDriverWait(d, 16, poll_frequency=0.10)
-    switch = d.switch_to.window
+    switch = toolbar_switch(d, "firefox", vault)
     js = d.execute_script
     assert hosts(d) == old
     wait.until(lambda _: el("website-access").is_displayed())
     assert not el("confirm").is_displayed()
-    el("pass").send_keys(password)
+    el("pass").fill(password)
     el("unlock").click()
-    wait.until(lambda _: asset in el("saved").text)
-    el("allow-websites").click()
+    wait.until(lambda _: asset[:8] in el("saved").text)
+    firefox_permission_click(d)
     approve(d, "firefox", allow=False)
     wait.until(lambda _: "not granted" in el("website-action").text)
     assert hosts(d) == old
+    close_action(d)
+    for _ in range(2):
+        open_action(d, "firefox")
+        assert popup(d, """
+            const preview=el('website-access'), body=view.document.body.innerText;
+            return preview.getClientRects().length > 0 &&
+                preview.innerText.includes('Website access needed') &&
+                !/no key|grant revoked/i.test(body) &&
+                el('state').textContent==='Unlocked' && el('saved').innerText.includes(arguments[0])
+        """, asset[:8])
+        close_action(d)
+    assert hosts(d) == old
+    print("firefox PASS reopened toolbar reports website access needed, key intact", flush=True)
     switch(web)
     d.get(url)
     el("play").click()
@@ -74,10 +92,10 @@ def live_permission_change(d, packages, url, password, asset):
     assert js("return !host.nextElementSibling && !host.paused && !host.style.opacity")
     switch(vault)
     assert not el("object").text.startswith(asset)
-    el("allow-websites").click()
+    firefox_permission_click(d)
     approve(d, "firefox")
     wait.until(lambda _: not el("website-access").is_displayed())
-    wait.until(lambda _: "Reload open" in el("status").text)
+    wait.until(lambda _: "Reload open" in el("notice").text)
     assert ALL_SITES <= hosts(d) <= ALL_SITES | old
     switch(web)
     d.refresh()
@@ -96,7 +114,7 @@ def live_permission_change(d, packages, url, password, asset):
     )
     d.switch_to.default_content()
     switch(vault)
-    assert el("object").text == asset
+    wait.until(lambda _: el("object").text == asset)
     assert js(
         "return browser.permissions.remove({origins:['http://*/*','https://*/*']})"
     )
@@ -111,12 +129,15 @@ def live_permission_change(d, packages, url, password, asset):
         )
     )
     switch(vault)
+    el("settings").click()
     el("disable").click()
     wait.until(lambda _: el("enable").is_displayed())
-    el("allow-websites").click()
+    el("back").click()
+    firefox_permission_click(d)
     approve(d, "firefox")
     wait.until(lambda _: not el("website-access").is_displayed())
-    assert el("enable").is_displayed() and asset in el("saved").text
+    el("settings").click()
+    assert el("enable").is_displayed() and asset[:8] in el("saved").text
     el("enable").click()
     wait.until(lambda _: el("disable").is_displayed())
     print(
@@ -236,12 +257,12 @@ def check(name, binary, packages, root, previous=None, running_update=False):
                 d,
                 base,
             ):
-                web, vault = open_player(d, base)
+                web, vault = open_toolbar(d, name, base)
                 js = d.execute_script
-                switch = d.switch_to.window
+                switch = toolbar_switch(d, name, vault)
 
                 def el(key):
-                    return d.find_element(By.ID, key)
+                    return Control(d, key) if d.current_window_handle == vault else d.find_element(By.ID, key)
 
                 def wait(probe):
                     return WebDriverWait(d, 20, poll_frequency=0.08).until(
@@ -280,11 +301,12 @@ def check(name, binary, packages, root, previous=None, running_update=False):
                     print(name, "PASS native playback", label, flush=True)
 
                 def save(text):
-                    el("deviceInvite").send_keys(text)
+                    add_access(d)
+                    el("deviceInvite").fill(text)
                     assert el("deviceJoin").text == "Save key to vault"
                     el("deviceJoin").click()
                     wait(lambda: not el("deviceInvite").get_property("value"))
-                    assert "Viewing key saved" in el("deviceNote").text
+                    wait(lambda: "Viewing key saved" in el("notice").text)
                     assert hosts(d) == ALL_SITES
 
                 def restored(page):
@@ -407,20 +429,20 @@ def check(name, binary, packages, root, previous=None, running_update=False):
                     assert el("object").text == asset and "Unlock" in el("status").text
                     untouched(primary + "/permitted", "CORS without key")
                     assert el("object").text == asset
-                    el("pass").send_keys(password)
-                    el("confirm").send_keys(password)
+                    create_vault(d, password)
                     save(key_text(asset, secrets.token_bytes(32)))
                     untouched(primary + "/watch", "wrong key")
                 elif phase == "save":
-                    el("pass").send_keys(password)
-                    el("confirm").send_keys(password)
+                    create_vault(d, password)
                     save(key)
                     untouched(primary + "/plain", "ordinary")
                     untouched(primary + "/opaque", "cross-origin without CORS")
+                    el("settings").click()
                     el("disable").click()
                     wait(lambda: el("enable").is_displayed())
                     untouched(primary + "/watch", "paused")
                     assert not el("object").text
+                    el("settings").click()
                     el("enable").click()
                     wait(lambda: el("disable").is_displayed())
                     restored(primary + "/watch")
@@ -428,14 +450,13 @@ def check(name, binary, packages, root, previous=None, running_update=False):
                 else:
                     assert not el("confirm").is_displayed()
                     untouched(primary + "/watch", "locked after restart")
-                    el("pass").send_keys(password)
+                    el("pass").fill(password)
                     el("unlock").click()
                     wait(lambda: el("lock").is_displayed())
                     restored(primary + "/permitted")
                     if phase == "restart":
                         restored(other + "/custom")
-                    d.find_element(By.XPATH, "//button[.='Forget']").click()
-                    WebDriverWait(d, 5).until(lambda drv: drv.switch_to.alert).accept()
+                    forget(d, "key")
                     wait(lambda: not el("saved").text)
                     untouched(primary + "/watch", "forgotten")
     assert not labels and opted_in
