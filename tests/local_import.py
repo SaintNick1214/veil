@@ -23,9 +23,10 @@ from urllib.parse import quote
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
-from selenium.common.exceptions import WebDriverException
+from selenium.common.exceptions import TimeoutException, WebDriverException
 from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.common.by import By
+from selenium.webdriver.support.ui import WebDriverWait
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "integrations/browser-extension")]
@@ -281,17 +282,37 @@ def grant_playback(d, name, media, site, plain, web, vault, call):
         d.execute_script("document.querySelector('video').playbackRate=arguments[0]", media.rate)
         d.find_element(By.ID, "play").click()
 
-    def untouched():
-        wait(d, lambda: d.execute_script("return document.querySelector('video').ended"), 15 / media.rate)
+    def observed(expression, seconds):
+        # Give the browser time to present optical rows between driver queries.
+        try:
+            WebDriverWait(d, seconds / media.rate, poll_frequency=.6).until(
+                lambda driver: driver.execute_script("return " + expression))
+        except TimeoutException:
+            print(name, "Grant playback", media.requests, d.execute_script("""
+              const v=document.querySelector('video'), q=v.getVideoPlaybackQuality();
+              return {time:v.currentTime, error:v.error?.code, hidden:document.hidden,
+                total:q.totalVideoFrames, dropped:q.droppedVideoFrames};
+            """), flush=True)
+            raise
+
+    def untouched(reason):
+        observed("document.querySelector('video').ended", 15)
         assert d.execute_script("return !document.querySelector('video + div') && !frames.length")
+        # Prove an actual policy decision, not just a missing player.
+        d.switch_to.window(vault)
+        open_action(d, name)
+        wait(d, lambda: popup(d, "return el('status').textContent.includes(arguments[0])", reason))
+        close_action(d)
+        d.switch_to.window(web)
+        d.get(plain + "/")
 
     # The invitation was delivered on this HTTP origin. That does not
     # make it an approved playback site or authorize a device request.
     play(plain)
-    untouched()
+    untouched("No saved grant covers")
     assert not media.requests
     play(site)
-    wait(d, lambda: d.execute_script("return document.querySelector('video + div')?.getBoundingClientRect().width>0"), 22 / media.rate)
+    observed("document.querySelector('video + div')?.getBoundingClientRect().width>0", 22)
     assert media.requests == [("challenge", 200), ("issue", 200)]
     d.switch_to.window(vault)
     open_action(d, name)
@@ -302,9 +323,8 @@ def grant_playback(d, name, media, site, plain, web, vault, call):
     d.get(plain + "/")
     call("revoke", id=call("status")["devices"][0]["grant_id"])
     play(site)
-    untouched()
+    untouched("Access denied or expired")
     assert media.requests[2:] and all(response == ("challenge", 403) for response in media.requests[2:])
-    d.get(plain + "/")
     print(name, "PASS clicked grant limited to its approved site, both hashes matched, playback refused after revocation", flush=True)
 
 
