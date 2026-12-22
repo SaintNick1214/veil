@@ -2,14 +2,18 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
+import json
 import os
 import secrets
+import shutil
 import sys
 import tempfile
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 
@@ -22,8 +26,8 @@ from extension_ui import (
     open_action, popup, select_row,
 )
 from local_export import check_carrier, synthetic, unwrap
-from odrm.format import restore
-from odrm.http import Handler
+from odrm.format import b64, key_text, restore
+from odrm.http import Handler, Server, signed_url
 from selenium.webdriver.common.keys import Keys
 from toolbar_browser import lock, unlock
 
@@ -82,8 +86,39 @@ def storage(d, *values):
     """, *values)
 
 
+def sealed_entry(d, password, expected):
+    # Independent check of the v1 vault using the disposable test password.
+    # Parse only the synthetic profile created by this test.
+    record = d.execute_script("""
+      return (globalThis.browser??chrome).storage.local.get('vault').then(result=>result.vault)
+    """)
+    assert set(record) == {"box", "iv", "salt", "v"} and record["v"] == 1
+    assert len(record["iv"]) == 12 and len(record["salt"]) == 16
+    key = hashlib.pbkdf2_hmac("sha256", password.encode(), bytes(record["salt"]), 600000, 32)
+    aad = b"VEIL local vault v1 / PBKDF2-SHA256-600000 / AES-256-GCM"
+    cipher = base64.b64decode(record["box"], validate=True)
+    entries = json.loads(AESGCM(key).decrypt(bytes(record["iv"]), cipher, aad))
+    assert entries == {expected.split(".")[1]: {"key": expected, "offline": True, "generated": True}}
+
+
 def export(d, name, source, vault_password, video_password, downloads, tmp):
     previous = launch(d, name, "encrypt-video")
+    # A private tab is still not the toolbar. It must not be able to use
+    # the control port, even to request a public snapshot of the vault.
+    assert d.execute_script("""
+      const api=globalThis.browser??chrome;
+      return new Promise(resolve=>{
+        const port=api.runtime.connect({name:'veil-vault'});
+        const timer=setTimeout(()=>resolve(false),5000);
+        port.onMessage.addListener(()=>resolve(false));
+        port.onDisconnect.addListener(()=>{
+          void api.runtime.lastError;
+          clearTimeout(timer);
+          resolve(true);
+        });
+        port.postMessage({action:'state',id:1});
+      })
+    """)
     el = lambda key: d.find_element(By.ID, key)
     bad = tmp / "empty.mp4"
     bad.touch()
@@ -130,6 +165,8 @@ def export(d, name, source, vault_password, video_password, downloads, tmp):
     expected = unwrap(paths[1], video_password)
     assert expected.split(".")[1] == ident
     storage(d, expected, expected.split(".")[2], ident, vault_password, video_password, source.name)
+    sealed_entry(d, vault_password, expected)
+    print(name, "PASS popup-only vault port and independent authenticated vault read", flush=True)
     original = tmp / "check.mp4"
     test_key = tmp / "check.odrk"
     test_key.write_text(expected)
@@ -245,7 +282,7 @@ def playback(d, name, movie, width, rate, source, encrypted):
         d.get(site + "/")
         wait(d, lambda: d.execute_script("return document.querySelector('video').readyState>=2"))
         assert d.execute_script("return document.querySelector('video').videoWidth===1920 && !frames.length")
-        # Headless software emulation can drop most 1080p frames at 30 fps.
+        # CPU-only emulation can drop visible 1080p frames during playback.
         d.execute_script("document.querySelector('video').playbackRate=arguments[0]", rate)
         d.find_element(By.ID, "go").click()
         try:
@@ -289,7 +326,56 @@ def playback(d, name, movie, width, rate, source, encrypted):
         print(name, "PASS visible Grid MP4 playing at original dimensions, encrypted and clear SHA-256 matched", flush=True)
 
 
-def run(name, packages, reader, sample, rate, progressive):
+def watch_reader(d, name, watch, encrypted, expected, width, root):
+    # Test the independently built Watch client, not an extension bridge.
+    # Only a generated key is entered in the ordinary Watch form. The
+    # object store serves ciphertext through its usual signed range route.
+    ident = expected.split(".")[1]
+    objects = root / "watch-objects"
+    objects.mkdir(mode=0o700)
+    shutil.copyfile(encrypted, objects / (ident + ".odrb"))
+    secret = secrets.token_bytes(32)
+    server = Server(("127.0.0.1", 0), objects, secret, "http://127.0.0.1", viewer=watch)
+    server.watch = f"http://127.0.0.1:{server.server_port}"
+    leaked, reads = [], []
+    wrong = key_text(ident, secrets.token_bytes(32))
+
+    class Watch(Handler):
+        def do_GET(self):
+            if any(part in self.path + str(self.headers) for part in
+                   ["ODRK2.", "#odrm=", expected.split(".")[-1], wrong.split(".")[-1]]):
+                leaked.append(True)
+                return self.empty(400)
+            if self.path.startswith("/objects/"):
+                reads.append(True)
+            super().do_GET()
+
+    server.RequestHandlerClass = Watch
+    with running(server) as origin:
+        body = {"v": 2, "id": ident, "url": signed_url(origin, secret, ident, 300)}
+        link = origin + "/#odrm=" + b64(json.dumps(body).encode())
+        d.get(origin + "/")
+        el = lambda key: d.find_element(By.ID, key)
+        el("link").send_keys(link, Keys.ENTER)
+        wait(d, lambda: el("viewKey").is_displayed())
+        assert not reads and not el("movie").is_displayed()
+        el("viewKey").send_keys(wrong, Keys.ENTER)
+        wait(d, lambda: el("viewKey").is_displayed() and el("status").text)
+        assert not el("viewKey").get_property("value") and not el("movie").is_displayed()
+        el("viewKey").send_keys(expected, Keys.ENTER)
+        wait(d, lambda: el("movie").is_displayed())
+        assert "Original" in el("caption").text and not el("viewKey").get_property("value")
+        assert d.execute_script("""
+          const v=document.getElementById('movie');
+          return v.readyState>=2 && v.videoWidth===arguments[0] && !v.error;
+        """, width)
+        assert d.current_url == origin + "/" and reads and not leaked
+        el("another").click()
+        wait(d, lambda: el("link").is_displayed())
+        print(name, "PASS standalone Watch form, wrong key refused and exported ODRB original decoded", flush=True)
+
+
+def run(name, packages, reader, sample, rate, progressive, watch=None):
     binary = os.environ["VEIL_FF" if name == "firefox" else "VEIL_CHROME"]
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
@@ -317,6 +403,10 @@ def run(name, packages, reader, sample, rate, progressive):
             Control(d, "hide-key").click()
             masked(d)
             print(name, "PASS real browser restart locked, correct password reveals exact original key", flush=True)
+            if watch:
+                lock(d)
+                close_action(d)
+                watch_reader(d, name, watch, paths[2], expected, width, root)
         with profile("recipient") as (d, base):
             panel(d, name, base)
             create_vault(d, secrets.token_urlsafe(24))
@@ -340,9 +430,11 @@ if __name__ == "__main__":
     parser.add_argument("browser", choices=["firefox", "chrome"])
     parser.add_argument("--packages", required=True, type=Path)
     parser.add_argument("--reader", type=Path, help="Unmodified baseline reader packages")
-    parser.add_argument("--sample", type=Path, help="Pre-generated small synthetic fixture from local_export.synthetic")
+    parser.add_argument("--sample", type=Path, help="Pre-generated matching synthetic fixture from local_export.synthetic")
     parser.add_argument("--carrier-rate", type=float, choices=[.25, .5, 1], default=1,
                         help="Use .25 or .5 in CPU-only emulation to avoid dropped visible frames")
     parser.add_argument("--progressive", action="store_true", help="Use a multi-record progressive Grid fixture")
+    parser.add_argument("--watch", type=Path, help="Exercise an independently built, trusted local Watch client")
     args = parser.parse_args()
-    run(args.browser, args.packages.resolve(), args.reader and args.reader.resolve(), args.sample and args.sample.resolve(), args.carrier_rate, args.progressive)
+    run(args.browser, args.packages.resolve(), args.reader and args.reader.resolve(),
+        args.sample and args.sample.resolve(), args.carrier_rate, args.progressive, args.watch and args.watch.resolve())

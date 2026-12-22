@@ -146,6 +146,9 @@ api.runtime.onConnect.addListener(port => {
       const state = previewState(entry);
       if (state.existing) return finishImport(entry, state);
       if (message.action === 'refresh') {
+        // Bind replacement consent to this exact saved entry, even when
+        // two reviews for the same video are open. Never retain a removed key.
+        if (state.conflict) entry.replacing = new WeakSet([Vault.get(entry.review.id)]);
         port.postMessage({...state, ticket:entry.ticket});
         return;
       }
@@ -154,6 +157,8 @@ api.runtime.onConnect.addListener(port => {
       if (entry.review.binding && !await pairings.authorized(entry.review.binding))
         throw new DeviceAccess.AccessError('Check VEIL’s website access. This invitation is still unused.');
       if (!await current()) throw Error();
+      if (state.conflict && !entry.replacing?.has(Vault.get(entry.review.id)))
+        throw new DeviceAccess.AccessError('Saved access changed. Open the key again and review the replacement.');
       idle.activity();
       await saveAccess({text:entry.text, site:entry.site, review:entry.review, replace:state.conflict},
         {site:entry.site, current});

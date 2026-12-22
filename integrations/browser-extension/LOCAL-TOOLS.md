@@ -4,6 +4,7 @@ Build only in a development checkout. Use a separate browser profile. This previ
 
 ```sh
 npm ci --ignore-scripts
+python viewer/build.py build/watch
 python integrations/browser-extension/build.py build/player --standard
 python integrations/browser-extension/build.py build/preview --local-admin
 ```
@@ -40,13 +41,13 @@ The existing authenticated local vault stores the complete canonical key and its
 
 ## Repeat the checks
 
-Install the project's Python dependencies, Selenium, Node 24, ffmpeg/ffprobe and the respective WebDriver on PATH. Set `VEIL_CHROME` and `VEIL_FF` to the browser binaries. Tests use temporary profiles and generated media. Pass an unchanged build of the base revision as `--reader` for the strongest backwards compatibility check.
+Install the project's Python dependencies, Selenium, Node 24, ffmpeg/ffprobe and the respective WebDriver on PATH. Set `VEIL_CHROME` and `VEIL_FF` to the browser binaries. Tests use temporary profiles and generated media. For the strongest compatibility check, build both `--reader` and `--watch` from the unchanged base revision. The Watch test enters only a synthetic key in a loopback copy of the standalone player and checks both a wrong key and the correct key.
 
 ```sh
 python grid/build.py
 python tests/local_export.py
-python tests/local_browser.py firefox --packages build/preview --reader build/player
-python tests/local_browser.py chrome --packages build/preview --reader build/player
+python tests/local_browser.py firefox --packages build/preview --reader build/player --watch build/watch
+python tests/local_browser.py chrome --packages build/preview --reader build/player --watch build/watch
 python tests/standard_packages.py
 ```
 
@@ -68,11 +69,11 @@ Construct the private link locally as `trustedOrigin + '/veil-import.html#veil='
 
 ### Import checks
 
-Use a disposable browser profile with NSS `certutil`. The test uses generated HTTPS certificates and grants with VEIL's actual enrollment policy. For Chrome, run on a disposable Linux Xvfb display with `xdotool`, the English Chrome for Testing menu and no other extensions. The test activates the native menu item immediately above Inspect. Run the optional direct-navigation probe only on an isolated system with no native scheme handler.
+Use a disposable browser profile with NSS `certutil`. The test uses generated HTTPS certificates and grants with VEIL's actual enrollment policy. With `--playback` it creates a new video in a disposable owner profile and provisions a test issuer with that synthetic key. A separate recipient confirms the grant. The test checks that an unapproved page cannot obtain access, the approved player matches both hashes and a new session is refused after revocation. For Chrome, run on a disposable Linux Xvfb display with `xdotool`, the English Chrome for Testing menu and no other extensions. The test activates the native menu item immediately above Inspect. Run the optional direct-navigation probe only on an isolated system with no native scheme handler.
 
 ```sh
-python tests/local_import.py firefox --packages build/preview --expiry
-VEIL_DISPOSABLE_XVFB=1 xvfb-run -a python tests/local_import.py chrome --packages build/preview --expiry
+python tests/local_import.py firefox --packages build/preview --expiry --playback
+VEIL_DISPOSABLE_XVFB=1 xvfb-run -a python tests/local_import.py chrome --packages build/preview --expiry --playback
 python tests/local_browser.py firefox --packages build/preview --reader build/player --progressive
 python tests/local_browser.py chrome --packages build/preview --reader build/player --progressive
 ```

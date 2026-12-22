@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import dataclass, field
+import hashlib
 import ipaddress
 import json
 import os
@@ -27,13 +29,16 @@ from selenium.webdriver.common.by import By
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "integrations/browser-extension")]
+from browsers import browser
 from byte_checks import running
 from extension_ui import Control, add_access, close_action, create_vault, open_action, popup
 from grants.policy import Refused, execute
 from grants.store import Store
-from local_browser import storage, wait
+from local_browser import export, panel, storage, wait
+from local_export import synthetic
 from odrm.files import save_private
 from odrm.format import b64, key_text
+from odrm.http import Handler
 from standard_recipient import client
 from toolbar_browser import lock, unlock
 
@@ -67,11 +72,35 @@ def tls(root):
     return ca_file, context
 
 
+@dataclass(repr=False)
+class Media:
+    movie: Path
+    key: str
+    proofs: list[str]
+    rate: float
+    requests: list[tuple[str, int]] = field(default_factory=list)
+
+
+def create_media(name, packages, root, sample, rate):
+    binary = os.environ["VEIL_FF" if name == "firefox" else "VEIL_CHROME"]
+    video = sample or synthetic(root / "original.mp4", small=True)
+    password = secrets.token_urlsafe(24)
+    downloads = root / "downloads"
+    downloads.mkdir()
+    with browser(name, binary, packages, root / "owner", local_ui=True, downloads=downloads) as (d, base):
+        panel(d, name, base)
+        create_vault(d, password)
+        paths, key = export(d, name, video, password, secrets.token_urlsafe(24), downloads, root)
+    proofs = [hashlib.sha256(path.read_bytes()).hexdigest() for path in (paths[2], video)]
+    return Media(paths[0], key, proofs, rate)
+
+
 @contextmanager
-def fixture(root, packages):
+def fixture(root, packages, media=None):
     ca, context = tls(root)
     routes, events, leaked = {}, [], []
     class Endpoint(BaseHTTPRequestHandler):
+        empty = Handler.empty
         def log_message(self, *args):
             pass
         def reply(self, code, data, kind):
@@ -87,20 +116,31 @@ def fixture(root, packages):
                 leaked.append("query string")
             if any(x in self.path + str(self.headers) for x in ("#", "ODRK2.", "veil:", "veil%3A", *secrets_in_page)):
                 leaked.append("credential or fragment")
+            if media and self.path == "/grid.mp4" and self.server is not issuer_server:
+                return Handler.file(self, media.movie, "video/mp4")
             if self.path not in routes or self.server is issuer_server:
                 return self.reply(404, b"", "text/plain")
             return self.reply(200, routes[self.path], "text/html; charset=utf-8")
         def do_POST(self):
-            if self.server is not issuer_server or self.path != "/v1/device/enroll" or self.headers.get("Referer"):
+            op = self.path.removeprefix("/v1/device/")
+            allowed = ("enroll", "challenge", "issue") if media else ("enroll",)
+            if (self.server is not issuer_server or self.path != "/v1/device/" + op or
+                    op not in allowed or self.headers.get("Referer")):
                 leaked.append("unexpected POST")
                 return self.reply(403, b"{}", "application/json")
-            data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-            events.append("enroll")
+            body = self.rfile.read(int(self.headers["Content-Length"]))
+            if b"ODRK2." in body or (media and media.key.split(".")[-1].encode() in body):
+                leaked.append("key in request")
+            if op == "enroll":
+                events.append(op)
             try:
-                result = execute(store, "enroll", data)
-                self.reply(200, json.dumps(result).encode(), "application/json")
+                result = execute(store, op, json.loads(body))
+                status = 200
             except Refused as error:
-                self.reply(error.status, b"{}", "application/json")
+                result, status = {}, error.status
+            if op != "enroll":
+                media.requests.append((op, status))
+            self.reply(status, json.dumps(result).encode(), "application/json")
 
     with ExitStack() as stack:
         def serve(encrypted=True):
@@ -116,8 +156,8 @@ def fixture(root, packages):
         store = Store(root / "issuer", issuer, root / "master", initialize=True)
         def call(op, **data):
             return execute(store, op, {"issuer":issuer, **data})
-        asset = secrets.token_hex(16)
-        call("asset", name="Synthetic", key=key_text(asset, secrets.token_bytes(32)))
+        asset = media.key.split(".")[1] if media else secrets.token_hex(16)
+        call("asset", name="Synthetic", key=media.key if media else key_text(asset, secrets.token_bytes(32)))
         def invite(revoke=False, cancel=False, legacy=False):
             grant = call("grant", name="Test", asset=asset)["id"]
             if legacy:
@@ -139,17 +179,24 @@ def fixture(root, packages):
         raw_id = secrets.token_hex(16)
         key = key_text(raw_id, secrets.token_bytes(32))
         other = key_text(raw_id, secrets.token_bytes(32))
+        third = key_text(raw_id, secrets.token_bytes(32))
         links = {"stale":stale, "good":valid, "bad":"veil://grant/v2#bad!bad", "legacy":legacy, "denied":denied,
                  "revoked":revoked, "tail":valid[:-1]+"B", "query":"veil://grant/v2?x=1#bad!bad",
                  "unknown":"veil://other/unknown#bad"}
         page = '<!doctype html><meta charset="utf-8"><style>body{margin:40px}a{display:block}</style>'
         for ident, text in links.items():
             page += f'<a href="{escape(text)}"><span id="{ident}">{ident}</span></a>'
-        for ident, text in {"key":key,"other":other,"mixed":key+" text","short":"ODRK2.invalid"}.items():
+        for ident, text in {"key":key, "other":other, "third":third, "mixed":key+" text", "short":"ODRK2.invalid"}.items():
             page += f'<p><span id="{ident}">{escape(text)}</span></p>'
-        secrets_in_page = [key.split(".")[-1], other.split(".")[-1],
+        secrets_in_page = [key.split(".")[-1], other.split(".")[-1], third.split(".")[-1],
                            *(text.split("!")[-1] for text in links.values() if len(text.split("!")[-1]) == 43)]
         page += '<p><input id="field" readonly value="ODRK2.invalid"></p>'
+        if media:
+            secrets_in_page.append(media.key.split(".")[-1])
+            routes["/play"] = b"""<!doctype html><meta charset="utf-8">
+              <main style="position:relative;width:640px;height:360px">
+                <video style="display:block;width:100%;height:100%" controls playsinline preload="auto" src="/grid.mp4"></video>
+              </main><button id="play" onclick="document.querySelector('video').play()">Play</button>"""
         routes["/"] = page.encode()
         routes["/veil-import.html"] = (packages / "veil-import.html").read_bytes()
         yield ca, site, plain, issuer, valid, key, events, call
@@ -226,10 +273,45 @@ def device_records(d, count, *secrets):
     """, count, *secrets)
 
 
-def check(name, packages, *, expiry=False, probe_protocol=False):
+def grant_playback(d, name, media, site, plain, web, vault, call):
+    def play(origin):
+        d.get(origin + "/play")
+        wait(d, lambda: d.execute_script("return document.querySelector('video').readyState>=2"))
+        assert "ODRK2." not in d.page_source
+        d.execute_script("document.querySelector('video').playbackRate=arguments[0]", media.rate)
+        d.find_element(By.ID, "play").click()
+
+    def untouched():
+        wait(d, lambda: d.execute_script("return document.querySelector('video').ended"), 15 / media.rate)
+        assert d.execute_script("return !document.querySelector('video + div') && !frames.length")
+
+    # The invitation was delivered on this HTTP origin. That does not
+    # make it an approved playback site or authorize a device request.
+    play(plain)
+    untouched()
+    assert not media.requests
+    play(site)
+    wait(d, lambda: d.execute_script("return document.querySelector('video + div')?.getBoundingClientRect().width>0"), 22 / media.rate)
+    assert media.requests == [("challenge", 200), ("issue", 200)]
+    d.switch_to.window(vault)
+    open_action(d, name)
+    wait(d, lambda: popup(d, "return arguments[0].every(h=>el('frame-proof').textContent.includes(h))", media.proofs))
+    Control(d, "stop").click()
+    close_action(d)
+    d.switch_to.window(web)
+    d.get(plain + "/")
+    call("revoke", id=call("status")["devices"][0]["grant_id"])
+    play(site)
+    untouched()
+    assert media.requests[2:] and all(response == ("challenge", 403) for response in media.requests[2:])
+    d.get(plain + "/")
+    print(name, "PASS clicked grant limited to its approved site, both hashes matched, playback refused after revocation", flush=True)
+
+
+def check(name, packages, *, expiry=False, probe_protocol=False, media=None):
     binary = os.environ["VEIL_FF" if name == "firefox" else "VEIL_CHROME"]
     password = secrets.token_urlsafe(24)
-    with tempfile.TemporaryDirectory() as folder, fixture(Path(folder), packages) as setup:
+    with tempfile.TemporaryDirectory() as folder, fixture(Path(folder), packages, media) as setup:
         ca, site, plain, issuer, invite, key, posts, call = setup
         root = Path(folder) / "profiles"
         profile = lambda: client(name, binary, packages, root, ca, extension_tabs=True)
@@ -262,9 +344,9 @@ def check(name, packages, *, expiry=False, probe_protocol=False):
                 assert d.execute_script("return !performance.getEntriesByType('resource').some(r=>/^https?:/.test(r.name))")
                 return d.current_window_handle
 
-            def close_review():
+            def close_review(remaining=2):
                 el("cancel").click()
-                wait(d, lambda: len(d.window_handles) == 2)
+                wait(d, lambda: len(d.window_handles) == remaining)
                 d.switch_to.window(web)
 
             def approve(expected):
@@ -308,6 +390,14 @@ def check(name, packages, *, expiry=False, probe_protocol=False):
             print(name, "PASS real link, synthetic click ignored, locked waiting, unlock, cancel, malformed and insecure legacy refused", flush=True)
 
             review = incoming("good", expected="Review grant")
+            d.switch_to.window(web)
+            d.get(site + "/")
+            d.switch_to.window(review)
+            approve("Access unavailable")
+            close_review()
+            assert not posts
+            d.get(plain + "/")
+            review = incoming("good", expected="Review grant")
             toolbar()
             lock(d)
             leave(review)
@@ -323,6 +413,8 @@ def check(name, packages, *, expiry=False, probe_protocol=False):
             approve("Grant saved")
             assert len(posts) == 1 and len(call("status")["devices"]) == 1
             close_review()
+            if media:
+                grant_playback(d, name, media, site, plain, web, vault, call)
             incoming("good", expected="Already saved")
             close_review()
             assert len(posts) == 1
@@ -369,9 +461,25 @@ def check(name, packages, *, expiry=False, probe_protocol=False):
             close_review()
             incoming("key", selection=True, expected="Already saved")
             close_review()
-            incoming("other", selection=True, expected="Replace viewing key?")
+            first = incoming("other", selection=True, expected="Replace viewing key?")
             assert el("conflict").is_displayed() and not el("approve").is_enabled()
+            el("replace").click()
+            d.switch_to.window(web)
+            incoming("third", selection=True, expected="Replace viewing key?")
+            el("replace").click()
+            approve("Viewing key saved")
+            close_review(remaining=3)
+            d.switch_to.window(first)
+            approve("Access unavailable")
+            assert "changed" in el("intro").text
             close_review()
+            incoming("third", selection=True, expected="Already saved")
+            close_review()
+            incoming("key", selection=True, expected="Replace viewing key?")
+            el("replace").click()
+            approve("Viewing key saved")
+            close_review()
+            print(name, "PASS source origin change and stale replacement consent rejected", flush=True)
             toolbar()
             assert popup(d, "return el('saved').childElementCount===3")
             add_access(d)
@@ -413,5 +521,11 @@ if __name__ == "__main__":
     parser.add_argument("--expiry", action="store_true")
     parser.add_argument("--probe-protocol", action="store_true",
                         help="Only in a disposable system with no OS handler, try a non-credential scheme URL")
+    parser.add_argument("--playback", action="store_true", help="Create a synthetic export and exercise a clicked grant before and after revocation")
+    parser.add_argument("--sample", type=Path, help="Pre-generated small synthetic fixture for --playback")
+    parser.add_argument("--carrier-rate", type=float, choices=[.25, .5, 1], default=1)
     args = parser.parse_args()
-    check(args.browser, args.packages.resolve(), expiry=args.expiry, probe_protocol=args.probe_protocol)
+    with tempfile.TemporaryDirectory() as root:
+        packages = args.packages.resolve()
+        media = create_media(args.browser, packages, Path(root), args.sample, args.carrier_rate) if args.playback else None
+        check(args.browser, packages, expiry=args.expiry, probe_protocol=args.probe_protocol, media=media)
