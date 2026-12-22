@@ -1,5 +1,28 @@
 # Browser verification matrix
 
+## Toolbar development revision 0.5.6.2
+
+The [toolbar checks](../../docs/standard-extension.md#toolbar-checks) in Chrome for Testing 149 and Firefox 162 rejected matching seven-character passwords without writing a vault. An eight-character password worked for creation, unlock and restart. The background vault also checks the minimum independently of the popup.
+
+The same browsers retained a 0.5.6 vault and its paused setting. Separate upgrades from 0.5.6.1 preserved a saved key and a 30-minute timer. The first eight characters of a longer password failed to unlock the old vault. The full original password succeeded. An unconfigured 0.5.6.1 profile accepted eight characters after the update, including when Chrome reused the same unpacked path.
+
+## Toolbar development revision 0.5.6.1
+
+Use the [toolbar checks](../../docs/standard-extension.md#toolbar-checks) with a clean profile and a copy of the 0.5.6 packages. The tests open real action panels. The configuration document is used only when preparing an older profile. All media in the checks below is synthetic.
+
+| Scenario | Observed result |
+| --- | --- |
+| Chrome for Testing 149 and Firefox 162 | Created a vault, checked password mismatch and wrong-password recovery, saved multiple viewing keys from raw text and Watch links, previewed grant scope, filtered and searched, cancelled replacement, forgot an entry, locked and unlocked. Browser restart retained encrypted entries and preferences. An existing 0.5.6 vault and its paused setting survived the upgrade. |
+| Idle and keyboard | One minute of inactivity locked each browser. Tab reached both password fields, Enter opened Add access and returning to the vault restored focus. Automated axe-core 4.14.1 checks found no violations across setup, unlock, empty and populated vaults, add, key review, details and settings. A manual screen reader session remains to be checked. |
+| Independent key playback | Both browsers restored the matching carrier in place with sound, captions and seeks. Ordinary media, unsupported frames, wrong keys and unreadable cross-origin frames stayed native. |
+| Firefox running update | Updated from both 0.5.5 and 0.5.6 with access withheld. Declined Firefox’s real website prompt and reopened the toolbar. **Website access needed** remained visible with the original key intact. Approval on an explicit retry and reload restored playback without another import. Removing permission stopped restoration. |
+| Firefox direct grant | An enrollment created in 0.5.6 worked after the update without another invitation. Tested fresh enrollment, restart, MP4 and HLS playback, issuer outage, revocation, device removal and a separate independent key. A 68-second run checked picture, sound, captions and seeking on both deliveries. |
+| Separate-key Watch | Chrome and Firefox saved a signed link and key for a matching publisher, refused to reuse that key on a different port and renewed the original link with the key field empty. The publisher supplied a fresh public video ID response for each preview. |
+| Stock Jellyfin Web 12.4.0 | Firefox used one 0.5.6 grant to restore both local libraries on the new build. Two independent signed-storage deployments also passed with fresh enrollments and with both grants carried forward from 0.4.0. New opens failed after revocation. |
+| Linux grant tests | Chrome for Testing 159 and Firefox 162 restored MP4 and HLS in place. Each profile enrolled once. The direct frame tests recorded zero signed storage reads and zero credential leaks. |
+
+For the prompt use the [running update test](../../docs/standard-extension.md#all-websites-test). For the grant upgrade use the [direct frame test](../../docs/standard-extension.md#direct-frame-matrix) with `--previous-packages build/previous-056`. Historical site and server results below describe their named builds.
+
 ## Standard extension 0.5.6
 
 [Release packages](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.6) · [Installation](../../docs/wiki/Browser-extension.md#download-and-install) · [What has been checked](#what-has-been-checked)

@@ -400,8 +400,7 @@ function startGridObserver(config, signal, report, rescan) {
   function listen(port) {
     const s = current;
     if (!s?.grid || port.name !== 'grid-'+s.grid.tag || s.port ||
-        port.sender?.id !== api.runtime.id ||
-        port.sender.url !== api.runtime.getURL('player.html')) return;
+        !fromPlayer(port.sender, api)) return;
     if (s.used || !match() || (s.stopped && !s.earlyReady && s.completed.size !== s.blocks)) {
       port.disconnect();return;
     }

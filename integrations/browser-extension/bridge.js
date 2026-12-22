@@ -101,6 +101,8 @@ async function showAtSource(placement, output, signal, failed, status) {
         port.postMessage(show?{type:'show-play'}:{type:'clock-resumed',state:result});
       }).catch(()=>{if (!closed) failed();});
     }
+    if (!closed && state === 'active-playback') idle.activity();
+    if (!closed && state === 'ended') status('Private playback finished.');
     if (!closed && ['paused','playing'].includes(state)) {
       status(state === 'playing' ? 'Playing in the original video position.' :
         'Ready in the original video position. Select Play there.');

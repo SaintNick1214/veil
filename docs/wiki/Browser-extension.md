@@ -1,4 +1,4 @@
-[VEIL](README.md) / **Playback** / Browser extension 0.5.6
+[VEIL](README.md) / **Playback** / Browser extension
 
 ## Play a VEIL video in the original player
 
@@ -7,6 +7,14 @@
 Playback is confirmed on **[YouTube](YouTube.md)** and **[Plex Web](#plex-web)**. VEIL reads visible video frames locally, so another website can work without a site-specific integration. Try [the same short test](#first-playback-check) on each new player or rendition.
 
 You need permission to watch the video, a **VEIL Grid carrier** containing an ODRB v2 movie and either the matching viewing key or an invitation from its owner. The carrier is the silent block pattern a viewer sees without access. VEIL does not unlock ordinary videos, protected streams or private accounts.
+
+### Toolbar preview
+
+[Build and install the 0.5.6.2 preview](../../integrations/browser-extension/README.md#build-from-this-checkout) to manage the vault entirely in the toolbar. The download below is the earlier 0.5.6 release. [See the preview screens](../../integrations/browser-extension/README.md#toolbar-screenshots).
+
+1. Open **VEIL** in the toolbar. Create a unique password of at least 8 characters, or unlock with your full existing password.
+2. Choose **Add access**. Paste a viewing key or invitation, review its scope and confirm. If you see **Website access needed**, review the separate browser prompt. Website access leaves the vault lock and the owner’s approved sites unchanged.
+3. Close the popup, reload the page and play from the beginning. Reopen VEIL to search saved access, check playback or change **Auto-lock**. **Lock** stops private playback.
 
 ### Download and install
 
@@ -20,6 +28,8 @@ The extension requests access to **all HTTP and HTTPS websites** to find visible
 Compare the file’s SHA-256 digest with [SHA256SUMS.txt](https://github.com/SaintNick1214/veil/releases/download/browser-extension-v0.5.6/SHA256SUMS.txt) before loading it. Use `shasum -a 256 filename` on macOS, `sha256sum filename` on Linux or `Get-FileHash filename -Algorithm SHA256` in PowerShell. Replace `filename` with the file you downloaded. Stop if the digest differs. The [tagged source](https://github.com/SaintNick1214/veil/archive/refs/tags/browser-extension-v0.5.6.zip) and [build steps](https://github.com/SaintNick1214/veil/blob/browser-extension-v0.5.6/integrations/browser-extension/README.md#build-from-this-checkout) are available separately.
 
 ### First playback check
+
+These steps are for the **0.5.6 download**. The [toolbar preview](#toolbar-preview) has its own setup steps.
 
 1. Open the original video page and pause at the start. Open **VEIL** from the extensions menu. Under **Device vault**, create and confirm a passphrase of at least 12 characters, or unlock your existing vault.
 2. In **Shared access → Grant link or viewing key**, paste one item. With a matching `ODRK2` key from a `.odrk` file, choose **Save key to vault**. With a one-use invitation, check the issuer and the exact **Visible frames** sites with the owner, then choose **Trust and save**.
@@ -48,7 +58,7 @@ Open the page that hosts the video directly. VEIL needs a visible HTML video in 
 | Access denied or no connection to the issuer | Check the issuer with the owner. An expired, used or revoked invitation may require a fresh invitation or grant. Browser permission cannot extend a grant. |
 | Frames are unreadable | Ask the owner for a compatible copy or a [Watch link](Watch.md). Respect the browser’s access decision. |
 
-**Pause detection on all websites** stops automatic checks. Resume detection before trying again. **Lock & close movie** ends playback. **Forget** removes a saved key and **Forget device** removes a local enrollment. Ask the owner to revoke an old device separately.
+**Pause detection on all websites** stops automatic checks. Resume detection before trying again. In 0.5.6, **Lock & close movie** ends playback. **Forget** removes a saved key and **Forget device** removes a local enrollment. Ask the owner to revoke an old device separately.
 
 ### For the owner
 

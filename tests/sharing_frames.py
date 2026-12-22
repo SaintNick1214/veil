@@ -384,7 +384,7 @@ def deployment(hls, sustained=False, *, stock=True, compose=False, unlinked=Fals
         yield root, ca, owner, sites
 
 
-def exercise(name, packages, root, ca, owner, sites, launch=None):
+def exercise(name, packages, root, ca, owner, sites, launch=None, previous=None):
     from frames_recipient import run
 
     def hashes():
@@ -408,6 +408,7 @@ def exercise(name, packages, root, ca, owner, sites, launch=None):
             run(
                 name, binary, packages, Path(profile), ca, entry, action,
                 key_file=sites.manual[1] if sites.unlinked else None,
+                previous=previous,
             )
     assert original == hashes() and owner.storage.reads == sites.leaks == 0
     if sites.unlinked:
@@ -434,6 +435,10 @@ if __name__ == "__main__":
     parser.add_argument("--packages", type=Path, required=True)
     parser.add_argument("--sustained", action="store_true")
     parser.add_argument(
+        "--previous-packages", type=Path,
+        help="Enroll once under the earlier 0.5.6 UI and upgrade that profile to the toolbar.",
+    )
+    parser.add_argument(
         "--unlinked-import",
         action="store_true",
         help="Import ODRK2 without a locator and verify offline recovery after revocation.",
@@ -457,4 +462,7 @@ if __name__ == "__main__":
         compose=args.compose_issuer,
         unlinked=args.unlinked_import,
     ) as fixture:
-        exercise(args.browser, args.packages.resolve(), *fixture)
+        exercise(
+            args.browser, args.packages.resolve(), *fixture,
+            previous=args.previous_packages.resolve() if args.previous_packages else None,
+        )

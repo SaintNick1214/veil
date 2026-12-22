@@ -52,6 +52,19 @@
     video.append(captions);
   }
   const playButton = document.getElementById('start');
+  // Only advancing playback in our own verified player counts towards
+  // vault activity. Never accept keep-alive messages from a website.
+  let lastActivity = 0, shown = false;
+  video.addEventListener('timeupdate', () => {
+    if (done || !shown || video.paused || video.seeking || video.ended) return;
+    if (performance.now() - lastActivity >= 5000) {
+      lastActivity = performance.now();
+      port.postMessage('active-playback');
+    }
+  });
+  for (const event of ['playing', 'pause', 'ended']) video.addEventListener(event, () => {
+    if (shown && !done) port.postMessage(event === 'pause' ? 'paused' : event);
+  });
   let hostControlled = false, requested = false, waiting = false, gridStream = false;
   playButton.addEventListener('click', async event => {
     if (done || !waiting || !event.isTrusted || playButton.disabled) return;
@@ -131,6 +144,7 @@
       port.postMessage('next');
     } else if (message.type === 'end') {
       if (!['video/mp4','video/webm'].includes(message.mime)) return destroy();
+      if (!video.canPlayType(message.mime)) return destroy();
       if (chunks[1].length) attachCaptions();
       const ready=()=>{
         if (done || controller.signal.aborted) return;
@@ -159,6 +173,7 @@
     } else if (message.type === 'clock') {
       follow(message.state);
     } else if (message.type === 'show') {
+      shown = true;
       if (message.state) {
         hostControlled=true;
         video.controls=false;

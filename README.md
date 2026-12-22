@@ -34,7 +34,9 @@ Playback is confirmed on **[YouTube](docs/wiki/YouTube.md)** and **[Plex Web](do
 
 The extension is a separate, unsigned download for desktop Chrome and Firefox 142+. It requests access to HTTP and HTTPS websites. You can pause detection in VEIL. You still need permission to view the page and the matching key or grant.
 
-**First test** · Create or unlock **Device vault**. Under **Shared access**, save the movie’s `ODRK2` viewing key or review and accept its direct invitation. Leave the vault open, reload the video page and play from the beginning. The original picture should replace the silent blocks in the same player area at the same URL. Press **Play video** if asked, listen for audio and seek back a few seconds.
+**[Toolbar preview 0.5.6.2](integrations/browser-extension/README.md#build-from-this-checkout)** · The source build puts setup, saved access, playback and settings in one popup. Open **VEIL**, create or unlock the vault and choose **Add access**. Review the viewing key or the issuer and sites on the invitation. Close the popup and play from the beginning. [See the toolbar](integrations/browser-extension/README.md#toolbar-screenshots).
+
+For the **0.5.6 download**, follow the [release playback steps](docs/wiki/Browser-extension.md#first-playback-check). The original picture should replace the silent blocks in the same player area. Press **Play video** if asked, listen for audio and seek back a few seconds.
 
 [Playback checks by version](integrations/browser-extension/TEST-MATRIX.md#what-has-been-checked) · [Troubleshooting](docs/wiki/Browser-extension.md#troubleshooting) · [Key and grant safety](docs/wiki/Security.md#browser-extension-access)
 

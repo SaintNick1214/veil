@@ -6,12 +6,14 @@ import os
 import subprocess
 import secrets
 import time
+import shutil
 
 from PIL import Image
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support.ui import WebDriverWait
 from standard_recipient import ALL_SITES, client, hosts
+from extension_ui import Control, add_access, create_vault, forget, open_firefox_action, toolbar_switch, popup
 
 
 def picture(d, box, restored):
@@ -54,10 +56,12 @@ def picture(d, box, restored):
 
 def player(d, name, web, vault, e, action, refs, mode, permission, password, key_file=None):
     def el(key):
+        if d.current_window_handle == vault:
+            return Control(d, key)
         return d.find_element(By.ID, key)
 
     js = d.execute_script
-    switch = d.switch_to.window
+    switch = toolbar_switch(d, name, vault)
     handles = set(d.window_handles)
 
     def wait(f, t=15):
@@ -232,21 +236,11 @@ def player(d, name, web, vault, e, action, refs, mode, permission, password, key
             wait(lambda: js("return document.querySelector('video')?.readyState>=2"))
             subprocess.run(key, check=True)
         else:
-            with d.context("chrome"):
-                js("document.querySelector('#unified-extensions-button').click()")
-                sel = "#private-player_veil_invalid-BAP"
-                wait(
-                    lambda: js(
-                        "return !!document.querySelector(arguments[0])?.getClientRects().length",
-                        sel,
-                    ),
-                    6,
-                )
-                js("document.querySelector(arguments[0]).click()", sel)
+            open_firefox_action(d)
         time.sleep(1.8)
         switch(vault)
         wait(
-            lambda: el("source").text == e["web"] and el("disable").is_displayed() and not el("website-access").is_displayed()
+            lambda: el("source").text == e["web"] and not el("website-access").is_displayed()
         )
 
     def detect_only():
@@ -255,10 +249,12 @@ def player(d, name, web, vault, e, action, refs, mode, permission, password, key
         untouched("movie", "no grant with global detection")
         assert el("object").text == e["asset"]
         assert "VEIL video detected" in el("status").text
+        el("settings").click()
         el("disable").click()
         wait(lambda: el("enable").is_displayed())
         untouched("movie", "detection paused")
         assert el("object").text == "" and hosts(d) == permission
+        el("settings").click()
         el("enable").click()
         wait(lambda: el("disable").is_displayed())
         print(name, "recognized without a grant, global pause and resume", flush=True)
@@ -568,9 +564,8 @@ def player(d, name, web, vault, e, action, refs, mode, permission, password, key
             )
         assert after["reads"] == after["leaks"] == 0
         switch(vault)
-        metrics = js("""const p=document.querySelector('#frame-proof');
-            return p && {proof:p.textContent,marks:Object.fromEntries(['begin','received','verified','placed'].map(k=>
-            [k,performance.timeOrigin+performance.getEntriesByName('veil-grid-'+k).at(-1).startTime]))}""")
+        metrics = wait(lambda: popup(d, """const p=el('frame-proof'), marks=JSON.parse(p.dataset.marks);
+            return p.textContent && marks.placed && {proof:p.textContent, marks}"""))
         assert metrics and all(
             e["proof"][k] in metrics["proof"] for k in ("object", "original")
         )
@@ -630,23 +625,23 @@ def player(d, name, web, vault, e, action, refs, mode, permission, password, key
     if mode == "enroll":
         assert hosts(d) == permission
         before = action("stats")
-        el("pass").send_keys(password)
-        el("confirm").send_keys(password)
-        el("deviceInvite").send_keys(e["code"])
-        assert e["issuer"] in el("deviceJoin").text and all(
-            s in el("deviceNote").text for s in [e["issuer"], *e["sites"]]
+        create_vault(d, password)
+        add_access(d)
+        el("deviceInvite").fill(e["code"])
+        assert el("deviceJoin").text == "Trust and save" and all(
+            s in el("review").text for s in [e["issuer"], *e["sites"]]
         )
         if e["unlinked"]:
             assert (
-                "no storage address" in el("deviceNote").text
-                and e["store"] not in el("deviceNote").text
+                "no storage address" in el("review").text
+                and e["store"] not in el("review").text
             )
         else:
-            assert e["store"] in el("deviceNote").text
+            assert e["store"] in el("review").text
         assert hosts(d) == permission and before == action("stats")
         el("deviceJoin").click()
         try:
-            wait(lambda: "Grant saved" in el("deviceNote").text, 25)
+            wait(lambda: "Grant saved" in el("notice").text, 25)
         except Exception:
             print("Enrollment status", el("deviceNote").text[:88], flush=True)
             raise
@@ -667,10 +662,14 @@ def player(d, name, web, vault, e, action, refs, mode, permission, password, key
         return
     assert hosts(d) == permission
     assert not el("confirm").is_displayed()
-    el("pass").send_keys(password)
+    el("pass").fill(password)
     el("unlock").click()
     wait(lambda: el("lock").is_displayed())
     assert action("stats") == {"enroll": 1, "reads": 0, "leaks": 0}
+    assert e["asset"][:8] in el("saved").text
+    el("search").fill(e["issuer"])
+    assert popup(d, "return el('saved').querySelectorAll('[data-item=grant]').length===1")
+    el("search").fill("")
     print(name, "saved grant after browser restart", flush=True)
     ordinary()
     untouched("different", "unrelated asset")
@@ -686,9 +685,8 @@ def player(d, name, web, vault, e, action, refs, mode, permission, password, key
         untouched(what, "revoked")
     # Browser host permission is independent of device enrollment.
     assert hosts(d) == permission
-    el("deviceForget").click()
-    WebDriverWait(d, 5).until(lambda drv: drv.switch_to.alert).accept()
-    wait(lambda: "forgotten" in el("deviceNote").text and hosts(d) == permission)
+    forget(d, "grant")
+    wait(lambda: "forgotten" in el("notice").text and hosts(d) == permission)
     assert js("""return (globalThis.browser??chrome).storage.local.get(['frameSites','enabled']).then(v=>
                !Object.keys(v.frameSites||{}).length&&!Object.keys(v.enabled||{}).length)""")
     print(
@@ -700,14 +698,16 @@ def player(d, name, web, vault, e, action, refs, mode, permission, password, key
 
     if key_file is not None:
         # The same authorized synthetic carrier can still be opened with an
-        # independently held viewing key. Exercise the real Shared access field.
+        # independently held viewing key. Exercise Add access in the toolbar.
         before = action("stats")
         select_source()
-        el("deviceInvite").send_keys(key_file.read_text().strip())
+        add_access(d)
+        el("deviceInvite").fill(key_file.read_text().strip())
         assert el("deviceJoin").text == "Save key to vault"
-        assert "Offline viewing key" in el("deviceNote").text and hosts(d) == permission
+        assert "offline key" in el("deviceNote").text and hosts(d) == permission
+        assert e["asset"] in el("review").text
         el("deviceJoin").click()
-        wait(lambda: "Viewing key saved" in el("deviceNote").text)
+        wait(lambda: "Viewing key saved" in el("notice").text)
         assert not el("deviceInvite").get_property("value")
         assert hosts(d) == permission
         live("movie", False, offline_key=True)
@@ -717,11 +717,47 @@ def player(d, name, web, vault, e, action, refs, mode, permission, password, key
         print(name, "PASS viewing key in original position without issuer or store requests", flush=True)
 
 
-def run(name, binary, packages, root, ca, entry, action, key_file=None):
+def enroll_previous(d, web, entry, password, action):
+    """Use the real 0.5.6 UI only to populate the upgrade fixture."""
+    assert d.execute_script(
+        "return (globalThis.browser??chrome).runtime.getManifest().version"
+    ) == "0.5.6"
+    el = lambda key: d.find_element(By.ID, key)
+    assert hosts(d) == ALL_SITES
+    el("pass").send_keys(password)
+    el("confirm").send_keys(password)
+    el("deviceInvite").send_keys(entry["code"])
+    wait = WebDriverWait(d, 25)
+    wait.until(lambda _: el("deviceJoin").is_enabled())
+    assert entry["issuer"] in el("deviceNote").text
+    el("deviceJoin").click()
+    wait.until(lambda _: "Grant saved" in el("deviceNote").text)
+    assert action("stats") == {"enroll": 1, "reads": 0, "leaks": 0}
+    el("lock").click()
+    d.close()
+    d.switch_to.window(web)
+    d.get("about:blank")
+    print("PASS grant enrolled once in the previous 0.5.6 profile", flush=True)
+
+
+def run(name, binary, packages, root, ca, entry, action, key_file=None, previous=None):
     password = secrets.token_urlsafe(22)
     refs = {}
     permission = ALL_SITES
     for mode in ("clean", "enroll", "recipient"):
         profile = root / ("control" if mode == "clean" else "recipient")
-        with client(name, binary, packages, profile, ca) as (d, web, vault):
-            player(d, name, web, vault, entry, action, refs, mode, permission, password, key_file)
+        build = packages
+        if previous and mode != "clean":
+            build = previous if mode == "enroll" else packages
+            if name == "chrome":
+                # Chrome derives the unpacked extension ID from this path.
+                live = root / "installed"
+                if mode == "recipient":
+                    (live / name).rename(live / "old")
+                shutil.copytree(build / name, live / name)
+                build = live
+        with client(name, binary, build, profile, ca) as (d, web, vault):
+            if previous and mode == "enroll":
+                enroll_previous(d, web, entry, password, action)
+            else:
+                player(d, name, web, vault, entry, action, refs, mode, permission, password, key_file)

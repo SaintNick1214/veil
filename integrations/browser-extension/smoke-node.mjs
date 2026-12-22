@@ -120,7 +120,9 @@ assert.throws(() => access.parse(input.link.replace(/^https?:\/\/[^/]+/, 'http:/
 assert.throws(() => access.parse(input.key + ' ' + input.wrong), access.InvalidAccess);
 assert.throws(() => access.parse('ordinary text'), access.InvalidAccess);
 assert.equal(siteFor('https://user:pass@example.org'),null);
-const secret = crypto.randomUUID();
+const secret = crypto.randomUUID().slice(0,8);
+await assert.rejects(() => Vault.unlock(secret.slice(0,7),true));
+assert.equal(await Vault.exists(),false);
 await Vault.unlock(secret,true);
 const empty = structuredClone(saved.vault);
 await Vault.change(input.id,{key:input.key,grant:input.link,origin:input.storage});
@@ -147,3 +149,55 @@ await assert.rejects(() => Vault.change(input.id,{key:input.key,grant:input.link
 await Vault.unlock(secret,false);
 assert.deepEqual(Vault.ids(),[]);
 console.log('PASS: encrypted-only vault, fresh IV, wrong passphrase, tamper rejection, stale-write protection, forget, source restrictions.');
+
+// Neither a website nor a tab displaying a packaged resource is a player.
+const fromPlayer = new Function((await js('detect.js')) + '\nreturn fromPlayer;')();
+const manifest = JSON.parse(await js('manifest.json'));
+const runtime = {
+  id:'veil-test', getManifest:()=>manifest, getURL:name=>'moz-extension://local/' + name
+};
+const source = {id:runtime.id, url:runtime.getURL(
+  manifest.background.service_worker || '_generated_background_page.html')};
+assert.equal(fromPlayer(source, {runtime}), true);
+for (const change of [{tab:{id:4}}, {frameId:2}, {id:'other'},
+  {url:runtime.getURL('popup.html')}, {url:runtime.getURL('surface.html')}, {url:input.storage}]) {
+  assert.equal(fromPlayer({...source, ...change}, {runtime}), false);
+}
+assert.equal(fromPlayer({id:runtime.id}, {runtime}), !!manifest.background.service_worker);
+
+// Simulate suspended timers, a wall-clock rollback and a shorter preference.
+// A late event must never revive an already expired unlock.
+let wall = 0, monotonic = 0, expires = 0, callback;
+const idleLock = new Function('Date','performance','setTimeout','clearTimeout',
+  (await js('idle.js')) + '\nreturn idleLock;')(
+  {now:()=>wall}, {now:()=>monotonic},
+  fn=>{callback=fn;return 1;}, ()=>{callback=undefined;}
+);
+const idle = idleLock(()=>{expires++; Vault.lock();}, ()=>{});
+assert.equal(idle.minutes(),15);
+idle.configure(0);
+assert.equal(idle.minutes(),15);
+idle.configure(1);
+Vault.guard(idle.check);
+idle.begin();
+wall=monotonic=45000;
+idle.activity();
+wall=monotonic=61000;
+callback();
+assert(Vault.unlocked());
+wall=-500;
+monotonic=105000;
+idle.activity();
+assert.equal(expires,1);
+assert(!Vault.unlocked());
+assert.equal(callback,undefined);
+idle.begin();
+wall+=60001;
+assert(!idle.check());
+assert.equal(expires,2);
+idle.configure(15);
+idle.begin();
+wall+=120000;
+idle.configure(1);
+assert.equal(expires,3);
+console.log('PASS background sender checks, elapsed-time lock, activity and suspended timer.');

@@ -6,7 +6,7 @@ An owner can authorize a browser without sending a reusable movie key. The media
 
 ## Standard extension
 
-For an approved HTTPS watch page, use the [0.5.6 browser extension](wiki/Browser-extension.md). The same package supports independent owners. With an HTTPS issuer, select **Standard extension** for an individual video invitation and enter the exact page origins under **Direct video sites**. Follow the [owner and recipient steps](standard-extension.md). An independently held viewing key can also authorize that movie without using the issuer.
+For an approved HTTPS watch page, use the [0.5.6 download](wiki/Browser-extension.md#first-playback-check) or [build the toolbar preview](wiki/Browser-extension.md#toolbar-preview). Each package supports independent owners. With an HTTPS issuer, select **Standard extension** for an individual video invitation and enter the exact page origins under **Direct video sites**. Follow the [owner and recipient steps](standard-extension.md). An independently held viewing key can also authorize that movie without using the issuer.
 
 ## Try the workflow
 
@@ -170,9 +170,9 @@ Skip encode for an existing ODRB video. Never use `--include-key` for a revocabl
 
 **Watch** — Open only a trusted, dedicated deployment. Verify the issuer displayed under **Shared access**, paste the invite there and select **Accept and save**. For a direct video with an attached media link at enrollment, select **Play shared video**. Watch saves the public video ID and asks for fresh authorization and a current link at each play. For collections, older enrollments or videos without an attached link, open a separate-key link and choose **Play with device**. Select a different enrolled grant if necessary. Manual keys remain available in the original form.
 
-**Standard Chrome and Firefox extension** — Follow [installation and one-link enrollment](standard-extension.md#recipient). Approve website access at installation or in the vault if prompted. Check the issuer and sites on the invitation and choose **Trust and save**. Keep the vault tab unlocked and play the original video on an approved site. For an individual direct grant, VEIL can identify the same Grid carrier on several sites and authorize it without an extra store link, item ID or toolbar setup. The browser may ask you to press Play in the original video rectangle.
+**Chrome and Firefox toolbar preview** — Follow [installation and one-link enrollment](standard-extension.md#recipient). Approve website access at installation or in the vault if prompted. Check the issuer and sites on the invitation and choose **Trust and save**. Close the toolbar popup and play the original video on an approved site while the vault is unlocked. For an individual direct grant, VEIL can identify the same Grid carrier on several sites and authorize it without an extra store link, item ID or toolbar setup. The browser may ask you to press Play in the original video rectangle.
 
-**Independent key** — Open the extension. In **Shared access** paste the matching ODRK2 text and choose **Save key to vault**. This key can still open the carrier after grant revocation. Keep an offline backup and never paste the key into a media page.
+**Independent key** — Open the toolbar popup. In **Add access** paste the matching ODRK2 text and choose **Save key to vault**. This key can still open the carrier after grant revocation. Keep an offline backup and never paste the key into a media page.
 
 For [approved signed storage](../integrations/browser-extension/README.md#optional-signed-storage), the extension checks the public ID and authenticated movie before playback. Larger supported progressive MP4s use authenticated records. [Streaming limits](../integrations/browser-extension/README.md#authenticated-streaming-limits) apply. Use Watch for standalone playback.
 

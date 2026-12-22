@@ -1,12 +1,12 @@
-# VEIL Private Player 0.5.6
+# VEIL Private Player · Toolbar preview
 
-[Download 0.5.6](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.6) · [Installation and first test](../../docs/wiki/Browser-extension.md) · [Prepare a carrier and grant](../../docs/standard-extension.md#owner) · [Verification matrix](TEST-MATRIX.md)
+[Download 0.5.6](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.6) · [Try the toolbar](#first-playback) · [Install the 0.5.6 release](../../docs/wiki/Browser-extension.md#download-and-install) · [Prepare a carrier and grant](../../docs/standard-extension.md#owner) · [Verification matrix](TEST-MATRIX.md)
 
 The standard desktop extension plays VEIL Grid movies in the original player on [YouTube](../../docs/wiki/YouTube.md) and [Plex Web](#plex-web-playback). It checks visible frames locally and can work on other readable web players. It requests website access for HTTP and HTTPS. A saved offline key follows the matching movie. An online grant remains limited to the owner’s approved origins. The unsigned packages ship separately from VEIL Desktop and Watch.
 
 ## Build from this checkout
 
-Use the [0.5.6 source ZIP](https://github.com/SaintNick1214/veil/archive/refs/tags/browser-extension-v0.5.6.zip), Python 3.12+, Node 24 and npm. From the repository root, use a new output directory.
+Use this checkout, Python 3.12+, Node 24 and npm. This unsigned development build uses revision **0.5.6.2** and a versioned background worker so Chrome picks up the new password rule in existing test profiles. From the repository root, use a new output directory.
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
@@ -15,22 +15,42 @@ python3 integrations/browser-extension/build.py build/standard --standard
 python3 tests/standard_packages.py
 ```
 
-Both generated files should report `OK`. This checks your local archives against their generated checksums. To verify downloaded packages, use the [release checksums](https://github.com/SaintNick1214/veil/releases/download/browser-extension-v0.5.6/SHA256SUMS.txt). The default build and `--standard` produce the same packages.
+Both generated files should report `OK`. This checks your local archives against their generated checksums. For the published 0.5.6 archives, use the [release checksums](https://github.com/SaintNick1214/veil/releases/download/browser-extension-v0.5.6/SHA256SUMS.txt). The default build and `--standard` produce the same packages.
 
 ## Install in a dedicated test profile
 
-For a downloaded XPI or ZIP, follow the [release installation guide](../../docs/wiki/Browser-extension.md#download-and-install). For a local build, use the files below.
+For a downloaded 0.5.6 package, follow the [release installation guide](../../docs/wiki/Browser-extension.md#download-and-install). For the toolbar preview, use the files below.
 
-- **Firefox 142+** · In `about:debugging#/runtime/this-firefox` choose **Load Temporary Add-on** and select `build/standard/VEIL-0.5.6-firefox-review.xpi`. Reload it after a restart. Normal permanent installs require [Mozilla signing](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/).
-- **Desktop Chrome** · In `chrome://extensions` enable **Developer mode** and [load the unpacked folder](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world) `build/standard/chrome/`. Alternatively, extract `VEIL-0.5.6-chrome-review.zip` and choose the folder containing `manifest.json`. Keep that path stable.
+- **Firefox 142+** · In `about:debugging#/runtime/this-firefox` choose **Load Temporary Add-on** and select `build/standard/VEIL-0.5.6.2-firefox-review.xpi`. Reload it after a restart. Normal permanent installs require [Mozilla signing](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/).
+- **Desktop Chrome** · In `chrome://extensions` enable **Developer mode** and [load the unpacked folder](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world) `build/standard/chrome/`. Alternatively, extract `VEIL-0.5.6.2-chrome-review.zip` and choose the folder containing `manifest.json`. Keep that path stable.
 
 ## First playback
 
-Open an authorized VEIL Grid upload, then choose VEIL from the toolbar. Create or unlock **Device vault** using a passphrase of at least 12 characters. In **Shared access → Grant link or viewing key**, paste the matching ODRK2 text or a one-time invitation. For a viewing key choose **Save key to vault**. For an invitation review the issuer and sites before choosing **Trust and save**. If **Website access needed** appears after an update, choose **Allow access to all websites** and review the browser prompt.
+Open an authorized VEIL Grid upload, then choose VEIL from the toolbar. Create a unique local password of at least 8 characters or unlock your existing vault. In **Add access → Grant link or viewing key**, paste the matching ODRK2 text or a one-time invitation. For a viewing key choose **Save key to vault**. For an invitation review the issuer and sites before choosing **Trust and save**. If **Website access needed** appears after an update, choose **Allow access to all websites** and review the browser prompt.
 
-Leave the vault tab open and unlocked. Return to the original page, reload and play from the beginning. Look for the restored picture in the same player position, listen for audio and seek back a few seconds. Select **Play video** there if prompted. A blocked or unreadable carrier may remain visible. [Troubleshooting](../../docs/wiki/Browser-extension.md#troubleshooting) covers access, permissions and incomplete frames.
+Close the popup, reload the original page and play from the beginning. Look for the restored picture in the same player position, listen for audio and seek back a few seconds. Select **Play video** there if prompted. A blocked or unreadable carrier may remain visible. [Troubleshooting](../../docs/wiki/Browser-extension.md#troubleshooting) covers access, permissions and incomplete frames.
 
-The [0.5.6 owner and recipient guide](../../docs/standard-extension.md) explains the HTTPS invitation, issuer checks, independent keys, playback limits and how to stop automatic detection. Revocation can prevent future grant issuance. Anyone holding the offline key can still use it.
+Reopen VEIL to check **Playback details**, search saved keys and grants, or change **Auto-lock**. The default is 15 minutes of inactivity. Active private playback keeps the vault open. **Lock** stops private playback. **Settings** contains the detection switch. All configuration stays in the popup. There is no separate options page or welcome tab.
+
+The [owner and recipient guide](../../docs/standard-extension.md) explains the HTTPS invitation, issuer checks, independent keys, playback limits and how to stop automatic detection. Revocation can prevent future grant issuance. Anyone holding the offline key can still use it.
+
+## Design and verification
+
+The toolbar follows the compact navigation, [searchable account selector](https://support.metamask.com/configure/accounts/switching-accounts-in-metamask/), [manual and automatic lock](https://support.metamask.com/configure/wallet/how-do-i-log-out-of-lock-my-wallet/) and [permission review](https://support.metamask.io/fr/more-web3/dapps/connecting-to-a-dapp/) patterns documented by MetaMask. VEIL uses its own wordmark, artwork, media controls and access model. There is no affiliation.
+
+Review a key or the issuer and approved sites before saving. Website permission, the local vault lock and the owner's grant scope are separate. Pasting an invitation does not request browser permission or contact the owner. The [toolbar and upgrade checks](../../docs/standard-extension.md#toolbar-checks) use real action panels and temporary profiles.
+
+### Toolbar screenshots
+
+These are actual Chrome and Firefox popups from temporary profiles with synthetic media. The previews show public video identifiers and local fixture origins. No passwords, viewing keys, one-time invitations or signed links are shown.
+
+| Set up | Unlock | Search and auto-lock |
+| --- | --- | --- |
+| ![Create a vault in Chrome](screenshots/chrome-setup.png) | ![Unlock an existing vault in Chrome](screenshots/chrome-locked.png) | ![Firefox with two viewing keys and a grant](screenshots/firefox-mixed.png) |
+| **Add access** | **Review a key** | **Review a grant** |
+| ![Chrome paste and Watch options](screenshots/chrome-add.png) | ![Chrome offline key scope and public video ID](screenshots/chrome-review.png) | ![Firefox issuer and playback sites before enrollment](screenshots/firefox-grant-review.png) |
+| **Website access** | **Playback** | **Settings** |
+| ![Firefox website access preview with an unlocked vault](screenshots/firefox-permission-open.png) | ![Firefox playing a video using a saved grant](screenshots/firefox-playing.png) | ![Chrome detection and lock settings](screenshots/chrome-settings.png) |
 
 ## Optional signed storage
 

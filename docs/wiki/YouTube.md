@@ -8,7 +8,11 @@
 
 [Download and install the Chrome ZIP or Firefox XPI](Browser-extension.md#download-and-install). The packages are unsigned. To build them yourself, follow the [0.5.6 source instructions](https://github.com/SaintNick1214/veil/blob/browser-extension-v0.5.6/integrations/browser-extension/README.md#build-from-this-checkout). No YouTube account credentials belong in the extension.
 
+The [toolbar preview](Browser-extension.md#toolbar-preview) has a different setup. Create or unlock the vault in the popup, select **Add access**, review the key or invitation and close the popup. Reload the watch page and play from the beginning.
+
 ### First playback check
+
+For the **0.5.6 download**, follow these steps.
 
 1. Open the authorized video on its normal YouTube watch page. Pause at the start and open **VEIL** from the toolbar.
 2. Create or unlock **Device vault**. In **Shared access**, save the matching `ODRK2` key or verify and accept a direct invitation. For a grant, check that the **Visible frames** list includes the exact page origin, normally `https://www.youtube.com`.
