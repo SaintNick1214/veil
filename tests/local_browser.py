@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+from contextlib import nullcontext
 import hashlib
 import json
 import os
@@ -25,7 +26,8 @@ from extension_ui import (
     Control, add_access, close_action, create_vault, extension_url,
     open_action, popup, select_row,
 )
-from local_export import check_carrier, synthetic, unwrap
+from local_audio import monitor_tones
+from local_export import audio_digest, check_carrier, synthetic, unwrap
 from odrm.format import b64, key_text, restore
 from odrm.http import Handler, Server, signed_url
 from selenium.webdriver.common.keys import Keys
@@ -172,7 +174,12 @@ def export(d, name, source, vault_password, video_password, downloads, tmp):
     assert not el("password").get_property("value")
     assert not el("download-video").get_attribute("href")
     choose(d, source)
+    digest = audio_digest(source)
+    assert ("H.264 video + AAC audio" if digest else "No audio track") in el("file-info").text
+    assert "2 repair frames per 24 data frames" in el("timing").text
     submit(d, video_password, video_password)
+    assert el("done").text == ("Video and audio encrypted" if digest else "Video encrypted")
+    assert ("original sound" if digest else "no audio track") in el("carrier-info").text
     assert not list(downloads.iterdir())
     assert not d.execute_script("return performance.getEntriesByType('resource').some(r=>/^https?:/.test(r.name))")
     ident = el("video-id").text
@@ -202,6 +209,8 @@ def export(d, name, source, vault_password, video_password, downloads, tmp):
     test_key.chmod(0o600)
     restore(paths[2], test_key, original)
     assert original.read_bytes() == source.read_bytes()
+    assert audio_digest(original) == digest
+    print(name, "PASS exact decoded AAC audio" if digest else "PASS video with no audio track", flush=True)
     el("reset").click()
     assert not el("video-id").text
     assert all(not el("download-" + key).get_attribute("href") for key in ("video", "access", "object", "slow"))
@@ -323,7 +332,7 @@ def hardware_probe(d):
     return check
 
 
-def playback(d, name, movie, width, rate, source, encrypted, hardware=False):
+def playback(d, name, movie, width, rate, source, encrypted, hardware=False, *, previous=False, check_output=False):
     # No hostname, metadata or storage route identifies this video.
     class Host(Handler):
         def do_GET(self):
@@ -371,10 +380,23 @@ def playback(d, name, movie, width, rate, source, encrypted, hardware=False):
             d.switch_to.frame(host.shadow_root.find_element(By.CSS_SELECTOR, "iframe"))
         assert d.execute_script("return location.protocol.endsWith('-extension:')")
         wait(d, lambda: d.execute_script("return document.querySelector('video')?.videoWidth===arguments[0]", width))
-        if d.execute_script("return document.querySelector('video').paused"):
+        if previous and d.execute_script("return document.querySelector('video').paused"):
+            # Pre-fix releases only exposed the native controls here.
             d.execute_script("document.querySelector('video').focus()")
             d.switch_to.active_element.send_keys(Keys.SPACE)
-        wait(d, lambda: d.execute_script("return document.querySelector('video').currentTime>.1"))
+        elif not previous:
+            start = d.find_element(By.ID, "start")
+            wait(d, lambda: start.is_displayed() or d.execute_script("return !document.querySelector('video').paused"))
+            if start.is_displayed():
+                start.click()
+                print(name, "PASS real Play video prompt after autoplay rejection", flush=True)
+        wait(d, lambda: d.execute_script("""
+            const v=document.querySelector('video');
+            return v.currentTime>.1 && !v.paused && !v.muted && v.volume>0 &&
+                   !document.getElementById('start')?.getClientRects().length;
+        """))
+        if check_output:
+            wait(d, lambda: d.execute_script("return document.querySelector('video').currentTime>5.8"))
         d.switch_to.default_content()
         assert d.current_url == site + "/" and "ODRK2." not in d.page_source
         if encrypted.stat().st_size > 2 * 24 * 4038:
@@ -447,19 +469,20 @@ def watch_reader(d, name, watch, encrypted, expected, width, root):
         print(name, "PASS standalone Watch form, wrong key refused and exported ODRB original decoded", flush=True)
 
 
-def run(name, packages, reader, sample, rate, progressive, watch=None, slow=False, hardware=False):
+def run(name, packages, reader, sample, rate, progressive, watch=None, slow=False, hardware=False,
+        *, silent=False, check_output=False):
     binary = os.environ["VEIL_FF" if name == "firefox" else "VEIL_CHROME"]
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
         downloads = root / "downloads"
         downloads.mkdir()
-        source = sample or synthetic(root / "private sample.mp4", small=not progressive)
+        source = sample or synthetic(root / "private sample.mp4", small=not progressive, silent=silent)
         width = 640 if progressive else 480
         assert (source.stat().st_size > 2 * 24 * 4038) == progressive
         video_password, vault_password = (secrets.token_urlsafe(21) for _ in range(2))
         def profile(kind, build=packages):
             return browser(name, binary, build, root / kind, local_ui=True, downloads=downloads,
-                           accelerated=hardware)
+                           accelerated=hardware, default_media=kind == "recipient" and check_output)
         with profile("owner") as (d, base):
             panel(d, name, base)
             create_vault(d, vault_password)
@@ -483,11 +506,12 @@ def run(name, packages, reader, sample, rate, progressive, watch=None, slow=Fals
                 lock(d)
                 close_action(d)
                 watch_reader(d, name, watch, paths[2], expected, width, root)
-        with profile("recipient") as (d, base):
+        # Only the disposable CI sink may receive unmuted browser output.
+        with (monitor_tones() if check_output else nullcontext()), profile("recipient") as (d, base):
             panel(d, name, base)
             create_vault(d, secrets.token_urlsafe(24))
             import_access(d, name, paths[1], video_password, expected, root)
-            playback(d, name, movie, width, rate, source, paths[2], hardware)
+            playback(d, name, movie, width, rate, source, paths[2], hardware, check_output=check_output)
         if reader:
             with profile("existing-reader", reader) as (d, base):
                 panel(d, name, base)
@@ -497,7 +521,7 @@ def run(name, packages, reader, sample, rate, progressive, watch=None, slow=Fals
                 Control(d, "deviceJoin").click()
                 wait(d, lambda: Control(d, "add").is_displayed())
                 close_action(d)
-                playback(d, name, movie, width, rate, source, paths[2], hardware)
+                playback(d, name, movie, width, rate, source, paths[2], hardware, previous=True)
                 print(name, "PASS pre-feature reader with the original ODRK2 key", flush=True)
 
 
@@ -514,8 +538,13 @@ if __name__ == "__main__":
     parser.add_argument("--watch", type=Path, help="Exercise an independently built, trusted local Watch client")
     parser.add_argument("--hardware-chrome", action="store_true",
                         help="Require accelerated decode of the progressive carrier in headless Chrome")
+    parser.add_argument("--silent", action="store_true", help="Generate a short source without an audio track")
+    parser.add_argument("--check-output", action="store_true", help="Check the three notes at the isolated CI audio sink")
     args = parser.parse_args()
+    if (args.silent and args.sample) or (args.check_output and (args.silent or args.sample or args.progressive)):
+        parser.error("Use --check-output only with the default generated clip and --silent only with generated clips")
     if args.hardware_chrome and (args.browser != "chrome" or not args.progressive or args.carrier_rate != 1):
         parser.error("--hardware-chrome requires chrome --progressive at normal speed")
     run(args.browser, args.packages.resolve(), args.reader and args.reader.resolve(),
-        args.sample and args.sample.resolve(), args.carrier_rate, args.progressive, args.watch and args.watch.resolve(), args.slow, args.hardware_chrome)
+        args.sample and args.sample.resolve(), args.carrier_rate, args.progressive, args.watch and args.watch.resolve(), args.slow,
+        args.hardware_chrome, silent=args.silent, check_output=args.check_output)

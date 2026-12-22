@@ -1,7 +1,9 @@
 // Match the existing 8-pixel Grid layout. Use the MP4 sample clock to
 // leave 50 ms per row. Firefox can report zero dropped frames at 30 fps
 // while its visible-frame callbacks still miss too many unique packets.
-export const width = 4038, rows = 24, count = rows + 2, stride = rows * width;
+// Match Admin's single-layer transport.DEFAULT_REPAIR. Both rates repeat
+// the same protected groups. tests/local_export.py compares the pictures.
+export const width = 4038, rows = 24, repairFrames = 2, count = rows + repairFrames, stride = rows * width;
 export const fps = 20, slowFps = 8, limitSeconds = 36000;
 
 export function presentation(objectSize, duration) {

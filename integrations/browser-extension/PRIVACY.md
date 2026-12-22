@@ -1,6 +1,6 @@
 # VEIL browser extension privacy policy
 
-Saint Nick LLC · VEIL 0.5.7 · December 22, 2026
+Saint Nick LLC · VEIL 0.5.7.1 · December 22, 2026
 
 VEIL encrypts videos locally and plays authorized VEIL videos on supported
 websites. The extension has no analytics, advertising, tracking service or

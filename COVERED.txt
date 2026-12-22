@@ -310,6 +310,7 @@ tests/limits.py
 tests/live_delivery.py
 tests/live_r2.py
 tests/live_tus.py
+tests/local_audio.py
 tests/local_browser.py
 tests/local_export.mjs
 tests/local_export.py
