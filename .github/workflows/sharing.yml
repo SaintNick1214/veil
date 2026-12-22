@@ -46,7 +46,19 @@ jobs:
           echo "VEIL_CHROME=$CHROME" >> "$GITHUB_ENV"
       - uses: browser-actions/setup-firefox@2ddc1281882c66dd6a359947714eed0a4b91afc1
         id: firefox
-      - uses: browser-actions/setup-geckodriver@78df1e66d20b8af6da82099a570868d171e5ad18
+      - name: Install the verified Firefox driver for Linux x64
+        run: |
+          set -euo pipefail
+          # Avoid the anonymous GitHub API quota shared by hosted runners.
+          driver="$RUNNER_TEMP/veil-geckodriver"
+          mkdir -p "$driver"
+          cd "$driver"
+          curl --proto '=https' --fail --silent --show-error --location --retry 3 \
+            https://github.com/mozilla/geckodriver/releases/download/v0.37.1/geckodriver-v0.37.1-linux64.tar.gz -o driver.tar.gz
+          echo 'e815130ea95983e162ae91843b48d3a3ce991735635fce83a647afde21e09f7e  driver.tar.gz' | sha256sum -c -
+          tar -xzf driver.tar.gz geckodriver
+          ./geckodriver --version
+          echo "$driver" >> "$GITHUB_PATH"
       - name: Install dependencies
         run: |
           sudo apt-get update
