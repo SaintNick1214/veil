@@ -1,5 +1,5 @@
 import {indexOfMovie} from './stream.mjs';
-import {fps, slowFps, limitSeconds, presentation, stride} from './local-timing.mjs';
+import {fps, slowFps, limitSeconds, presentation, stride, rows, repairFrames} from './local-timing.mjs';
 import {ACCESS_SIZE, MAX_INPUT, LocalError, checkPassword, objectSize} from './local-crypto.mjs';
 
 if (window.top !== window) throw Error('Top-level tools only');
@@ -48,13 +48,13 @@ function reset(next = action) {
   $('open-tab').setAttribute('aria-pressed', String(!create));
   $('heading').textContent = create ? 'Encrypt a video' : 'Open an access file';
   $('explain').textContent = create ?
-    'Your original stays on this device. VEIL saves the new key in your vault and prepares two separate downloads.' :
+    'VEIL encrypts the entire MP4, including its audio, on this device. Your new key is saved in your vault.' :
     'Choose the private file from the owner and enter the video password to save this offline key in your vault.';
   $('input').accept = create ? '.mp4,video/mp4' : '.veilkey';
   $('filename').textContent = create ? 'Choose an MP4' : 'Choose an access file';
   $('input').setAttribute('aria-label', $('filename').textContent);
   $('pick').textContent = 'Browse';
-  $('file-info').textContent = create ? 'H.264 with optional AAC audio · Up to 2 GiB' : 'Password-protected .veilkey';
+  $('file-info').textContent = create ? 'H.264 video with or without AAC audio · Up to 2 GiB' : 'Password-protected .veilkey';
   $('timing').textContent = '';
   $('confirm-field').hidden = !create;
   $('again').disabled = !create;
@@ -97,19 +97,22 @@ function download(id, blob, suffix) {
 function finished(message) {
   if (!pending || pending.id !== message.saved) return;
   const result = pending;
-  pending = null;
+  const hasAudio = selection.hasAudio;
   reset();
   view('result');
   const create = action === 'create';
-  $('done').textContent = create ? 'Your video is ready' : message.existing ? 'Already saved' : 'Your key is ready';
+  const title = hasAudio ? 'Video and audio encrypted' : 'Video encrypted';
+  $('done').textContent = create ? title : message.existing ? 'Already saved' : 'Your key is ready';
   $('video-id').textContent = result.id;
   $('saved').textContent = create ?
-    'Key saved in My vault. Save an MP4 and the private access file separately. Keep your original until you’ve checked playback.' :
+    'Key saved in My vault. Download an MP4 and the access file separately. Keep your original until you’ve checked playback.' :
     'The matching offline key is in My vault. Keep it unlocked and play the encrypted video from the beginning.';
   $('exports').hidden = $('low-rate').hidden = $('extra').hidden = !create;
   if (create) {
     $('carrier-info').textContent = sizeText(result.video.size) + ' · ' + seconds(Math.ceil(result.seconds)) +
-      ' · Silent 1080p Grid MP4. Use this version on faster devices.';
+      ' · 1080p Grid MP4. ' + (hasAudio ?
+        'VEIL restores the original sound during authorized playback. The locked grid has no sound.' :
+        'Your original has no audio track.');
     $('download-video').textContent = 'Download ' + fps + ' fps MP4';
     download('download-video', result.video, '.mp4');
     download('download-access', result.access, '.veilkey');
@@ -144,9 +147,12 @@ async function inspect(file) {
   if (size > 2 * stride && tracks.some(t => t.samples[0].offset < indexEnd))
     throw new LocalError('This MP4 needs its index at the front. Export with Fast Start enabled, then try again.');
   const planned = presentation(size, duration).seconds;
-  const timing = planned > duration + .25 ?
-    'This Grid MP4 will run ' + seconds(Math.ceil(planned)) + '. Playback may pause for data. Use a lower bitrate for players that require the original duration.' : '';
-  return {duration, summary:sizeText(file.size) + ' · ' + seconds(duration) + ' · H.264', timing};
+  let timing = 'Both MP4 versions use ' + repairFrames + ' repair frames per ' + rows + ' data frames.';
+  if (planned > duration + .25)
+    timing += ' The ' + fps + ' fps MP4 will run ' + seconds(Math.ceil(planned)) + '. Playback may pause for data. Use a lower bitrate for players that require the original duration.';
+  const hasAudio = tracks.some(track => !track.video);
+  const media = hasAudio ? 'H.264 video + AAC audio' : 'H.264 video · No audio track';
+  return {duration, hasAudio, summary:sizeText(file.size) + ' · ' + seconds(duration) + ' · ' + media, timing};
 }
 $('input').onchange = async () => {
   const file = $('input').files[0];
@@ -164,13 +170,13 @@ $('input').onchange = async () => {
     if (current !== revision) return;
     $('file-info').textContent = info.summary;
     $('timing').textContent = info.timing || '';
-    selection = {file, duration:info.duration};
+    selection = {file, duration:info.duration, hasAudio:info.hasAudio};
     $('start-job').disabled = false;
   } catch (error) {
     if (current !== revision) return;
     reset();
     fail(error instanceof LocalError ? error.message :
-      'Choose a playable H.264 MP4 with one video track and optional AAC audio. Check that the file is readable.', 'input');
+      'Choose a readable MP4 with one H.264 video track and up to one AAC audio track. If your video has sound, export it with AAC audio.', 'input');
   }
 };
 
@@ -220,7 +226,7 @@ $('job').onsubmit = event => {
       catch { fail('Couldn’t reach your vault. Reopen VEIL to try again.'); }
     };
     port.postMessage({action:'activity'});
-    active.postMessage({...selection, action, password});
+    active.postMessage({file:selection.file, duration:selection.duration, action, password});
   } catch { fail('Couldn’t start local processing. Reopen VEIL and try again.'); }
 };
 $('cancel-job').onclick = () => {

@@ -238,6 +238,9 @@ class Owner:
         self.el("#share-connect [name=token]").send_keys(token.read_text().strip())
         self.submit("connect")
         if not resume:
+            # The standard export is single-layer. Ten repair frames require opt-in.
+            assert self.el("#share-media [name=carrier]").is_selected()
+            assert not self.el("#share-media [name=largeCells]").is_selected()
             self.el("#share-media [name=name]").send_keys("Synthetic video")
             self.el("#share-media [name=video]").send_keys(str(video))
             if captions:

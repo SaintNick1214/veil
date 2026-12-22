@@ -94,7 +94,7 @@ def verify():
         checksums = []
         legal = []
         for name, ext in [("chrome", "zip"), ("firefox", "xpi")]:
-            path = a / f"VEIL-0.5.7-{name}-review.{ext}"
+            path = a / f"VEIL-0.5.7.1-{name}-review.{ext}"
             assert list(a.glob("*." + ext)) == [path]
             assert path.read_bytes() == (b / path.name).read_bytes()
             checksums.append(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}")
@@ -127,13 +127,13 @@ def verify():
                     "localAdmin": True,
                 }
                 manifest = json.loads(z.read("manifest.json"))
-                assert manifest["version"] == "0.5.7"
+                assert manifest["version"] == "0.5.7.1"
                 legal.append(verify_notices(z, manifest["version"]))
                 assert not {"options_ui", "options_page"}.intersection(manifest)
                 assert not {"player.html", "welcome.js"}.intersection(z.namelist())
                 assert manifest["action"]["default_popup"] == "popup.html"
                 popup = z.read("popup.html").decode()
-                assert "0.5.7</footer>" in popup
+                assert "0.5.7.1</footer>" in popup
                 assert "Grant link or viewing key" in popup
                 assert 'id="allow-websites"' in popup
                 assert popup.index("access.js") < popup.index("device.js")
@@ -212,7 +212,7 @@ def verify():
         for entry in checksums:
             name = entry.split("  ")[1]
             assert (c / name).read_bytes() == (a / name).read_bytes()
-        reviewer = c / "VEIL-0.5.7-reviewer-source.zip"
+        reviewer = c / "VEIL-0.5.7.1-reviewer-source.zip"
         assert (c / "SHA256SUMS.txt").read_text().splitlines() == [
             *checksums, hashlib.sha256(reviewer.read_bytes()).hexdigest() + "  " + reviewer.name,
         ]

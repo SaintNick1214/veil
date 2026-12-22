@@ -11,7 +11,7 @@ import zipfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-VERSION = "0.5.7"
+VERSION = "0.5.7.1"
 
 # Pin the reviewed terms. Desktop and Watch continue to ship the root files.
 LICENSE_TEMPLATE_SHA256 = "0b95b67e1e097b7079ddb9d4c1340c514a28117b2a039b39c7d5fd1c3f3d2e39"
