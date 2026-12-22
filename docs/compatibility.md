@@ -1,6 +1,6 @@
 # VEIL deployment and compatibility
 
-**Extension 0.5.6 preview** · The owner confirmed a [VEIL Grid upload on YouTube](wiki/YouTube.md) with 0.5.2 and [local and hosted Plex Web](../integrations/browser-extension/README.md#plex-web-playback) with 0.5.5 on desktop Firefox and Chrome. See the [test matrix](../integrations/browser-extension/TEST-MATRIX.md) for local checks and limits.
+**[Browser extension 0.5.6](wiki/Browser-extension.md)** restores authorized VEIL Grid movies in place on [YouTube](wiki/YouTube.md) and [Plex Web](wiki/Browser-extension.md#plex-web). Other top-level HTML players can work when their frames are readable and the rendition preserves enough data. The [test matrix](../integrations/browser-extension/TEST-MATRIX.md#what-has-been-checked) distinguishes playback with a saved key from an online grant.
 
 The following reports describe the versions tested before the rebrand. See [current coverage](wiki/Compatibility.md) and [migration checks](wiki/Upgrade.md).
 

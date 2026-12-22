@@ -15,7 +15,8 @@
 **Playback**
 
 - [Watch and share](Watch.md)
-- [YouTube extension](YouTube.md) · 0.5.6 preview
+- [Browser extension 0.5.6](Browser-extension.md)
+- [YouTube](YouTube.md) · [Plex Web](Browser-extension.md#plex-web)
 - [Local storage](Local-storage.md)
 - [Self-host Watch](HTTPS.md)
 - [Mobile and Safari](Mobile.md)

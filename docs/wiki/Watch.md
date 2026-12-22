@@ -1,6 +1,8 @@
-[VEIL](README.md)  /  **Playback**  /  6.1.0
+[VEIL](README.md)  /  **Playback**  /  6.2.0
 
 ## Open a shared movie
+
+**Watch compatibility** · Use Watch 6.2.0 or later for Grid or Classic videos encoded by VEIL 6.2.0, even if the sender selected six repair frames. Older Grid and Classic videos still play in Watch 6.2.0, and ODRB is unchanged. If you host Watch separately, update it before sharing newly encoded links.
 
 A Watch link points to a player and carries instructions for a specific movie. Open it only on an origin you trust. If the link starts with `http://127.0.0.1` or `http://localhost`, it works only on the computer running that player. Ask the sender for a [reachable HTTPS link](HTTPS.md) to watch elsewhere.
 
@@ -10,7 +12,7 @@ A Watch link points to a player and carries instructions for a specific movie. O
 
 | Item | Open it this way |
 | --- | --- |
-| YouTube watch page plus a VEIL viewing key or direct invitation | Follow the [extension 0.5.6 source preview](YouTube.md). Enter access in the extension and play on the original page. |
+| YouTube, Plex Web or another page with a VEIL Grid video and a key or invitation | Use the [browser extension](Browser-extension.md). Enter access in its vault, then play on the original page. |
 | Complete Watch link with the viewing key included | Open the entire link in a current browser. Select play if autoplay is blocked. Anyone with that link can save the movie. |
 | Watch link plus a separate `.odrk` file | Open the link or paste it into Watch and choose **Watch**. At the key prompt choose **Choose key file** and select the matching file. |
 | Signed Stream URL and a viewing `.odrmkey` file | In the desktop app use **Settings → Movie keys → Import key**, unlock the viewing key, then paste the matching signed URL into **Open stream**. |

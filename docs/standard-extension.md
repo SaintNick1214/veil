@@ -1,14 +1,16 @@
 # VEIL toolbar preview on the 0.5.6 line
 
-[Install and try a YouTube carrier](wiki/YouTube.md) · [Build from this checkout](../integrations/browser-extension/README.md#build-from-this-checkout) · [What has been checked](../integrations/browser-extension/TEST-MATRIX.md#what-has-been-checked)
+[Install and try the toolbar](wiki/Browser-extension.md#toolbar-preview) · [Build from this checkout](../integrations/browser-extension/README.md#build-from-this-checkout) · [What has been checked](../integrations/browser-extension/TEST-MATRIX.md#what-has-been-checked)
 
-This source preview uses one desktop extension for independent owners. The unsigned review builds target Firefox 142+ and Chrome. On a trusted HTTPS page the installed extension can recover an authorized movie from the visible frames of an ODRB v2 Grid carrier. The site serves a playable, silent pattern. The restored picture and sound play in its original video area. The VEIL toolbar popup contains the vault, access controls and settings. The standalone configuration page has been retired.
+This guide covers the **0.5.6.2 toolbar preview** for desktop Chrome and Firefox 142+. The toolbar contains the vault, playback controls and settings. If you installed the [0.5.6 download](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.6), follow its [release instructions](wiki/Browser-extension.md#first-playback-check).
+
+VEIL restores authorized Grid movies in the original video area using visible frames. See the [YouTube](wiki/YouTube.md) and [Plex Web](wiki/Browser-extension.md#plex-web) checks. Other top-level HTML players can work when the browser can read the frames and enough data survives transcoding to authenticate the movie.
 
 ## Owner
 
 1. Follow [HTTPS setup](sharing.md#connect-the-local-admin-portal-to-compose-over-https). Keep the authorization service separate from media hosting. Use valid certificates and keep request bodies, credentials, media queries and invitation values out of logs. Register the issuer in local Admin and verify it before entering credentials.
 2. Under **Sharing**, choose an owned MP4, optional UTF-8 WebVTT file, and **Build an encrypted MP4**. For a library or custom player select **Match the original duration**. Choose the second Grid layer for small inputs where early recovery and additional repair frames are useful. Select **Encrypt and register**. Admin registers the new key with the issuer. It does not create an independent ODRK2 key file.
-3. Use **Download encrypted MP4**. Keep the original and the issuer backup. Serve the carrier over HTTPS or publish it where authorized. A service that transcodes it can destroy the data. For a library, require Direct Play. For YouTube, test the finished rendition on its ordinary watch page. Use the same URL with and without access.
+3. Use **Download encrypted MP4**. Keep the original and the issuer backup. Serve the carrier over HTTPS or publish it where authorized. A service that transcodes it can destroy the data. For a library, prefer Direct Play. For YouTube, test the finished rendition on its ordinary watch page. Use the same URL with and without access.
 4. Create a grant for the video. In the invitation form select **Standard extension** and enter the exact HTTPS page origins under **Direct video sites**. For a watch page at `https://www.youtube.com/watch` enter `https://www.youtube.com`. Separate multiple origins with spaces. Leave out paths, player IDs, tokens, segment hosts and query strings. No item registration is needed for frame reading.
 5. Set a short invitation lifetime and send the resulting link privately. Confirm the issuer and sites with the recipient. Use a fresh invite for each browser profile or change of sites. For a separate Watch enrollment, leave **Standard extension** clear and issue another invite.
 6. **Revoke grant** stops future key issuance for all its devices. **Revoke device** stops one enrollment. A session that already received its key may finish. Revocation cannot recover downloaded keys or plaintext. Retire outstanding invitations when changing a deployment.
@@ -17,7 +19,7 @@ You can also import an existing ODRK2 file. Its existing manual key remains usab
 
 ## Recipient
 
-[Install the review build](wiki/YouTube.md#build-and-install) in a dedicated profile. Sign in to the media host normally.
+[Install the toolbar preview](../integrations/browser-extension/README.md#install-in-a-dedicated-test-profile) in a dedicated profile. Sign in to the media host normally.
 
 VEIL requests access to HTTP and HTTPS websites at installation. Firefox can retain only the earlier site permissions when updating a running add-on. Starting with 0.5.6 the vault checks what the browser actually granted. If you see **Website access needed**, select **Allow access to all websites** and confirm the browser prompt. If the browser has disabled VEIL, review its extension settings first. Reload video pages that were already open and play from the beginning. No per-site VEIL setup is needed. Granting website access preserves your saved keys and pause setting.
 
@@ -32,7 +34,7 @@ Open **VEIL** in the browser toolbar. Create a unique local password of at least
 
 Pasting stays local. Approving an invite sends the one-use token and public device keys to the displayed issuer. Confirm the sender separately. Browser host permissions span ports. VEIL checks the exact scheme, hostname and port before using an online grant. Approving website access cannot change an issuer’s scope.
 
-Close the popup and leave the vault unlocked. Reload the original page and play from the beginning. If prompted, press **Play video** in the original video area. Keep the carrier visible through verification. Confirm sound and seek back a few seconds. [Check permissions and incomplete frames](wiki/YouTube.md#troubleshooting) if the carrier stays visible.
+Close the popup and leave the vault unlocked. Reload the original page and play from the beginning. If prompted, press **Play video** in the original video area. Keep the carrier visible through verification. Confirm sound and seek back a few seconds. [Check permissions and incomplete frames](wiki/Browser-extension.md#troubleshooting) if the carrier stays visible.
 
 Reopen the toolbar for playback status and **Playback details**. In **My vault**, filter by **Keys** or **Grants** and search by video ID, issuer or site. Select an entry to check its scope. **Forget device** removes the local enrollment. **Forget key** removes a saved key separately. Ask the owner to revoke an old device before moving profiles.
 

@@ -28,6 +28,12 @@ Temporary movie keys have no recovery path after the session ends. A lost passph
 - Signed media URLs can grant access and incur costs even without a movie key. Avoid logging query strings **and paths**, since some providers put signatures in the path. Grant expiry limits new reads. It cannot erase data already obtained.
 - Keep audio encrypted unless you intend it to be public to every carrier viewer. External filenames, provider metadata, sizes, durations, thumbnails, timing and access patterns can still disclose information. Review each service’s privacy settings and inspect an authorized sample.
 
+### Browser extension access
+
+[VEIL Browser Extension 0.5.6](Browser-extension.md) requests permission for HTTP and HTTPS websites. It checks visible video locally. Use a separate profile or limit browser access if needed. **Pause detection on all websites** stops automatic checks. Lock the vault before leaving the device.
+
+Save an independent viewing key only on a trusted device. It can open matching copies of the movie across websites, and a grant revocation cannot disable it. For an invitation, verify the issuer and listed sites before enrollment. A device already playing can finish after revocation. To retire a device, ask the owner to revoke it and remove its enrollment and any saved keys locally.
+
 ### Know what stays on disk
 
 Saved desktop movie keys and connection records are sealed in the current browser profile and origin using passphrase-derived keys. The browser uses PBKDF2-HMAC-SHA-256 with 600,000 iterations and AES-256-GCM for these backups. Choose long unique passphrases because an attacker with a copy can guess offline. The owner app handles unlocked credentials in memory. Locking a movie key affects future operations. Close the tab to release active movie state.

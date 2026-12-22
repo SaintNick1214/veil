@@ -7,9 +7,10 @@
 
 <h1 align="center">Video Encryption for Independent Libraries</h1>
 
-<p align="center">Encrypt a video on your computer. Keep the original bytes. Share a private player link.</p>
+<p align="center">Encrypt a video locally. Share a private Watch link or play it on the original website.</p>
 <p align="center">
-  <a href="https://github.com/SaintNick1214/veil/releases/tag/v6.2.0">Download 6.2.0</a> ·
+  <a href="https://github.com/SaintNick1214/veil/releases/tag/v6.2.0">Desktop 6.2.0</a> ·
+  <a href="https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.6">Browser extension 0.5.6</a> ·
   <a href="https://github.com/SaintNick1214/veil/wiki">Wiki</a> ·
   <a href="docs/QUICKSTART.md">First video</a> ·
   <a href="docs/HOSTING.md">Host Watch</a> ·
@@ -25,13 +26,19 @@ This is **source-available software for individual, noncommercial use**. Read th
 
 ![A synthetic landscape before encryption, the encrypted video carrier and the authenticated picture after recovery](docs/wiki/images/panes.png)
 
-## Play a VEIL upload on YouTube or Plex Web
+## Play a VEIL video on the original website
 
-**[Extension toolbar preview and first test](docs/wiki/YouTube.md)** · The [shared development branch](https://github.com/SaintNick1214/veil/tree/feature/browser-extension) contains the source for unsigned Chrome and Firefox review builds. The VEIL 6.2.0 desktop downloads do not include the extension.
+**[Download browser extension 0.5.6](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.6)** · [Install in Chrome or Firefox](docs/wiki/Browser-extension.md#download-and-install) · [Prepare a video](docs/standard-extension.md#owner)
 
-The owner confirmed playback in the original player on one YouTube upload with 0.5.2 and on both local and [hosted Plex Web](https://app.plex.tv/desktop/) with 0.5.5 in Chrome and Firefox. [Check the evidence by version](integrations/browser-extension/TEST-MATRIX.md#what-has-been-checked). Results depend on how the host delivers each rendition.
+Playback is confirmed on **[YouTube](docs/wiki/YouTube.md)** and **[Plex Web](docs/wiki/Browser-extension.md#plex-web)**. The extension reads a VEIL Grid video’s visible frames locally. It can work on [other web players](docs/wiki/Browser-extension.md#try-another-player) without a custom integration when the browser can read the frames and enough data survives transcoding.
 
-Open **VEIL** from the toolbar and unlock the vault. Choose **Add access** to save a viewing key or review the issuer and sites on a direct invitation. If prompted, grant browser website access separately. Close the popup and play from the beginning. Without access the ordinary carrier remains visible. The [standard player](integrations/browser-extension/README.md) checks visible frames locally and provides no upload or download service.
+The extension is a separate, unsigned download for desktop Chrome and Firefox 142+. It requests access to HTTP and HTTPS websites. You can pause detection in VEIL. You still need permission to view the page and the matching key or grant.
+
+**[Toolbar preview 0.5.6.2](integrations/browser-extension/README.md#build-from-this-checkout)** · The source build puts setup, saved access, playback and settings in one popup. Open **VEIL**, create or unlock the vault and choose **Add access**. Review the viewing key or the issuer and sites on the invitation. Close the popup and play from the beginning. [See the toolbar](integrations/browser-extension/README.md#toolbar-screenshots).
+
+For the **0.5.6 download**, follow the [release playback steps](docs/wiki/Browser-extension.md#first-playback-check). The original picture should replace the silent blocks in the same player area. Press **Play video** if asked, listen for audio and seek back a few seconds.
+
+[Playback checks by version](integrations/browser-extension/TEST-MATRIX.md#what-has-been-checked) · [Troubleshooting](docs/wiki/Browser-extension.md#troubleshooting) · [Key and grant safety](docs/wiki/Security.md#browser-extension-access)
 
 ## Revocable sharing
 

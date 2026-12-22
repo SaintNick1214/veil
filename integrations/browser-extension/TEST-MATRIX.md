@@ -25,6 +25,8 @@ For the prompt use the [running update test](../../docs/standard-extension.md#al
 
 ## Standard extension 0.5.6
 
+[Release packages](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.6) · [Installation](../../docs/wiki/Browser-extension.md#download-and-install) · [What has been checked](#what-has-been-checked)
+
 Starting with 0.5.4, VEIL requests website access at installation. Run the [all-websites check](../../docs/standard-extension.md#all-websites-test) with the same unmodified package on both loopback hostnames. Confirm a single offline key works on both without a site prompt, including after restart and unlock. Check that pause and Forget restore the native experience.
 
 Run the [direct-frame matrix](../../docs/standard-extension.md#direct-frame-matrix) with disposable HTTPS origins and synthetic, unprotected motion, tone and WebVTT. Keep the same browser packages across owners. Use the separate [profile upgrade and paired tests](../../docs/standard-extension.md#reproduce) to exercise existing devices and fallback.
@@ -40,12 +42,14 @@ Run the [direct-frame matrix](../../docs/standard-extension.md#direct-frame-matr
 
 ### 0.5.6 development checks
 
+See [current playback results](#what-has-been-checked) for confirmation on YouTube and Plex Web. The following tests document specific environments and failures.
+
 | Test | Observed result |
 | --- | --- |
 | Running Firefox 162 update | Updates from 0.5.2 and 0.5.3 retained earlier permissions. The vault offered one all-websites request. Declining preserved native playback. After approval and reload the saved key worked. Removing access closed the restored view. Approving again preserved Pause. The same check passed from 0.5.5 with access withheld. |
 | Chrome for Testing 149 on bundled Plex Web | On an isolated, unclaimed Plex Media Server 1.43.6 test instance, two fresh profiles used the same synthetic upload, identical URL and 1360 × 797 rectangle. The nonrecipient saw the native carrier. The recipient needed one extra Play, then restored the 1280 × 720 movie with unmuted audio. The original and encrypted hashes matched. Forward and backward clicks on the Plex seek bar kept both clocks within 0.03 s. This used an offline viewing key and visible frames, with no item pairing, issuer or separate media store. |
 | Firefox 162, merged standard build | A single invitation survived restart and restored a direct MP4, HLS and two independent stock Jellyfin Web 12.4.0 items with sound, captions and both seeks. All four new sessions were denied after revocation. An independent key also passed the unlinked MP4 test after device removal, with no issuer or signed media reads. |
-| Headless Firefox 162 on the isolated Plex server | The stock page stayed on its splash screen before playback, including without the extension. The owner separately confirmed 0.5.5 in Firefox on a signed-in test library. |
+| Headless Firefox 162 on the isolated Plex server | The stock page stayed on its splash screen before playback, including without the extension. A separate 0.5.5 check in Firefox succeeded on a signed-in test library. |
 
 ### 0.5.5 development checks
 
@@ -56,7 +60,7 @@ Run the [direct-frame matrix](../../docs/standard-extension.md#direct-frame-matr
 | Firefox 162, one grant on four HTTPS origins | Native MP4, HLS and two stock Jellyfin Web 12.4.0 instances restored an unmarked Admin export at the original URL and video rectangle. Sound, captions and seeking worked without an extra Play. The issuer denied all four new sessions after revocation. No signed storage reads occurred in this test. |
 | Firefox 162, two independent owner-paired libraries | With the initial header deliberately skipped, a clean profile saw the replay notice without contacting an issuer. Authorized playback used the exact library association. The six-minute file supported a seek past 32 MiB and a backward seek with audio and captions. Two subsequent attempts per revoked device retained the carrier and made no new media reads. |
 
-The owner separately confirmed playback of the same synthetic carrier in Chrome and Firefox on both the local Plex Web page and hosted app.plex.tv on the same Mac. The first local Firefox attempt stayed encrypted until the missing website permission was granted. These checks used a viewing key. They do not establish outside-network routing, a revocable Plex grant, every transcoded rendition or signed installations.
+The same synthetic carrier also played in Chrome and Firefox on both local Plex Web and hosted app.plex.tv on the same computer. The first local Firefox attempt stayed encrypted until the missing website permission was granted. These checks used a viewing key. They do not establish outside-network routing, a revocable Plex grant, every transcoded rendition or signed installations.
 
 ### 0.5.4 development checks
 
@@ -72,12 +76,13 @@ These were unpacked or temporary installations. Repeat hosted playback on each t
 
 | Path | Evidence | Scope |
 | --- | --- | --- |
-| [YouTube watch page](../../docs/wiki/YouTube.md) | The owner confirmed the same authorized Grid upload in place on desktop Firefox and Chrome with 0.5.2, including sound and seeking. | One upload. Verify other renditions and the full grant lifecycle on YouTube separately. |
-| [Plex Web](README.md#plex-web-playback) | The owner confirmed 0.5.5 playback with a saved key on local and hosted Plex Web in Chrome and Firefox. The separate 0.5.6 Chrome check above measured the original rectangle, recovered hashes, audio and seeks on the local player. | The same Mac used both players. External-network playback, other renditions and live Plex grants need their own checks. |
-| Local HTTPS native video and HLS | Firefox 162.0.1 on macOS, Firefox 162.0.2 and Chrome for Testing 159 on Linux. The synthetic picture replaced the carrier in the original 800 × 450 area at the same URL. Checks passed for forward and backward seeks, decoded tone, caption cues, restart, issuer outage, revocation and permission removal. | The 14.4-second Grid fixture uses synthetic media. The audio check measures decoded samples. It does not qualify Chrome on YouTube. |
-| Sustained local playback | Firefox 162.0.1 played a 68-second synthetic MP4 to the end with 680 frames, no dropped frames and no stalls. The same recording also passed the HLS checks for picture, tone, captions and seeking. | One local run with `--web-only --sustained`. Timings and continuity depend on the rendition and device. |
-| Independent viewing key | The Firefox fixture imported an ODRK2 file without a storage link. After revocation and device removal, the matching key opened the carrier in place without an issuer or store request. Locking left the carrier visible on the next open. | A disclosed key remains usable. New grant requests still require authorization. |
-| Review installation | Firefox 162.0.1 temporary XPI and Chrome for Testing 159 unpacked. Both opened the 0.5.2 vault, previewed the site for a synthetic key without granting host access and locked again. | Installation and UI checks only. |
+| [YouTube watch page](../../docs/wiki/YouTube.md) | In-place playback confirmed on 0.5.6. Earlier 0.5.2 checks on one authorized upload covered sound and seeking in desktop Firefox and Chrome. | Test other renditions and the full online grant lifecycle on YouTube separately. |
+| [Plex Web](README.md#plex-web-playback) | Playback confirmed on 0.5.6. The local Chrome check measured placement, hashes, audio and seeking. Local and hosted Plex Web also worked with a saved key in Chrome and Firefox on 0.5.5. | External-network routing, other renditions, native apps and online Plex grants need separate checks. |
+| Other website players | The 0.5.6 packages worked across two loopback hostnames with one saved key in Chrome for Testing 159 and Firefox 162. The same checks passed with custom controls and a separate video origin that permitted reading. | The restored movie and encrypted object matched the expected digests. Missing or wrong keys, denied frame access, paused detection, a locked vault and forgotten keys left native playback intact. |
+| Local HTTPS native video and HLS (0.5.2 baseline) | Firefox 162.0.1 on macOS, Firefox 162.0.2 and Chrome for Testing 159 on Linux. The synthetic picture replaced the carrier in the original 800 × 450 area at the same URL. Checks passed for forward and backward seeks, decoded tone, caption cues, restart, issuer outage, revocation and permission removal. | The 14.4-second Grid fixture uses synthetic media. The audio check measures decoded samples. It does not qualify Chrome on YouTube. |
+| Sustained local playback (0.5.2 baseline) | Firefox 162.0.1 played a 68-second synthetic MP4 to the end with 680 frames, no dropped frames and no stalls. The same recording also passed the HLS checks for picture, tone, captions and seeking. | One local run with `--web-only --sustained`. Timings and continuity depend on the rendition and device. |
+| Independent viewing key (0.5.2 baseline) | The Firefox fixture imported an ODRK2 file without a storage link. After revocation and device removal, the matching key opened the carrier in place without an issuer or store request. Locking left the carrier visible on the next open. | A disclosed key remains usable. New grant requests still require authorization. |
+| Installation and upgrade | The 0.5.6 unpacked Chrome package and temporary Firefox XPI restored synthetic media after restart and unlock. On a live Firefox upgrade from 0.5.2, approval and reload restored playback with the saved key. | Developer installation only. An unsigned XPI must be loaded again after restarting Firefox. |
 | Packages | [Package checks](../../tests/standard_packages.py) compare repeat builds, unpacked files, permissions, script order and browser metadata. [Node smoke checks](smoke.py) cover the vault, credential parsing, public declarations and authenticated test media. | Developer builds. No signed install or public store update. |
 
 ## Playback checks for a new rendition
