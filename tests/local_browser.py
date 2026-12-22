@@ -41,6 +41,31 @@ def panel(d, name, base):
     open_action(d, name)
 
 
+def privacy_notice(d, name, base):
+    """Settings opens the packaged policy without a web request."""
+    control = d.current_window_handle
+    url = extension_url(d, base) + "privacy.txt"
+    Control(d, "settings").click()
+    assert popup(d, """
+        const policy=el("preferences").querySelector("a[href='privacy.txt']");
+        if (policy?.href!==arguments[0] || !policy.getClientRects().length) return false;
+        policy.click();
+        return true;
+    """, url)
+    wait(d, lambda: len(d.window_handles) == 2)
+    d.switch_to.window(next(tab for tab in d.window_handles if tab != control))
+    wait(d, lambda: d.current_url == url)
+    assert d.execute_script("""
+        return document.body.innerText.includes("VEIL browser extension privacy policy") &&
+          !performance.getEntriesByType("resource").some(r=>/^https?:/.test(r.name));
+    """)
+    d.close()
+    d.switch_to.window(control)
+    close_action(d)
+    open_action(d, name)
+    print(name, "PASS Settings opened the offline privacy policy", flush=True)
+
+
 def launch(d, name, button):
     previous = d.current_window_handle
     Control(d, button).click()
@@ -261,7 +286,44 @@ def import_access(d, name, access, video_password, expected, tmp):
     print(name, "PASS separate recipient, wrong password and damaged file denied, valid import, deduplication, no imported-key reveal", flush=True)
 
 
-def playback(d, name, movie, width, rate, source, encrypted):
+def hardware_probe(d):
+    """Chrome diagnostics only. Restrict observations to our synthetic carrier tab."""
+    tools, connection = d.start_devtools()
+    session = connection.session_id
+    try:
+        connection.session_id = None  # SystemInfo belongs to the browser target.
+        gpu, _, _, _ = connection.execute(tools.system_info.get_info())
+    finally:
+        connection.session_id = session
+    status = gpu.feature_status
+    print("GPU", gpu.devices[0].device_string, "video_decode", status.get("video_decode"),
+          "gpu_compositing", status.get("gpu_compositing"), flush=True)
+    assert status.get("video_decode") == "enabled"
+    assert status.get("gpu_compositing") == "enabled"
+    players = {}
+    def changed(event):
+        props = players.setdefault(event.player_id, {})
+        for field in event.properties:
+            if field.name in {"kVideoDecoderName", "kIsPlatformVideoDecoder", "kResolution"}:
+                props[field.name] = field.value
+    connection.add_callback(tools.media.PlayerPropertiesChanged, changed)
+    connection.execute(tools.media.enable())
+
+    def check():
+        frames = d.execute_script("""
+          const v=document.querySelector('video'), q=v.getVideoPlaybackQuality();
+          return {total:q.totalVideoFrames, dropped:q.droppedVideoFrames,
+            rate:v.playbackRate, ended:v.ended, duration:v.duration};
+        """)
+        print("Chrome synthetic carrier", frames, "decoder properties", list(players.values()), flush=True)
+        assert frames["ended"] and frames["rate"] == 1 and frames["total"] > 0
+        assert frames["dropped"] == 0, "Hardware probe dropped carrier frames"
+        assert any(str(p.get("kIsPlatformVideoDecoder")).lower() == "true"
+                   and p.get("kResolution") == "1920x1080" for p in players.values())
+    return check
+
+
+def playback(d, name, movie, width, rate, source, encrypted, hardware=False):
     # No hostname, metadata or storage route identifies this video.
     class Host(Handler):
         def do_GET(self):
@@ -285,6 +347,7 @@ def playback(d, name, movie, width, rate, source, encrypted):
         server.watch = site
         control = d.current_window_handle
         d.switch_to.new_window("tab")
+        probe = hardware_probe(d) if hardware else None
         d.get(site + "/")
         wait(d, lambda: d.execute_script("return document.querySelector('video').readyState>=2"))
         assert d.execute_script("return document.querySelector('video').videoWidth===1920 && !frames.length")
@@ -319,6 +382,8 @@ def playback(d, name, movie, width, rate, source, encrypted):
             # every encrypted group, including records beyond first playback.
             duration = d.execute_script("return document.querySelector('video').duration")
             wait(d, lambda: d.execute_script("return document.querySelector('video').ended"), (duration + 12) / rate)
+        if probe:
+            probe()
         d.switch_to.window(control)
         open_action(d, name)
         digests = [hashlib.sha256(p.read_bytes()).hexdigest() for p in (encrypted, source)]
@@ -382,7 +447,7 @@ def watch_reader(d, name, watch, encrypted, expected, width, root):
         print(name, "PASS standalone Watch form, wrong key refused and exported ODRB original decoded", flush=True)
 
 
-def run(name, packages, reader, sample, rate, progressive, watch=None, slow=False):
+def run(name, packages, reader, sample, rate, progressive, watch=None, slow=False, hardware=False):
     binary = os.environ["VEIL_FF" if name == "firefox" else "VEIL_CHROME"]
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
@@ -393,10 +458,12 @@ def run(name, packages, reader, sample, rate, progressive, watch=None, slow=Fals
         assert (source.stat().st_size > 2 * 24 * 4038) == progressive
         video_password, vault_password = (secrets.token_urlsafe(21) for _ in range(2))
         def profile(kind, build=packages):
-            return browser(name, binary, build, root / kind, local_ui=True, downloads=downloads, default_media=True)
+            return browser(name, binary, build, root / kind, local_ui=True, downloads=downloads,
+                           accelerated=hardware)
         with profile("owner") as (d, base):
             panel(d, name, base)
             create_vault(d, vault_password)
+            privacy_notice(d, name, base)
             paths, expected = export(d, name, source, vault_password, video_password, downloads, root)
             confirmation(d, name, vault_password, video_password, expected)
         if not sample:
@@ -420,7 +487,7 @@ def run(name, packages, reader, sample, rate, progressive, watch=None, slow=Fals
             panel(d, name, base)
             create_vault(d, secrets.token_urlsafe(24))
             import_access(d, name, paths[1], video_password, expected, root)
-            playback(d, name, movie, width, rate, source, paths[2])
+            playback(d, name, movie, width, rate, source, paths[2], hardware)
         if reader:
             with profile("existing-reader", reader) as (d, base):
                 panel(d, name, base)
@@ -430,7 +497,7 @@ def run(name, packages, reader, sample, rate, progressive, watch=None, slow=Fals
                 Control(d, "deviceJoin").click()
                 wait(d, lambda: Control(d, "add").is_displayed())
                 close_action(d)
-                playback(d, name, movie, width, rate, source, paths[2])
+                playback(d, name, movie, width, rate, source, paths[2], hardware)
                 print(name, "PASS pre-feature reader with the original ODRK2 key", flush=True)
 
 
@@ -445,6 +512,10 @@ if __name__ == "__main__":
     parser.add_argument("--progressive", action="store_true", help="Use a multi-record progressive Grid fixture")
     parser.add_argument("--slow", action="store_true", help="Play the 8 fps Grid export instead of the primary MP4")
     parser.add_argument("--watch", type=Path, help="Exercise an independently built, trusted local Watch client")
+    parser.add_argument("--hardware-chrome", action="store_true",
+                        help="Require accelerated decode of the progressive carrier in headless Chrome")
     args = parser.parse_args()
+    if args.hardware_chrome and (args.browser != "chrome" or not args.progressive or args.carrier_rate != 1):
+        parser.error("--hardware-chrome requires chrome --progressive at normal speed")
     run(args.browser, args.packages.resolve(), args.reader and args.reader.resolve(),
-        args.sample and args.sample.resolve(), args.carrier_rate, args.progressive, args.watch and args.watch.resolve(), args.slow)
+        args.sample and args.sample.resolve(), args.carrier_rate, args.progressive, args.watch and args.watch.resolve(), args.slow, args.hardware_chrome)

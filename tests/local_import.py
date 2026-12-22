@@ -1,4 +1,4 @@
-"""Real, isolated browser tests for the opt-in invitation and selection entry points."""
+"""Real, isolated browser tests for the invitation and selection entry points."""
 from __future__ import annotations
 
 import argparse
@@ -409,6 +409,19 @@ def check(name, packages, *, expiry=False, probe_protocol=False, media=None):
             assert not posts
             print(name, "PASS real link, synthetic click ignored, locked waiting, unlock, cancel, malformed and insecure legacy refused", flush=True)
 
+            # Fresh grant over the optional first-party HTTPS page. Even
+            # a real click starts only a local review. Returning to the
+            # direct route below must still permit the first enrollment.
+            landing = site + "/veil-import.html"
+            d.get(landing + "#veil=" + quote(invite, safe="!"))
+            wait(d, lambda: d.current_url == landing)
+            assert invite.split("!")[-1] not in d.page_source and not posts
+            incoming("veil-review", expected="Review grant")
+            assert issuer in el("scope").text and site in el("scope").text and not posts
+            close_review()
+            assert not posts and not call("status")["devices"]
+            d.get(plain + "/")
+
             review = incoming("good", expected="Review grant")
             d.switch_to.window(web)
             d.get(site + "/")
@@ -456,7 +469,6 @@ def check(name, packages, *, expiry=False, probe_protocol=False, media=None):
             approve("Grant saved")
             close_review()
             assert len(posts) == 5 and len(call("status")["devices"]) == 2
-            landing = site + "/veil-import.html"
             d.get(landing + "#veil=" + quote(invite, safe="!"))
             wait(d, lambda: d.current_url == landing)
             assert len(d.window_handles) == 2 and invite.split("!")[-1] not in d.page_source

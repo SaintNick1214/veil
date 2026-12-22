@@ -10,7 +10,7 @@ from selenium.webdriver.firefox.service import Service as FirefoxService
 
 
 @contextlib.contextmanager
-def browser(name, binary, build, profile, *, local_ui=False, default_media=False, downloads=None):
+def browser(name, binary, build, profile, *, local_ui=False, default_media=False, downloads=None, accelerated=False):
     from smoke import browser_id
     profile.mkdir(exist_ok=True)
     if name == 'chrome':
@@ -20,6 +20,10 @@ def browser(name, binary, build, profile, *, local_ui=False, default_media=False
             base = 'chrome-extension://' + browser_id(ext) + '/'
         opts = webdriver.ChromeOptions()
         opts.binary_location = str(binary)
+        # Hardware verification must also work off-screen. Never open a
+        # foreground window on the workstation that runs the checks.
+        if accelerated:
+            opts.add_argument('--enable-gpu')
         for arg in ['--headless=new', '--user-data-dir=' + str(profile),
                     '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
                     '--window-size=1360,940'] + ([] if default_media else ['--mute-audio']):
