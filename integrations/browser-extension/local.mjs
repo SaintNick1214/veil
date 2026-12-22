@@ -1,4 +1,5 @@
 import {indexOfMovie} from './stream.mjs';
+import {fps, limitSeconds, presentation, stride} from './local-timing.mjs';
 import {ACCESS_SIZE, MAX_INPUT, LocalError, checkPassword, objectSize} from './local-crypto.mjs';
 
 if (window.top !== window) throw Error('Top-level tools only');
@@ -9,7 +10,11 @@ let action = location.hash === '#access' ? 'open' : 'create';
 let worker, session, pending, selection, revision = 0, stopped = false;
 const outputs = ['download-video', 'download-access', 'download-object'];
 const sizeText = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MiB' : Math.ceil(n / 1024) + ' KiB';
-const seconds = n => Math.floor(n / 60) + ':' + String(Math.floor(n % 60)).padStart(2, '0');
+const seconds = n => {
+  const pad = k => String(Math.floor(k)).padStart(2, '0');
+  const minutes = Math.floor(n / 60);
+  return (minutes < 60 ? minutes : Math.floor(minutes / 60) + ':' + pad(minutes % 60)) + ':' + pad(n % 60);
+};
 
 function clearResults() {
   for (const id of outputs) {
@@ -104,7 +109,7 @@ function finished(message) {
   $('exports').hidden = $('extra').hidden = !create;
   if (create) {
     $('carrier-info').textContent = sizeText(result.video.size) + ' · ' + seconds(result.seconds) +
-      ' · Silent Grid MP4. Keep the access file off the video host.';
+      ' · Silent 1080p' + fps + ' Grid MP4. Keep the access file off the video host.';
     download('download-video', result.video, '.mp4');
     download('download-access', result.access, '.veilkey');
     download('download-object', result.object, '.odrb');
@@ -128,13 +133,13 @@ async function inspect(file) {
   };
   // Reuse the real playback parser and its codec, track and sample limits.
   const {tracks, duration, indexEnd} = await indexOfMovie(slice, file.size);
-  if (duration > 36000) throw new LocalError('Choose a video up to 10 hours long.');
+  if (duration > limitSeconds) throw new LocalError('Choose a video up to 10 hours long.');
   const size = objectSize(file.size);
-  if (size > 2 * 24 * 4038 && tracks.some(t => t.samples[0].offset < indexEnd))
+  if (size > 2 * stride && tracks.some(t => t.samples[0].offset < indexEnd))
     throw new LocalError('This MP4 needs its index at the front. Export with Fast Start enabled, then try again.');
-  const minimum = Math.ceil((size + 16) / (24 * 4038)) * 26 / 30;
-  const timing = minimum > duration + .25 ?
-    'This Grid MP4 will run ' + seconds(minimum) + '. Players that require the original duration may not work. Use a lower bitrate for those players.' : '';
+  const planned = presentation(size, duration).seconds;
+  const timing = planned > duration + .25 ?
+    'This Grid MP4 will run ' + seconds(Math.ceil(planned)) + '. Playback may pause for data. Use a lower bitrate for players that require the original duration.' : '';
   return {duration, summary:sizeText(file.size) + ' · ' + seconds(duration) + ' · H.264', timing};
 }
 $('input').onchange = async () => {

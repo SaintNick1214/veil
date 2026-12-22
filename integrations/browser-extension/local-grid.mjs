@@ -3,8 +3,7 @@
 import {add, coeff, crcTable} from './local-fec.mjs';
 import {picture} from './local-h264.mjs';
 import {mux} from './local-mp4.mjs';
-
-const width = 4038, rows = 24, stride = rows * width, count = rows + 2;
+import {width, rows, stride, count, presentation} from './local-timing.mjs';
 
 export function* packets(group, index) {
   if (group.length !== stride) throw Error('Invalid group size');
@@ -32,8 +31,7 @@ export async function carrier(object, duration, progress) {
   prefix.set(new TextEncoder().encode('VEILGB01'));
   new DataView(prefix.buffer).setUint32(12, object.size);
   const envelope = new Blob([prefix, object]);
-  const groups = Math.ceil(envelope.size / stride);
-  const required = groups * count;
+  const {groups, required, frames, seconds} = presentation(object.size, duration);
   const lengths = new Uint32Array(required);
   let frame = 0;
   const chunks = [];
@@ -59,7 +57,6 @@ export async function carrier(object, duration, progress) {
     chunks.push(new Blob(samples));
     progress(end / groups);
   }
-  const frames = Math.max(required, Math.round(duration * 30));
   const video = mux(new Blob(chunks), lengths, frames);
-  return {video, seconds:frames / 30};
+  return {video, seconds};
 }

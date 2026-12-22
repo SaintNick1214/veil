@@ -89,7 +89,7 @@ def build(target, *, local_admin=False):
         manifest["content_scripts"][0]["js"].append("local-links.js")
         files.update({name: HERE / name for name in (
             "local.html", "local.css", "local.mjs", "local-worker.mjs",
-            "local-crypto.mjs", "local-grid.mjs", "local-h264.mjs", "local-mp4.mjs",
+            "local-crypto.mjs", "local-grid.mjs", "local-h264.mjs", "local-mp4.mjs", "local-timing.mjs",
             "local-popup.js", "local-session.js", "local-links.js", "local-inbox.js",
             "local-import.html", "local-import.js",
         )})

@@ -51,7 +51,7 @@ def check_carrier(movie, encrypted, original, access, password, work):
         "stream=codec_name,codec_type,width,height,avg_frame_rate:format=duration", "-of", "json", movie,
     ]))
     assert info["streams"] == [{"codec_name": "h264", "codec_type": "video",
-                               "width": 1920, "height": 1080, "avg_frame_rate": "30/1"}]
+                               "width": 1920, "height": 1080, "avg_frame_rate": "20/1"}]
     data = encrypted.read_bytes()
     assert data[:8] == b"ODRB\x02\0\0\0"
     groups = math.ceil((len(data) + ENVELOPE.size) / GROUP)
@@ -82,7 +82,7 @@ def check_carrier(movie, encrypted, original, access, password, work):
     bad.write_bytes(data[:-1] + bytes([data[-1] ^ 1]))
     cli("restore", bad, "--key", keyfile, "--out", work / "bad.mp4", error=True)
     assert not (work / "bad.mp4").exists()
-    print("PASS silent 1080p30, exact Grid envelope, independent password unwrap and CLI byte restore", flush=True)
+    print("PASS silent 1080p20, exact Grid envelope, independent password unwrap and CLI byte restore", flush=True)
 
 
 def check_native(work):

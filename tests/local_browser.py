@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import secrets
 import sys
@@ -217,7 +218,7 @@ def import_access(d, name, access, video_password, expected, tmp):
     print(name, "PASS separate recipient, wrong password and damaged file denied, valid import, deduplication, no imported-key reveal", flush=True)
 
 
-def playback(d, name, movie, width, rate):
+def playback(d, name, movie, width, rate, source, encrypted):
     # No hostname, metadata or storage route identifies this video.
     class Host(Handler):
         def do_GET(self):
@@ -239,6 +240,8 @@ def playback(d, name, movie, width, rate):
     server = ThreadingHTTPServer(("127.0.0.1", 0), Host)
     with running(server) as site:
         server.watch = site
+        control = d.current_window_handle
+        d.switch_to.new_window("tab")
         d.get(site + "/")
         wait(d, lambda: d.execute_script("return document.querySelector('video').readyState>=2"))
         assert d.execute_script("return document.querySelector('video').videoWidth===1920 && !frames.length")
@@ -268,16 +271,33 @@ def playback(d, name, movie, width, rate):
         wait(d, lambda: d.execute_script("return document.querySelector('video').currentTime>.1"))
         d.switch_to.default_content()
         assert d.current_url == site + "/" and "ODRK2." not in d.page_source
-        print(name, "PASS visible Grid MP4 recovered and playing at original dimensions in the same host page", flush=True)
+        if encrypted.stat().st_size > 2 * 24 * 4038:
+            # Keep the source visible until the progressive reader has had
+            # every encrypted group, including records beyond first playback.
+            wait(d, lambda: d.execute_script("return document.querySelector('video').ended"), 20 / rate)
+        d.switch_to.window(control)
+        open_action(d, name)
+        digests = [hashlib.sha256(p.read_bytes()).hexdigest() for p in (encrypted, source)]
+        try:
+            wait(d, lambda: popup(d, "return arguments[0].every(h=>el('frame-proof').textContent.includes(h))", digests), 15)
+        except Exception:
+            print(name, "Private reader", popup(d, """
+              return {status:el('status').textContent, progress:el('visible-progress').textContent,
+                matches:arguments[0].map(h=>el('frame-proof').textContent.includes(h))}
+            """, digests), flush=True)
+            raise
+        print(name, "PASS visible Grid MP4 playing at original dimensions, encrypted and clear SHA-256 matched", flush=True)
 
 
-def run(name, packages, reader, sample, rate):
+def run(name, packages, reader, sample, rate, progressive):
     binary = os.environ["VEIL_FF" if name == "firefox" else "VEIL_CHROME"]
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
         downloads = root / "downloads"
         downloads.mkdir()
-        source = sample or synthetic(root / "private sample.mp4", small=True)
+        source = sample or synthetic(root / "private sample.mp4", small=not progressive)
+        width = 640 if progressive else 480
+        assert (source.stat().st_size > 2 * 24 * 4038) == progressive
         video_password, vault_password = (secrets.token_urlsafe(21) for _ in range(2))
         def profile(kind, build=packages):
             return browser(name, binary, build, root / kind, local_ui=True, downloads=downloads, default_media=True)
@@ -301,7 +321,7 @@ def run(name, packages, reader, sample, rate):
             panel(d, name, base)
             create_vault(d, secrets.token_urlsafe(24))
             import_access(d, name, paths[1], video_password, expected, root)
-            playback(d, name, paths[0], 480, rate)
+            playback(d, name, paths[0], width, rate, source, paths[2])
         if reader:
             with profile("existing-reader", reader) as (d, base):
                 panel(d, name, base)
@@ -311,7 +331,7 @@ def run(name, packages, reader, sample, rate):
                 Control(d, "deviceJoin").click()
                 wait(d, lambda: Control(d, "add").is_displayed())
                 close_action(d)
-                playback(d, name, paths[0], 480, rate)
+                playback(d, name, paths[0], width, rate, source, paths[2])
                 print(name, "PASS pre-feature reader with the original ODRK2 key", flush=True)
 
 
@@ -323,5 +343,6 @@ if __name__ == "__main__":
     parser.add_argument("--sample", type=Path, help="Pre-generated small synthetic fixture from local_export.synthetic")
     parser.add_argument("--carrier-rate", type=float, choices=[.25, .5, 1], default=1,
                         help="Use .25 or .5 in CPU-only emulation to avoid dropped visible frames")
+    parser.add_argument("--progressive", action="store_true", help="Use a multi-record progressive Grid fixture")
     args = parser.parse_args()
-    run(args.browser, args.packages.resolve(), args.reader and args.reader.resolve(), args.sample and args.sample.resolve(), args.carrier_rate)
+    run(args.browser, args.packages.resolve(), args.reader and args.reader.resolve(), args.sample and args.sample.resolve(), args.carrier_rate, args.progressive)

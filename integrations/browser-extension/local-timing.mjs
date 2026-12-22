@@ -1,0 +1,14 @@
+// Match the existing 8-pixel Grid layout. Use the MP4 sample clock to
+// leave 50 ms per row. Firefox can report zero dropped frames at 30 fps
+// while its visible-frame callbacks still miss too many unique packets.
+export const width = 4038, rows = 24, count = rows + 2, stride = rows * width;
+export const fps = 20, limitSeconds = 36000;
+
+export function presentation(objectSize, duration) {
+  if (!Number.isSafeInteger(objectSize) || objectSize <= 552 || objectSize > 0xffffffff ||
+      !Number.isFinite(duration) || duration <= 0 || duration > limitSeconds) throw Error('Invalid Grid size or duration');
+  const groups = Math.ceil((objectSize + 16) / stride);
+  const required = groups * count;
+  const frames = Math.max(required, Math.round(duration * fps));
+  return {groups, required, frames, seconds:frames / fps};
+}

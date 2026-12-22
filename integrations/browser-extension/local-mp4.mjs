@@ -1,6 +1,9 @@
 // Fast-start MP4 for Grid's one silent, constant-rate AVC track. There is
 // one chunk and no frame reordering, source metadata or private side track.
 import {parameters, GOP} from './local-h264.mjs';
+import {fps, limitSeconds} from './local-timing.mjs';
+
+const timescale = 90000, ticks = timescale / fps;
 
 const text = s => new TextEncoder().encode(s);
 const zeros = n => new Uint8Array(n);
@@ -39,7 +42,7 @@ function description() {
 
 export function mux(cycle, lengths, frames) {
   const cycleFrames = lengths.length;
-  if (!cycleFrames || !Number.isSafeInteger(frames) || frames < cycleFrames || frames > 1080000)
+  if (!cycleFrames || !Number.isSafeInteger(frames) || frames < cycleFrames || frames > limitSeconds * fps)
     throw Error('Invalid presentation length');
   const sizes = new Uint32Array(frames), sync = [];
   let size = 0;
@@ -53,15 +56,15 @@ export function mux(cycle, lengths, frames) {
   if (size + 8 > 0xffffffff) throw Error('Grid video too large');
   const ftyp = box('ftyp', text('isom'), u32(512), text('isomiso2avc1mp41'));
   const matrix = u32(65536, 0, 0, 0, 65536, 0, 0, 0, 0x40000000);
-  const clock = u32(0, 0, 90000, frames * 3000);
+  const clock = u32(0, 0, timescale, frames * ticks);
   const mvhd = full('mvhd', clock, u32(65536), u16(256), zeros(10), matrix, zeros(24), u32(2));
-  const tkhd = box('tkhd', u32(3, 0, 0, 1, 0, frames * 3000), zeros(16), matrix,
+  const tkhd = box('tkhd', u32(3, 0, 0, 1, 0, frames * ticks), zeros(16), matrix,
     u32(1920 << 16, 1080 << 16));
   const mdhd = full('mdhd', clock, u16(0x55c4, 0));
   const hdlr = full('hdlr', u32(0), text('vide'), zeros(12), text('Grid\0'));
   const vmhd = box('vmhd', u32(1), zeros(8));
   const dinf = box('dinf', full('dref', u32(1), box('url ', u32(1))));
-  const stts = full('stts', u32(1, frames, 3000));
+  const stts = full('stts', u32(1, frames, ticks));
   const stss = full('stss', u32(sync.length), ints(4, sync));
   const stsc = full('stsc', u32(1, 1, frames, 1));
   const stsz = full('stsz', u32(0, frames), ints(4, sizes));
