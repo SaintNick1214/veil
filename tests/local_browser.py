@@ -152,6 +152,10 @@ def export(d, name, source, vault_password, video_password, downloads, tmp):
     assert not d.execute_script("return performance.getEntriesByType('resource').some(r=>/^https?:/.test(r.name))")
     ident = el("video-id").text
     assert len(ident) == 32
+    assert not el("download-object").is_displayed()
+    for key, label in (("video", "20 fps"), ("slow", "8 fps"), ("access", "access file")):
+        link = el("download-" + key)
+        assert link.is_displayed() and label in link.text
     paths = []
     for key, suffix in [("video", ".mp4"), ("access", ".veilkey"), ("object", ".odrb"), ("slow", "-8fps.mp4")]:
         if key == "object":
@@ -241,6 +245,7 @@ def import_access(d, name, access, video_password, expected, tmp):
     choose(d, access)
     submit(d, video_password)
     assert el("video-id").text == expected.split(".")[1]
+    assert not el("low-rate").is_displayed() and not el("exports").is_displayed()
     el("reset").click()
     choose(d, access)
     submit(d, video_password)

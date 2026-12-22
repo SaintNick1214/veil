@@ -61,6 +61,13 @@
 .local #download-video { background: var(--amber); color: #291b0f; border-color: var(--amber); }
 .local .download:hover { border-color: var(--amber); color: var(--amber); }
 .local #download-video:hover { background: #ffd38b; }
+.local #low-rate {
+  display: flex; flex-wrap: wrap; gap: .9rem 1.4rem; align-items: center;
+  margin-top: 1rem; padding: 1.15rem; border-radius: .9rem; border: 1px solid var(--line);
+}
+.local #low-rate div { flex: 1 1 18rem; }
+.local #low-rate p { margin: .35rem 0 0; font-size: .88rem; }
+.local #low-rate .download { margin-top: 0; flex: 1 1 auto; }
 .local details { margin-top: 1.2rem; font-size: .9rem; }
 .local details p { margin: .55rem 0; }
 @media (max-width: 420px) {

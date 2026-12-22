@@ -104,19 +104,20 @@ function finished(message) {
   $('done').textContent = create ? 'Your video is ready' : message.existing ? 'Already saved' : 'Your key is ready';
   $('video-id').textContent = result.id;
   $('saved').textContent = create ?
-    'Key saved in My vault. Save both files separately and keep your original until you’ve checked playback.' :
+    'Key saved in My vault. Save an MP4 and the private access file separately. Keep your original until you’ve checked playback.' :
     'The matching offline key is in My vault. Keep it unlocked and play the encrypted video from the beginning.';
-  $('exports').hidden = $('extra').hidden = !create;
+  $('exports').hidden = $('low-rate').hidden = $('extra').hidden = !create;
   if (create) {
-    $('carrier-info').textContent = sizeText(result.video.size) + ' · ' + seconds(result.seconds) +
-      ' · Silent 1080p' + fps + ' Grid MP4. Keep the access file off the video host.';
+    $('carrier-info').textContent = sizeText(result.video.size) + ' · ' + seconds(Math.ceil(result.seconds)) +
+      ' · Silent 1080p Grid MP4. Use this version on faster devices.';
+    $('download-video').textContent = 'Download ' + fps + ' fps MP4';
     download('download-video', result.video, '.mp4');
     download('download-access', result.access, '.veilkey');
     download('download-object', result.object, '.odrb');
-    $('slow-info').textContent = 'If the player drops frames, try this ' + slowFps + ' fps copy (' +
-      sizeText(result.slow.size) + ' · ' + seconds(Math.ceil(result.slowSeconds)) +
-      '). It uses the same access file and key. The carrier may take longer to read.';
-    $('download-slow').textContent = 'Download ' + slowFps + ' fps Grid MP4';
+    $('slow-info').textContent = sizeText(result.slow.size) + ' · ' + seconds(Math.ceil(result.slowSeconds)) +
+      ' · Save this copy before closing if the player might miss frames. It uses the same access file.' +
+      (result.slowSeconds > result.seconds + .25 ? ' Allow extra time for buffering.' : '');
+    $('download-slow').textContent = 'Download ' + slowFps + ' fps MP4';
     download('download-slow', result.slow, '-' + slowFps + 'fps.mp4');
   }
   $('done').focus();
