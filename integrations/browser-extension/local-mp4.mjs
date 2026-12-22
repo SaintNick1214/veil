@@ -1,9 +1,7 @@
 // Fast-start MP4 for Grid's one silent, constant-rate AVC track. There is
 // one chunk and no frame reordering, source metadata or private side track.
 import {parameters, GOP} from './local-h264.mjs';
-import {fps, limitSeconds} from './local-timing.mjs';
-
-const timescale = 90000, ticks = timescale / fps;
+import {fps, slowFps, limitSeconds} from './local-timing.mjs';
 
 const text = s => new TextEncoder().encode(s);
 const zeros = n => new Uint8Array(n);
@@ -40,9 +38,13 @@ function description() {
   return full('stsd', u32(1), entry);
 }
 
-export function mux(cycle, lengths, frames) {
+export function mux(cycle, lengths, frames, rate) {
+  // A long low-rate presentation can exceed ten hours. Use a smaller
+  // clock for this variant so 32-bit movie durations remain sufficient.
+  const timescale = rate === slowFps ? 24000 : 90000, ticks = timescale / rate;
   const cycleFrames = lengths.length;
-  if (!cycleFrames || !Number.isSafeInteger(frames) || frames < cycleFrames || frames > limitSeconds * fps)
+  if (![fps, slowFps].includes(rate) || !cycleFrames || !Number.isSafeInteger(frames) ||
+      frames < cycleFrames || frames > limitSeconds * fps || frames * ticks > 0xffffffff)
     throw Error('Invalid presentation length');
   const sizes = new Uint32Array(frames), sync = [];
   let size = 0;

@@ -14,6 +14,9 @@ const {carrier, packets} = await load('local-grid.mjs');
 const {presentation, stride} = await load('local-timing.mjs');
 assert.equal(presentation(stride - 16, 1).seconds, 1.3);
 assert.equal(presentation(stride - 15, 1).seconds, 2.6);
+assert.equal(presentation(stride - 16, 1).slowSeconds, 3.25);
+assert.equal(presentation(65536, 7).slowSeconds, 7);
+assert.ok(presentation(objectSize(2 * 1024 ** 3), 36000).slowFrames * 3000 < 2 ** 32);
 assert.equal(presentation(65536, 7).seconds, 7);
 assert.equal(presentation(objectSize(2 * 1024 ** 3), 36000).frames, 720000);
 for (const bad of [0, NaN, 36001, Infinity]) assert.throws(() => presentation(65536, bad));
@@ -84,7 +87,9 @@ ctrl.abort();
 const frames = [];
 const packed = await carrier(object, 10, n => frames.push(n));
 assert.equal(frames.at(-1), 1);
-for (const [name, blob] of [['object.odrb',object], ['access.veilkey',access], ['carrier.mp4',packed.video]]) {
+assert.ok(packed.slowSeconds >= packed.seconds && packed.slow.size <= packed.video.size);
+for (const [name, blob] of [['object.odrb',object], ['access.veilkey',access],
+                            ['carrier.mp4',packed.video], ['slow.mp4',packed.slow]]) {
   writeFileSync(join(work, name), await asBytes(blob), {flag:'wx', mode:0o600});
 }
 const group = randomBytes(24 * 4038);

@@ -42,7 +42,7 @@ def unwrap(path, password):
     return key_text(data[8:24].hex(), raw)
 
 
-def check_carrier(movie, encrypted, original, access, password, work):
+def check_grid(movie, data, fps):
     import transport
     from owner_media import ENVELOPE, GROUP, MAGIC, REPAIR, WIDTH
 
@@ -51,8 +51,7 @@ def check_carrier(movie, encrypted, original, access, password, work):
         "stream=codec_name,codec_type,width,height,avg_frame_rate:format=duration", "-of", "json", movie,
     ]))
     assert info["streams"] == [{"codec_name": "h264", "codec_type": "video",
-                               "width": 1920, "height": 1080, "avg_frame_rate": "20/1"}]
-    data = encrypted.read_bytes()
+                               "width": 1920, "height": 1080, "avg_frame_rate": f"{fps}/1"}]
     assert data[:8] == b"ODRB\x02\0\0\0"
     groups = math.ceil((len(data) + ENVELOPE.size) / GROUP)
     report, recovered = transport.extract(
@@ -61,6 +60,14 @@ def check_carrier(movie, encrypted, original, access, password, work):
     assert report["layers"]["main"]["blocks"] == groups
     assert ENVELOPE.unpack_from(recovered) == (MAGIC, len(data))
     assert recovered[16:16+len(data)] == data and not any(recovered[16+len(data):])
+    return float(info["format"]["duration"])
+
+
+def check_carrier(movie, encrypted, original, access, password, work, slow):
+    data = encrypted.read_bytes()
+    standard_duration = check_grid(movie, data, 20)
+    low_rate_duration = check_grid(slow, data, 8)
+    assert low_rate_duration + .1 >= standard_duration
     expected = unwrap(access, password)
     assert expected.split(".")[1] == data[8:24].hex()
     try:
@@ -69,7 +76,7 @@ def check_carrier(movie, encrypted, original, access, password, work):
     except InvalidTag:
         pass
     for secret in (original.name.encode(), expected.encode(), password.encode()):
-        assert all(secret not in path.read_bytes() for path in (movie, encrypted, access))
+        assert all(secret not in path.read_bytes() for path in (movie, slow, encrypted, access))
     # No source or key is published. This private, synthetic CLI key is
     # discarded along with all outputs and the test profile.
     keyfile = work / "synthetic.odrk"
@@ -82,7 +89,7 @@ def check_carrier(movie, encrypted, original, access, password, work):
     bad.write_bytes(data[:-1] + bytes([data[-1] ^ 1]))
     cli("restore", bad, "--key", keyfile, "--out", work / "bad.mp4", error=True)
     assert not (work / "bad.mp4").exists()
-    print("PASS silent 1080p20, exact Grid envelope, independent password unwrap and CLI byte restore", flush=True)
+    print("PASS silent 1080p20 and 1080p8, exact Grid envelopes, independent password unwrap and CLI byte restore", flush=True)
 
 
 def check_native(work):
@@ -137,7 +144,7 @@ def main():
                            check=True, input=password.encode())
             check_native(work)
             check_carrier(work / "carrier.mp4", work / "object.odrb", source,
-                          work / "access.veilkey", password, work)
+                          work / "access.veilkey", password, work, work / "slow.mp4")
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 // leave 50 ms per row. Firefox can report zero dropped frames at 30 fps
 // while its visible-frame callbacks still miss too many unique packets.
 export const width = 4038, rows = 24, count = rows + 2, stride = rows * width;
-export const fps = 20, limitSeconds = 36000;
+export const fps = 20, slowFps = 8, limitSeconds = 36000;
 
 export function presentation(objectSize, duration) {
   if (!Number.isSafeInteger(objectSize) || objectSize <= 552 || objectSize > 0xffffffff ||
@@ -10,5 +10,6 @@ export function presentation(objectSize, duration) {
   const groups = Math.ceil((objectSize + 16) / stride);
   const required = groups * count;
   const frames = Math.max(required, Math.round(duration * fps));
-  return {groups, required, frames, seconds:frames / fps};
+  const slowFrames = Math.max(required, Math.round(duration * slowFps));
+  return {groups, required, frames, seconds:frames / fps, slowFrames, slowSeconds:slowFrames / slowFps};
 }

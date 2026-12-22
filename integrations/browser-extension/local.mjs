@@ -1,5 +1,5 @@
 import {indexOfMovie} from './stream.mjs';
-import {fps, limitSeconds, presentation, stride} from './local-timing.mjs';
+import {fps, slowFps, limitSeconds, presentation, stride} from './local-timing.mjs';
 import {ACCESS_SIZE, MAX_INPUT, LocalError, checkPassword, objectSize} from './local-crypto.mjs';
 
 if (window.top !== window) throw Error('Top-level tools only');
@@ -8,7 +8,7 @@ const $ = id => document.getElementById(id);
 const port = api.runtime.connect({name:'veil-local'});
 let action = location.hash === '#access' ? 'open' : 'create';
 let worker, session, pending, selection, revision = 0, stopped = false;
-const outputs = ['download-video', 'download-access', 'download-object'];
+const outputs = ['download-video', 'download-access', 'download-object', 'download-slow'];
 const sizeText = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MiB' : Math.ceil(n / 1024) + ' KiB';
 const seconds = n => {
   const pad = k => String(Math.floor(k)).padStart(2, '0');
@@ -24,7 +24,7 @@ function clearResults() {
     link.removeAttribute('download');
   }
   $('extra').open = false;
-  $('video-id').textContent = $('saved').textContent = $('carrier-info').textContent = '';
+  $('video-id').textContent = $('saved').textContent = $('carrier-info').textContent = $('slow-info').textContent = '';
 }
 function clearPasswords() {
   $('password').value = $('again').value = '';
@@ -113,6 +113,11 @@ function finished(message) {
     download('download-video', result.video, '.mp4');
     download('download-access', result.access, '.veilkey');
     download('download-object', result.object, '.odrb');
+    $('slow-info').textContent = 'If the player drops frames, try this ' + slowFps + ' fps copy (' +
+      sizeText(result.slow.size) + ' · ' + seconds(Math.ceil(result.slowSeconds)) +
+      '). It uses the same access file and key. The carrier may take longer to read.';
+    $('download-slow').textContent = 'Download ' + slowFps + ' fps Grid MP4';
+    download('download-slow', result.slow, '-' + slowFps + 'fps.mp4');
   }
   $('done').focus();
 }

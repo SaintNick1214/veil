@@ -3,7 +3,7 @@
 import {add, coeff, crcTable} from './local-fec.mjs';
 import {picture} from './local-h264.mjs';
 import {mux} from './local-mp4.mjs';
-import {width, rows, stride, count, presentation} from './local-timing.mjs';
+import {width, rows, stride, count, fps, slowFps, presentation} from './local-timing.mjs';
 
 export function* packets(group, index) {
   if (group.length !== stride) throw Error('Invalid group size');
@@ -31,7 +31,7 @@ export async function carrier(object, duration, progress) {
   prefix.set(new TextEncoder().encode('VEILGB01'));
   new DataView(prefix.buffer).setUint32(12, object.size);
   const envelope = new Blob([prefix, object]);
-  const {groups, required, frames, seconds} = presentation(object.size, duration);
+  const {groups, required, frames, seconds, slowFrames, slowSeconds} = presentation(object.size, duration);
   const lengths = new Uint32Array(required);
   let frame = 0;
   const chunks = [];
@@ -57,6 +57,10 @@ export async function carrier(object, duration, progress) {
     chunks.push(new Blob(samples));
     progress(end / groups);
   }
-  const video = mux(new Blob(chunks), lengths, frames);
-  return {video, seconds};
+  // The two MP4s reference the same encoded cycle. The lower frame rate
+  // gives slower devices more time per row without re-encrypting anything.
+  const cycle = new Blob(chunks);
+  const video = mux(cycle, lengths, frames, fps);
+  const slow = mux(cycle, lengths, slowFrames, slowFps);
+  return {video, seconds, slow, slowSeconds};
 }

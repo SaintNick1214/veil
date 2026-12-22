@@ -153,13 +153,13 @@ def export(d, name, source, vault_password, video_password, downloads, tmp):
     ident = el("video-id").text
     assert len(ident) == 32
     paths = []
-    for key, ext in [("video", "mp4"), ("access", "veilkey"), ("object", "odrb")]:
+    for key, suffix in [("video", ".mp4"), ("access", ".veilkey"), ("object", ".odrb"), ("slow", "-8fps.mp4")]:
         if key == "object":
             d.find_element(By.TAG_NAME, "summary").click()
         link = el("download-" + key)
         assert link.get_attribute("href").startswith("blob:")
         link.click()
-        path = downloads / ("VEIL-" + ident + "." + ext)
+        path = downloads / ("VEIL-" + ident + suffix)
         wait(d, lambda: path.exists() and path.stat().st_size > 0)
         paths.append(path)
     expected = unwrap(paths[1], video_password)
@@ -174,12 +174,13 @@ def export(d, name, source, vault_password, video_password, downloads, tmp):
     restore(paths[2], test_key, original)
     assert original.read_bytes() == source.read_bytes()
     el("reset").click()
-    assert not el("download-video").get_attribute("href") and not el("video-id").text
+    assert not el("video-id").text
+    assert all(not el("download-" + key).get_attribute("href") for key in ("video", "access", "object", "slow"))
     d.close()
     d.switch_to.window(previous)
     open_action(d, name)
     assert popup(d, "return el('saved').childElementCount===1 && el('saved').textContent.includes('Created here')")
-    print(name, "PASS picker, invalid input, mismatch, progress cancellation, three manual downloads and exact authenticated restore", flush=True)
+    print(name, "PASS picker, invalid input, mismatch, progress cancellation, four manual downloads and exact authenticated restore", flush=True)
     return paths, expected
 
 
@@ -311,7 +312,8 @@ def playback(d, name, movie, width, rate, source, encrypted):
         if encrypted.stat().st_size > 2 * 24 * 4038:
             # Keep the source visible until the progressive reader has had
             # every encrypted group, including records beyond first playback.
-            wait(d, lambda: d.execute_script("return document.querySelector('video').ended"), 20 / rate)
+            duration = d.execute_script("return document.querySelector('video').duration")
+            wait(d, lambda: d.execute_script("return document.querySelector('video').ended"), (duration + 12) / rate)
         d.switch_to.window(control)
         open_action(d, name)
         digests = [hashlib.sha256(p.read_bytes()).hexdigest() for p in (encrypted, source)]
@@ -375,7 +377,7 @@ def watch_reader(d, name, watch, encrypted, expected, width, root):
         print(name, "PASS standalone Watch form, wrong key refused and exported ODRB original decoded", flush=True)
 
 
-def run(name, packages, reader, sample, rate, progressive, watch=None):
+def run(name, packages, reader, sample, rate, progressive, watch=None, slow=False):
     binary = os.environ["VEIL_FF" if name == "firefox" else "VEIL_CHROME"]
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
@@ -393,7 +395,9 @@ def run(name, packages, reader, sample, rate, progressive, watch=None):
             paths, expected = export(d, name, source, vault_password, video_password, downloads, root)
             confirmation(d, name, vault_password, video_password, expected)
         if not sample:
-            check_carrier(paths[0], paths[2], source, paths[1], video_password, root)
+            check_carrier(paths[0], paths[2], source, paths[1], video_password, root, paths[3])
+        movie = paths[3] if slow else paths[0]
+        print(name, "Grid export", 8 if slow else 20, "fps, host speed", rate, flush=True)
         with profile("owner") as (d, base):
             panel(d, name, base)
             assert Control(d, "state").text == "Locked"
@@ -411,7 +415,7 @@ def run(name, packages, reader, sample, rate, progressive, watch=None):
             panel(d, name, base)
             create_vault(d, secrets.token_urlsafe(24))
             import_access(d, name, paths[1], video_password, expected, root)
-            playback(d, name, paths[0], width, rate, source, paths[2])
+            playback(d, name, movie, width, rate, source, paths[2])
         if reader:
             with profile("existing-reader", reader) as (d, base):
                 panel(d, name, base)
@@ -421,7 +425,7 @@ def run(name, packages, reader, sample, rate, progressive, watch=None):
                 Control(d, "deviceJoin").click()
                 wait(d, lambda: Control(d, "add").is_displayed())
                 close_action(d)
-                playback(d, name, paths[0], width, rate, source, paths[2])
+                playback(d, name, movie, width, rate, source, paths[2])
                 print(name, "PASS pre-feature reader with the original ODRK2 key", flush=True)
 
 
@@ -434,7 +438,8 @@ if __name__ == "__main__":
     parser.add_argument("--carrier-rate", type=float, choices=[.25, .5, 1], default=1,
                         help="Use .25 or .5 in CPU-only emulation to avoid dropped visible frames")
     parser.add_argument("--progressive", action="store_true", help="Use a multi-record progressive Grid fixture")
+    parser.add_argument("--slow", action="store_true", help="Play the 8 fps Grid export instead of the primary MP4")
     parser.add_argument("--watch", type=Path, help="Exercise an independently built, trusted local Watch client")
     args = parser.parse_args()
     run(args.browser, args.packages.resolve(), args.reader and args.reader.resolve(),
-        args.sample and args.sample.resolve(), args.carrier_rate, args.progressive, args.watch and args.watch.resolve())
+        args.sample and args.sample.resolve(), args.carrier_rate, args.progressive, args.watch and args.watch.resolve(), args.slow)

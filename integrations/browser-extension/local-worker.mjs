@@ -22,9 +22,9 @@ self.onmessage = async ({data}) => {
       result = await encryptMovie(data.file, data.password,
         part => progress('Encrypting the original video', 0.05 + 0.23 * part));
       data.password = '';
-      const {video, seconds} = await carrier(result.object, data.duration,
+      const outputs = await carrier(result.object, data.duration,
         part => progress('Building the encrypted MP4', 0.29 + 0.68 * part));
-      Object.assign(result, {video, seconds});
+      Object.assign(result, outputs);
     } else throw Error();
     data.password = '';
     // Dedicated worker channel, never a window or website message.
