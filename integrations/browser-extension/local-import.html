@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VEIL · Review access</title>
+<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="local.css">
+<script defer src="local-import.js"></script>
+</head>
+<body class="local">
+<header class="bar">
+  <img class="wordmark" src="veil.svg" alt="VEIL" width="106" height="30">
+  <span id="vault-status" role="status">Checking vault…</span>
+</header>
+<main>
+  <section aria-labelledby="heading" id="import">
+    <h1 id="heading" tabindex="-1">Review access</h1>
+    <p id="intro" role="status">Reading the invitation locally…</p>
+    <dl id="scope"></dl>
+    <p id="warning" hidden></p>
+    <label id="conflict" hidden>
+      <input type="checkbox" id="replace" autocomplete="off">
+      Replace different saved access for this video. I have kept a copy of the previous key.
+    </label>
+    <div class="bar">
+      <button id="approve" class="primary" type="button" hidden>Save to vault</button>
+      <button id="cancel" class="secondary" type="button">Cancel</button>
+    </div>
+  </section>
+  <footer>Only accept access you expected. A review expires after two minutes.</footer>
+</main>
+</body>
+</html>

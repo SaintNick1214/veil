@@ -49,3 +49,32 @@ python tests/local_browser.py firefox --packages build/preview --reader build/pl
 python tests/local_browser.py chrome --packages build/preview --reader build/player
 python tests/standard_packages.py
 ```
+
+## Add access from a page
+
+On a permitted, top-level HTTP or HTTPS page, click an actual `veil://grant/v2#…` link. The legacy v1 form must be opened on the intended HTTPS playback site. For an offline key, select exactly one complete `ODRK2` value in ordinary page text, right-click and choose **Add to VEIL**. The preview adds the `contextMenus` permission. Browser-provided selection text is used only for that command. The extension does not search page text, read fields or poll the clipboard for credentials.
+
+VEIL opens a private review tab, without the secret in its URL. If the vault is locked, unlock it in the browser toolbar. Check the video ID or verify the issuer and every site. **Save key to vault** saves an offline key. **Trust and save** explicitly enrolls the browser with the listed issuer using the existing grant protocol. Check a separate box to replace conflicting access. Closing the source, cancelling, relocking or waiting two minutes discards a pending review. Keep the source open during enrollment. If an approved enrollment is interrupted after reaching the issuer, ask the owner to check the device and issue a fresh invitation if needed.
+
+An exact saved key is left intact. The preview stores a domain-separated SHA-256 receipt of the issuer and random invitation token alongside each new device in the extension’s existing private IndexedDB. Reopening the same invitation, including after restart, does not enroll twice. Devices enrolled before this preview have no receipt. A consumed invite can be refused by the issuer. A receipt never authorizes playback. The issuer remains responsible for expiry and revocation.
+
+The original **Add access** paste workflow still accepts the existing formats. A website already containing an invitation or key can read it. Keep real invitations private. Never put credentials in a query string, page analytics, public examples or test output. Restricted browser pages, frames, text without a real link, address-bar custom schemes and external application launches are outside this click handler. The extension registers no system protocol and installs no helper.
+
+### Optional first-party HTTPS invitation
+
+For an invitation that needs to open the browser from another app, the preview build also writes a standalone `veil-import.html` next to the packages. Hosting is optional. Nothing is deployed by the build. Serve it at the root of your **trusted HTTPS site**, without redirects, injected scripts, analytics or an untrusted service worker. Add the response headers `Cache-Control: no-store`, `Referrer-Policy: no-referrer` and `Content-Security-Policy: frame-ancestors 'none'`. Preserve the built file byte for byte so its inline CSP hashes remain valid.
+
+Construct the private link locally as `trustedOrigin + '/veil-import.html#veil=' + encodeURIComponent(existingV2Invite)`. Use the canonical v2 grant already issued by Admin. This handoff deliberately excludes raw keys, signed Watch links and legacy grants tied to a particular playback page. No new grant scheme is defined. The page receives a normal request without the fragment. Its first script clears the URL even if the extension is absent. With the extension present, the isolated listener retains the fragment briefly for a real click on **Review in VEIL**. The browser and the app that handled the link can still retain a copy. Use a trusted device and private delivery channel.
+
+### Import checks
+
+Use a disposable browser profile with NSS `certutil`. The test uses generated HTTPS certificates and grants with VEIL's actual enrollment policy. For Chrome, run on a disposable Linux Xvfb display with `xdotool`, the English Chrome for Testing menu and no other extensions. The test activates the native menu item immediately above Inspect. Run the optional direct-navigation probe only on an isolated system with no native scheme handler.
+
+```sh
+python tests/local_import.py firefox --packages build/preview --expiry
+VEIL_DISPOSABLE_XVFB=1 xvfb-run -a python tests/local_import.py chrome --packages build/preview --expiry
+python tests/local_browser.py firefox --packages build/preview --reader build/player --progressive
+python tests/local_browser.py chrome --packages build/preview --reader build/player --progressive
+```
+
+The browser tests compare the encrypted and original hashes shown in the private toolbar. If CPU-only emulation drops visible Grid frames, pass `--carrier-rate .25` for a slower optical read. This changes only the synthetic host’s playback rate. Report it separately from normal-speed playback.

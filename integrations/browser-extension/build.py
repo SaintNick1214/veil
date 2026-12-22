@@ -1,5 +1,6 @@
 """Build the deployment-independent VEIL extension for desktop Chrome and Firefox."""
 import argparse
+import base64
 import hashlib
 import json
 from pathlib import Path
@@ -84,10 +85,13 @@ def build(target, *, local_admin=False):
     )}
     if local_admin:
         manifest["name"] = "VEIL · Local encryption preview"
+        manifest["permissions"].append("contextMenus")
+        manifest["content_scripts"][0]["js"].append("local-links.js")
         files.update({name: HERE / name for name in (
             "local.html", "local.css", "local.mjs", "local-worker.mjs",
             "local-crypto.mjs", "local-grid.mjs", "local-h264.mjs", "local-mp4.mjs",
-            "local-popup.js", "local-session.js",
+            "local-popup.js", "local-session.js", "local-links.js", "local-inbox.js",
+            "local-import.html", "local-import.js",
         )})
         files["LICENSE-OpenH264.txt"] = ROOT / "grid/LICENSE-OpenH264.txt"
     for n in ("bytes.js", "device.js"):
@@ -164,7 +168,7 @@ def build(target, *, local_admin=False):
         "grid-reader.js", "bridge.js", "player.js", "session.js",
     )
     if local_admin:
-        background += ("local-session.js",)
+        background += ("local-session.js", "local-inbox.js")
     module = b"\n;\n".join(assets[name] for name in background)
     # Unpacked Chrome can retain an older worker at the same URL even
     # after the manifest version changes. Keep it in sync with the popup.
@@ -173,6 +177,17 @@ def build(target, *, local_admin=False):
 
     target.mkdir(parents=True, exist_ok=False)
     checksums = []
+    if local_admin:
+        # Separate, optional static handoff for an owner-operated HTTPS site.
+        # Keep the landing page and its hash-locked inline assets self-contained.
+        filename = "veil-import.html"
+        landing = (HERE / filename).read_bytes()
+        for tag in (b"script", b"style"):
+            raw = landing.split(b"<" + tag + b">", 1)[1].split(b"</" + tag + b">", 1)[0]
+            digest = base64.b64encode(hashlib.sha256(raw).digest())
+            landing = landing.replace(b"{{" + tag.upper() + b"}}", digest)
+        (target / filename).write_bytes(landing)
+        checksums.append(hashlib.sha256(landing).hexdigest() + "  " + filename)
     for browser, suffix in [("chrome", "zip"), ("firefox", "xpi")]:
         package_manifest = manifest.copy()
         contents = assets.copy()

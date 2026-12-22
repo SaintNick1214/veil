@@ -4,6 +4,8 @@
 
 The standard desktop extension plays VEIL Grid movies in the original player on [YouTube](../../docs/wiki/YouTube.md) and [Plex Web](#plex-web-playback). It checks visible frames locally and can work on other readable web players. It requests website access for HTTP and HTTPS. A saved offline key follows the matching movie. An online grant remains limited to the owner’s approved origins. The unsigned packages ship separately from VEIL Desktop and Watch.
 
+For the separate, opt-in [local encryption and access import preview](LOCAL-TOOLS.md), build with `--local-admin` in a new directory and profile.
+
 ## Build from this checkout
 
 Use this checkout, Python 3.12+, Node 24 and npm. This unsigned development build uses revision **0.5.6.2** and a versioned background worker so Chrome picks up the new password rule in existing test profiles. From the repository root, use a new output directory.

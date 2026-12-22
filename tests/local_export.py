@@ -120,7 +120,10 @@ def main():
             before, after = (json.loads((p / "manifest.json").read_text()) for p in (standard, package))
             for field in ("host_permissions", "web_accessible_resources", "content_security_policy"):
                 assert before[field] == after[field]
-            assert set(after["permissions"]) == {"storage", "scripting"}
+            assert set(after["permissions"]) == {"storage", "scripting", "contextMenus"}
+            assert after["content_scripts"][0]["js"] == before["content_scripts"][0]["js"] + ["local-links.js"]
+            assert not (base / "veil-import.html").exists()
+            assert b"{{" not in (preview / "veil-import.html").read_bytes()
             for path in package.glob("local*.*js"):
                 code = path.read_text()
                 for blocked in ("fetch(", "XMLHttpRequest", "storage.sync", "navigator.clipboard",
