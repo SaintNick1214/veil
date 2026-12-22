@@ -1,0 +1,4 @@
+html,body,video{margin:0;width:100%;height:100%;display:block;background:#000}
+
+#start{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:white;background:#162238;border:2px solid #d2f8ed;border-radius:32px;box-shadow:0 3px 28px #0009;cursor:pointer;padding:14px 25px;font:600 18px system-ui;white-space:nowrap}
+#start:hover,#start:focus-visible{background:#263e5f;outline:3px solid white;outline-offset:3px}

@@ -44,6 +44,7 @@ services:
       context: .
       target: watch
       args:
+        VEIL_ISSUER: "${VEIL_ISSUER:-}"
         WATCH_MUX: "${WATCH_MUX:-0}"
         STORAGE_ORIGIN: "${STORE_ORIGIN:-http://127.0.0.1:8911}"
     ports: ["127.0.0.1:${WATCH_PORT:-8910}:8080"]

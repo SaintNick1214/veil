@@ -13,10 +13,21 @@ The package and integration results below apply only to the versions and configu
 | Availability | Scope |
 | --- | --- |
 | **Desktop** | Comparison, local archives, Cloudflare Stream, Admin, built-in Watch and signed loopback storage. Extract the [portable archive](Desktop.md) for your platform. |
+| **Browser extension 0.5.6** | [Separate unsigned download](Browser-extension.md#download-and-install) for desktop Chrome and Firefox 142+. Temporary installation in Firefox and unpacked installation in Chrome. |
 | **Separate downloads and source tools** | CLI, static Watch builds, Docker, local preview packages, object and video adapters, POSIX worker, submission clients and Jellyfin extension. |
 | **Since O-DRM 5.3.0** | [Cloudflare R2](R2.md) via the owner CLI and [additional Jellyfin Web checks](../library.md#verification). |
 | **Migration tests** | [Upgrade, rollback and compatibility](Upgrade.md) using local synthetic media. See [how to repeat the checks](Contributing.md). |
 | **Unverified** | A passing check applies to the configuration and version tested. Check each service and client independently. |
+
+## In-place playback with extension 0.5.6
+
+| Player | What works | What to check |
+| --- | --- | --- |
+| [YouTube](YouTube.md) | Confirmed playback of VEIL Grid media on the original watch page. | Test the processed upload at the intended quality. VEIL provides no YouTube upload or download adapter. |
+| [Plex Web](Browser-extension.md#plex-web) | Confirmed in the browser. Local and hosted Plex Web have both played carriers using a saved viewing key. | Prefer Direct Play. Native clients, casting and every remote or transcoded stream are outside these results. |
+| [Another web player](Browser-extension.md#try-another-player) | The same reader works on readable top-level HTML video. Synthetic tests cover MP4, custom controls and video served from another origin with permission. | Embedded frames, protected media, unreadable pixels and damage from transcoding can prevent playback. Try the delivered rendition. |
+
+A successful viewing-key test does not establish that an online grant works on the same site. See the [versioned test matrix](https://github.com/SaintNick1214/veil/blob/browser-extension-v0.5.6/integrations/browser-extension/TEST-MATRIX.md#what-has-been-checked) for browser and grant coverage.
 
 ## VEIL 6.1.0 package checks
 
@@ -57,7 +68,6 @@ These measurements come from the O-DRM implementation carried into VEIL. Verify 
 | [Cloudflare Stream](Cloudflare-Stream.md) | Signed HLS, thumbnails, expiry and exact recovery at 1080p and 720p for one sample. Interrupted two-part tus tested below the normal switch. | 480p, 360p and 240p each yielded 0 of 109 records. The automatic 200 MB switch used a mock. |
 | [Mux](Mux.md) | Signed highest static 1080p MP4, expiring range access, full digest and Chromium playback. | Requires an opt-in Watch build. Live mobile delivery unverified. |
 | [PeerTube](PeerTube.md) | Experimental owner recovery on 9.0.1. Retained 1080p H.264 passed. | 720p transcode failed. No direct Watch link from this adapter. |
-| YouTube | No supported adapter. | No official permitted upload-to-retrieval path qualified for this format. |
 
 ### How much did delivery cost in bytes?
 

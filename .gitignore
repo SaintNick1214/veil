@@ -73,3 +73,8 @@ signing.key
 !static/orbit.mp4
 !static/restored.mp4
 !static/example-carrier.mp4
+
+# Grant service credentials belong outside the checkout.
+*.verifier
+*.invite
+VEIL-*.receipt

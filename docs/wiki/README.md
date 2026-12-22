@@ -1,6 +1,6 @@
 # VEIL · Video Encryption for Independent Libraries
 
-[**Download VEIL 6.2.0**](https://github.com/SaintNick1214/veil/releases/tag/v6.2.0)  ·  [Upgrade from O-DRM](Upgrade.md)  ·  [Install the desktop app](Desktop.md)  ·  [Open a shared movie](Watch.md)  ·  [Check support](Compatibility.md)
+[**Browser extension 0.5.6**](Browser-extension.md)  ·  [**Download VEIL 6.2.0**](https://github.com/SaintNick1214/veil/releases/tag/v6.2.0)  ·  [Upgrade from O-DRM](Upgrade.md)  ·  [Install the desktop app](Desktop.md)  ·  [Open a shared movie](Watch.md)  ·  [Check support](Compatibility.md)
 
 ![Original, encrypted carrier and verified recovery of the same synthetic scene in VEIL](images/panes.png)
 
@@ -19,6 +19,7 @@ Encrypt a video on your computer, keep the key and see what a recipient can reco
 | Try the desktop app offline | [Desktop quick start](Desktop.md) → [First movie](First-movie.md) → [Quality and size](Quality-and-size.md) |
 | Save an exact original and seek in the browser | [Command line](CLI.md) → [Encode and restore](Encode-and-restore.md) → [Local storage](Local-storage.md) |
 | Watch a link somebody sent me | [Watch and share](Watch.md) · [Mobile and Safari](Mobile.md) · [Troubleshooting](Troubleshooting.md) |
+| Watch a VEIL movie on YouTube, Plex Web or another site | [Install browser extension 0.5.6](Browser-extension.md) · [YouTube](YouTube.md) · [Plex Web](Browser-extension.md#plex-web) |
 | Configure services and monitor processing | [Admin Center](Admin.md) · [Jobs and recovery](Jobs.md) · [Security and backups](Security.md) |
 | Put encrypted data in object storage | [S3 and RustFS](S3.md) · [Cloudflare R2](R2.md) (CLI) · [Self-host Watch](HTTPS.md) |
 | Use a provider that converts uploaded video | [Cloudflare Stream](Cloudflare-Stream.md) · [Mux](Mux.md) · [PeerTube](PeerTube.md) · [Grid provider CLI](Provider-CLI.md) |

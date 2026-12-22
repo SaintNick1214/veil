@@ -1160,3 +1160,12 @@ dialog #prompt-error:empty {
   color: var(--muted);
   font-weight: 600;
 }
+
+.sharePair { display:grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap:var(--gap); margin:var(--gap) 0; align-items:start }
+.shareBody { display:grid; gap:18px; overflow-wrap:anywhere }
+.shareBody .fields { align-items:end }
+.shareLine { display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:space-between; border-top:1px solid var(--stroke); padding-top:14px }
+.shareLine > div { min-width:0; flex:1 1 210px }
+.shareLine p { font-size:12px; margin:3px 0 0 }
+.shareBody input[type=file] { padding:8px; display:block }
+#copyInvite { margin-top:12px }

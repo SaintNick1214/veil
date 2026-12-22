@@ -1,5 +1,14 @@
 # Version changes
 
+## Browser extension 0.5.6
+
+[Download the extension](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.6) · [Installation and first playback](docs/wiki/Browser-extension.md) · [Test matrix](integrations/browser-extension/TEST-MATRIX.md#what-has-been-checked)
+
+- Play an authorized VEIL Grid movie in the original video area on YouTube and Plex Web. Other players can work when the browser can read enough intact frames.
+- Save a viewing key once for matching copies across websites or accept a direct invitation limited to the owner’s approved HTTPS sites. Pause automatic detection from the vault.
+- On a Firefox upgrade, VEIL now checks the website permissions the browser actually granted and offers one request if access is missing. Reload open pages after approval. Saved keys and the pause setting carry over.
+- Install the unsigned Chrome ZIP unpacked or load the Firefox XPI temporarily. The extension ships separately from desktop, Watch and the Jellyfin plugin. This release does not change the VEIL 6.2.0 desktop packages.
+
 ## VEIL 6.2.0
 
 - Choose **0–10 repair frames** per group for new Grid and Classic video carriers. Both local and uploaded video carriers default to **2**; each group has 24 data frames. The source Grid CLI exposes `--repair-frames`.

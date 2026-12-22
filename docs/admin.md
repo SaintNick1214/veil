@@ -2,7 +2,11 @@
 
 Open **Admin** in the comparison app. Use **Back to comparison** to return to the same file, prepared job and temporary movie key. Admin is included in the desktop launcher.
 
-This console is for one trusted computer. It shares the local app session across tabs. Use it on the loopback address the launcher prints. Keep the owner app off public networks and reverse proxies. Deploy only the [static Watch build](byte-watch.md) for recipients.
+This console is for one trusted computer. It shares the local app session across tabs. Use it on the loopback address the launcher prints. Keep the owner app off public networks and reverse proxies. Deploy [static Watch](byte-watch.md) and the optional [grant issuer](sharing.md) separately for recipients.
+
+## Sharing
+
+Open **Sharing** and connect the [self-hosted grant service](sharing.md). From the desktop, select an MP4 to encrypt and register, or import an existing ODRK2 video and attach a separate-key link. Create a video or collection grant. For [in-place playback](standard-extension.md#owner), choose an individual video grant, use an HTTPS issuer and include the exact page origin under **Standard extension → Direct video sites**. Copy the invitation privately. The [loopback walkthrough](sharing.md#try-the-workflow) uses Watch. Each browser enrollment needs its own one-time invite. New playback requires a reachable issuer. Revocation leaves existing playback, independently held keys and saved copies usable.
 
 ## Built-in local playback
 

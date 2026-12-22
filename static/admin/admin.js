@@ -4,6 +4,7 @@ const sections = {
   overview: ['Overview', 'Destination health, library connections and recent activity.'],
   destinations: ['Destinations', 'Choose a delivery method and test its connection.'],
   integrations: ['Integrations', 'Scope import events and connect a library to Watch.'],
+  sharing: ['Sharing', 'Control new key requests for encrypted videos and collections.'],
   jobs: ['Jobs', 'Read-only activity from this comparison app and the local worker.'],
   setup: ['Setup', 'Prepare delivery commands and export configuration for your worker.'],
 }
@@ -583,11 +584,11 @@ function render() {
   $('summary').textContent = sections[section][1]
   put(
     $('navigation'),
-    h`${Object.entries(sections).map(([key, [title]]) => h`<a href="#${key}" ${section === key ? h`aria-current="page"` : ''}>${icon(key)}${title}</a>`)}`,
+    h`${Object.entries(sections).map(([key, [title]]) => h`<a href="#${key}" ${section === key ? h`aria-current="page"` : ''}>${icon(key === 'sharing' ? 'security' : key)}${title}</a>`)}`,
   )
   put(
     $('content'),
-    section === 'overview'
+    section === 'sharing' ? Sharing.panel() : section === 'overview'
       ? overview()
       : section === 'jobs'
         ? jobs()
@@ -951,6 +952,8 @@ document.addEventListener('click', (e) => {
     run(() => navigate(a.hash))
     return
   }
+  const share = e.target.closest('[data-sharing]')
+  if (share && section === 'sharing') return run(() => Sharing.act(share))
   const btn = e.target.closest('[data-action]')
   if (btn) {
     e.preventDefault()
@@ -982,6 +985,7 @@ $('content').addEventListener('change', (e) => {
 })
 $('content').addEventListener('submit', (e) => {
   e.preventDefault()
+  if (section === 'sharing') return run(() => Sharing.submit(e.target, e.submitter))
   run(() => handle('save', e.target))
 })
 window.addEventListener('hashchange', () => {

@@ -10,7 +10,7 @@ const ByteWatch=(()=>{
     if(btoa(String.fromCharCode(...bytes)).split('=')[0].replace(/\+/g,'-').replace(/\//g,'_')!==s)throw Error()
     return bytes
   }
-  function parse(input){
+  function parse(input, approvedStores=ODRM_STORES){
     try{
       const fragment=new URL(input).hash
       if(!fragment.startsWith('#odrm=')||fragment.length>16006)throw Error()
@@ -19,7 +19,7 @@ const ByteWatch=(()=>{
          typeof data.url!=='string'||('key' in data&&typeof data.key!=='string'))throw Error()
       const u=new URL(data.url)
       if(u.username||u.password||u.hash||!u.pathname.endsWith('/'+data.id+'.odrb')||
-         ![location.origin,...ODRM_STORES].includes(u.origin))throw Error()
+         ![location.origin,...approvedStores].includes(u.origin))throw Error()
       return {id:data.id,url:u.href,key:data.key}
     }catch{throw Error('Invalid watch link or unapproved storage origin.')}
   }
@@ -93,11 +93,11 @@ const ByteWatch=(()=>{
     }
   }
 
-  async function open(link,secret,signal){
+  async function open(link,secret,signal,readRecord=read){
     if(!window.isSecureContext||!crypto.subtle)throw Error('Use HTTPS or localhost to open Watch.')
-    const key=await importKey(link,secret)
+    const key=secret instanceof CryptoKey ? secret : await importKey(link,secret)
     secret='';delete link.key
-    const {output,total}=await read(link.url,signal,0,HEADER)
+    const {output,total}=await readRecord(link.url,signal,0,HEADER)
     const prefix=output.slice(0,24)
     if(hex(prefix.slice(0,8))!=='4f44524202000000'||hex(prefix.slice(8))!==link.id)
       throw Error('The link and encrypted object do not match.')
@@ -127,7 +127,7 @@ const ByteWatch=(()=>{
         if(signal.aborted)throw Error('Playback closed.')
         const start=track.offset+index*(track.chunk+TAG)
         const length=Math.min(track.chunk,track.size-index*track.chunk)
-        const record=await read(link.url,signal,start,start+length+TAG,total)
+        const record=await readRecord(link.url,signal,start,start+length+TAG,total)
         return await decrypt(track.first+index,record.output)
       }finally{
         if(waiting.length)waiting.shift()()
@@ -229,7 +229,12 @@ const ByteWatch=(()=>{
     try{src=await connect(reader,signal,onFailure)}
     catch{
       if(signal.aborted)return
-      if(reader.media.size>32*1024*1024)throw Error('This browser needs service workers for large movies. Use a dedicated HTTPS Watch origin.')
+      // Firefox extension pages lack the Watch service worker. Keep a finite
+      // verified Blob fallback here, independent of the normal web limit.
+      const firefoxExtension=location.protocol==='moz-extension:'
+      if(reader.media.size>(firefoxExtension?64:32)*1024*1024)throw Error(firefoxExtension?
+        'This browser needs a movie of 64 MiB or less in the Firefox extension.':
+        'This browser needs service workers for large movies. Use a dedicated HTTPS Watch origin.')
       streaming=false
       progress('Verifying this small movie in memory',85)
       src=localURL(await reader.blob(reader.media),signal)
@@ -237,5 +242,81 @@ const ByteWatch=(()=>{
     if(signal.aborted)return
     return {src,streaming,original:reader.media.kind==='original'}
   }
-  return {parse,start}
+  async function prepareSurface(link,key,signal){
+    const reader=await open(link,key,signal)
+    if(reader.media.size>32*1024*1024){
+      const {media,record}=reader
+      if(media.mime!=='video/mp4')throw Error('This browser needs an indexed MP4 for large movies.')
+      await record(media,0)
+      const captions=reader.caption ? await reader.blob(reader.caption) : null
+      signal.throwIfAborted()
+      return {stream:{size:media.size,chunk:media.chunk},captions,read:index=>record(media,index)}
+    }
+    const movie=await reader.blob(reader.media)
+    const captions=reader.caption ? await reader.blob(reader.caption) : null
+    signal.throwIfAborted()
+    return {movie,captions}
+  }
+  // Extension-only, finite Grid playback. The same authenticated ODRB reader
+  // consumes the reconstructed object. No URL or network fallback exists.
+  async function prepareRendered(id,object,key,signal){
+    if (!/^(chrome|moz)-extension:$/.test(location.protocol) ||
+        typeof VEIL_SURFACE==='undefined' || !VEIL_SURFACE.rendered ||
+        !(object instanceof Uint8Array) || object.length<HEADER ||
+        object.length>8*1024*1024 || !(key instanceof CryptoKey) || key.extractable) throw Error()
+    const local=async (url,control,start,end,expected)=>{
+      control.throwIfAborted()
+      if(url!==undefined || start<0 || end>object.length || end<=start ||
+         (expected!==undefined && expected!==object.length))throw Error()
+      return {output:object.subarray(start,end),total:object.length}
+    }
+    const reader=await open({id},key,signal,local)
+    const movie=await reader.blob(reader.media)
+    const captions=reader.caption ? await reader.blob(reader.caption) : null
+    signal.throwIfAborted()
+    return {movie,captions}
+  }
+  // A finite, extension-only byte source. No URL or network fallback.
+  // Use the normal ODRB manifest, per-record AEAD and bounded read cache.
+  async function prepareGridStream(id,source,key,signal){
+    if(!/^(chrome|moz)-extension:$/.test(location.protocol)||
+       typeof VEIL_SURFACE==='undefined'||!VEIL_SURFACE.rendered||!VEIL_SURFACE.progressive||
+       !(key instanceof CryptoKey)||key.extractable||!Number.isSafeInteger(source.size)||
+       source.size<HEADER||source.size>0xffffffff)throw Error()
+    const local=async(url,control,start,end,expected)=>{
+      control.throwIfAborted()
+      if(url!==undefined||control!==signal||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||
+         start<0||end>source.size||end<=start||(expected!==undefined&&expected!==source.size))throw Error()
+      const output=await source.read(start,end)
+      control.throwIfAborted()
+      if(!(output instanceof Uint8Array)||output.length!==end-start)throw Error()
+      return {output,total:source.size}
+    }
+    const {media,caption,record,blob}=await open({id},key,signal,local)
+    const movieEnd=HEADER+media.size+media.count*TAG
+    if(media.kind!=='original'||media.mime!=='video/mp4'||media.offset!==HEADER||
+       (caption ? caption.offset!==movieEnd || movieEnd+caption.size+caption.count*TAG!==source.size :
+         movieEnd!==source.size)) throw Error()
+    // A normal ODRB caption track follows the movie. Verify it independently
+    // as its records arrive, so playback can start before the last group.
+    let cues
+    const getCaptions=caption ? ()=>(cues ??= blob(caption)) : undefined
+    await record(media,0)
+    signal.throwIfAborted()
+    async function verify(){
+      const {sha256}=await import('./sha2.js')
+      const hash=sha256.create()
+      for(let i=0;i<media.count;i++){
+        const bytes=await record(media,i)
+        signal.throwIfAborted()
+        hash.update(bytes)
+      }
+      const digest=hex(hash.digest())
+      if(digest!==media.sha256)throw Error('The recovered track failed SHA-256 verification.')
+      if (getCaptions) await getCaptions()
+      return digest
+    }
+    return {stream:{size:media.size,chunk:media.chunk,grid:true},read:index=>record(media,index),verify,getCaptions}
+  }
+  return {parse,start,prepareSurface,prepareRendered,prepareGridStream}
 })()

@@ -11,11 +11,13 @@ FROM python@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8
 COPY LICENSE COVERED.txt THIRD_PARTY.md /src/
 ARG STORAGE_ORIGIN=
 ARG WATCH_MUX=0
+ARG VEIL_ISSUER=
 RUN --mount=type=bind,source=viewer,target=/src/viewer \
     --mount=type=bind,source=static,target=/src/static \
     --mount=type=bind,from=web-deps,source=/src/node_modules,target=/src/node_modules \
     set -eu; set --; \
     if [ -n "$STORAGE_ORIGIN" ]; then set -- "$@" --storage-origin "$STORAGE_ORIGIN"; fi; \
+    if [ -n "$VEIL_ISSUER" ]; then set -- "$@" --issuer "$VEIL_ISSUER"; fi; \
     case "$WATCH_MUX" in 1) set -- "$@" --mux;; 0) :;; *) exit 2;; esac; \
     python /src/viewer/build.py /watch "$@"
 
@@ -45,6 +47,17 @@ WORKDIR /src
 RUN apt-get update && apt-get install -y --no-install-recommends g++ && rm -rf /var/lib/apt/lists/*
 COPY grid/ grid/
 RUN python grid/build.py
+
+FROM encoder AS grants
+USER 0
+COPY deploy/grants.txt /tmp/grants.txt
+RUN python -m pip install --no-cache-dir --disable-pip-version-check --only-binary=:all: -r /tmp/grants.txt
+COPY grants/ grants/
+RUN chmod -R a+rX grants
+USER 10001:10001
+EXPOSE 8912
+ENTRYPOINT ["python","-B","-m","grants"]
+CMD ["--help"]
 
 FROM encoder AS providers
 USER 0

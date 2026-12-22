@@ -7,9 +7,10 @@
 
 <h1 align="center">Video Encryption for Independent Libraries</h1>
 
-<p align="center">Encrypt a video on your computer. Keep the original bytes. Share a private player link.</p>
+<p align="center">Encrypt a video locally. Share a private Watch link or play it on the original website.</p>
 <p align="center">
-  <a href="https://github.com/SaintNick1214/veil/releases/tag/v6.2.0">Download 6.2.0</a> ·
+  <a href="https://github.com/SaintNick1214/veil/releases/tag/v6.2.0">Desktop 6.2.0</a> ·
+  <a href="https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.6">Browser extension 0.5.6</a> ·
   <a href="https://github.com/SaintNick1214/veil/wiki">Wiki</a> ·
   <a href="docs/QUICKSTART.md">First video</a> ·
   <a href="docs/HOSTING.md">Host Watch</a> ·
@@ -24,6 +25,22 @@ VEIL includes a portable desktop, a command-line encoder and a static browser pl
 This is **source-available software for individual, noncommercial use**. Read the [personal license](LICENSE) and [commercial licensing guide](COMMERCIAL.md). Process and share only media you have permission or another lawful basis to use.
 
 ![A synthetic landscape before encryption, the encrypted video carrier and the authenticated picture after recovery](docs/wiki/images/panes.png)
+
+## Play a VEIL video on the original website
+
+**[Download browser extension 0.5.6](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.6)** · [Install in Chrome or Firefox](docs/wiki/Browser-extension.md#download-and-install) · [Prepare a video](docs/standard-extension.md#owner)
+
+Playback is confirmed on **[YouTube](docs/wiki/YouTube.md)** and **[Plex Web](docs/wiki/Browser-extension.md#plex-web)**. The extension reads a VEIL Grid video’s visible frames locally. It can work on [other web players](docs/wiki/Browser-extension.md#try-another-player) without a custom integration when the browser can read the frames and enough data survives transcoding.
+
+The extension is a separate, unsigned download for desktop Chrome and Firefox 142+. It requests access to HTTP and HTTPS websites. You can pause detection in VEIL. You still need permission to view the page and the matching key or grant.
+
+**First test** · Create or unlock **Device vault**. Under **Shared access**, save the movie’s `ODRK2` viewing key or review and accept its direct invitation. Leave the vault open, reload the video page and play from the beginning. The original picture should replace the silent blocks in the same player area at the same URL. Press **Play video** if asked, listen for audio and seek back a few seconds.
+
+[Playback checks by version](integrations/browser-extension/TEST-MATRIX.md#what-has-been-checked) · [Troubleshooting](docs/wiki/Browser-extension.md#troubleshooting) · [Key and grant safety](docs/wiki/Security.md#browser-extension-access)
+
+## Revocable sharing
+
+Use [Admin, the self-hosted grant service and Watch](docs/sharing.md) from this source tree to share an ODRB video or collection with enrolled devices. For direct playback, [create a video invitation for the approved HTTPS sites](docs/standard-extension.md#owner). The [local walkthrough](docs/sharing.md#try-the-workflow) exercises Watch with synthetic media.
 
 ## Desktop and media libraries
 

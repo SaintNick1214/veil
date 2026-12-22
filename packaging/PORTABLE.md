@@ -1,6 +1,6 @@
 # VEIL · Portable desktop
 
-**Video Encryption for Independent Libraries**  ·  6.1.0
+**Video Encryption for Independent Libraries**  ·  6.2.0
 
 This package runs a local comparison app, Admin, a Watch player and a signed store on the same computer. The local example uses the included encoders and your system runtime. The command-line encoder, job worker, import hooks and Jellyfin extension are separate tools.
 

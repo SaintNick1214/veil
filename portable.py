@@ -65,7 +65,7 @@ def main():
         if not opts.no_local_services:
             try:
                 profile, directory, note = stack.enter_context(
-                    services(here, opts.local_dir)
+                    services(here, opts.local_dir, console=server.admin_console)
                 )
             except Unavailable as exc:
                 server.admin_console.desktop_start(LOCAL, None, str(exc))

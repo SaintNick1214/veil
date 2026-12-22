@@ -119,6 +119,9 @@ class DesktopHandler(Handler):
     def do_GET(self):
         pages = self.server.player
         if pages is None:
+            media = getattr(self.server, "media", None)
+            if media and media.serve(self):
+                return
             # The store uses the same signature, expiry and Range checks as
             # odrm serve. It has no fallback directory for unsigned requests.
             return super().do_GET()
@@ -165,14 +168,15 @@ def listen(port):
 
 
 @contextmanager
-def services(assets, directory=None):
+def services(assets, directory=None, *, console=None):
     """Start the pair or unwind both. Never contact user-configured destinations."""
     with ExitStack() as stack:
         try:
             watch = stack.enter_context(listen(8910))
             store = stack.enter_context(listen(8911))
             watch.watch = store.watch = watch.origin
-            watch.player = bundle(assets, [store.origin])
+            issuer = os.getenv("VEIL_ISSUER")
+            watch.player = bundle(assets, [store.origin], issuers=[issuer] if issuer else [])
         except (OSError, ValueError):
             raise Unavailable(
                 "Local playback could not start. Check the app files and loopback access, then reopen VEIL."
@@ -202,4 +206,9 @@ def services(assets, directory=None):
             raise Unavailable(
                 "Local playback did not pass its startup check. Check loopback access and reopen VEIL."
             ) from None
+        if console is not None:
+            from owner_media import LocalMedia
+
+            store.media = console.media = LocalMedia(store.store, store.key, profile)
+            stack.callback(setattr, console, "media", None)
         yield profile, label, note

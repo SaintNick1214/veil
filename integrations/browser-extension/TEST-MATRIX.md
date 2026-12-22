@@ -1,0 +1,132 @@
+# Browser verification matrix
+
+## Standard extension 0.5.6
+
+[Release packages](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.6) · [Installation](../../docs/wiki/Browser-extension.md#download-and-install) · [What has been checked](#what-has-been-checked)
+
+Starting with 0.5.4, VEIL requests website access at installation. Run the [all-websites check](../../docs/standard-extension.md#all-websites-test) with the same unmodified package on both loopback hostnames. Confirm a single offline key works on both without a site prompt, including after restart and unlock. Check that pause and Forget restore the native experience.
+
+Run the [direct-frame matrix](../../docs/standard-extension.md#direct-frame-matrix) with disposable HTTPS origins and synthetic, unprotected motion, tone and WebVTT. Keep the same browser packages across owners. Use the separate [profile upgrade and paired tests](../../docs/standard-extension.md#reproduce) to exercise existing devices and fallback.
+
+| Scenario | Required observation |
+| --- | --- |
+| Single invitation | Native HTML video, a local HLS player and two stock Jellyfin Direct Play libraries use one grant in each recipient profile. No marker, item publication or signed media read is required for direct playback. |
+| Placement | Compare the normal carrier with the restored view at the same URL and rectangle. Sample the final composite, motion, decoded audio and captions. Seek in both directions. |
+| Isolation | The page cannot read the extension document, shadow root or clear track. Its messages, network requests and DOM contain no grant, key or clear media. |
+| Timing | Measure preparation, first composited picture, full encrypted payload recovery and verification separately. Compare the sustained picture with completion of HLS delivery and the actual silent carrier. |
+| Scope | No unapproved origin or unrelated item triggers issuance. A denied direct grant cannot trigger a paired retry. Without a usable grant, the native video stays playable. |
+| Lifecycle | Check a locked and restarted profile, issuer outage and restart, live revocation, new-session denial and device removal without changing the installation permission. |
+
+### 0.5.6 development checks
+
+See [current playback results](#what-has-been-checked) for confirmation on YouTube and Plex Web. The following tests document specific environments and failures.
+
+| Test | Observed result |
+| --- | --- |
+| Running Firefox 162 update | Updates from 0.5.2 and 0.5.3 retained earlier permissions. The vault offered one all-websites request. Declining preserved native playback. After approval and reload the saved key worked. Removing access closed the restored view. Approving again preserved Pause. The same check passed from 0.5.5 with access withheld. |
+| Chrome for Testing 149 on bundled Plex Web | On an isolated, unclaimed Plex Media Server 1.43.6 test instance, two fresh profiles used the same synthetic upload, identical URL and 1360 × 797 rectangle. The nonrecipient saw the native carrier. The recipient needed one extra Play, then restored the 1280 × 720 movie with unmuted audio. The original and encrypted hashes matched. Forward and backward clicks on the Plex seek bar kept both clocks within 0.03 s. This used an offline viewing key and visible frames, with no item pairing, issuer or separate media store. |
+| Firefox 162, merged standard build | A single invitation survived restart and restored a direct MP4, HLS and two independent stock Jellyfin Web 12.4.0 items with sound, captions and both seeks. All four new sessions were denied after revocation. An independent key also passed the unlinked MP4 test after device removal, with no issuer or signed media reads. |
+| Headless Firefox 162 on the isolated Plex server | The stock page stayed on its splash screen before playback, including without the extension. A separate 0.5.5 check in Firefox succeeded on a signed-in test library. |
+
+### 0.5.5 development checks
+
+| Test | Observed result |
+| --- | --- |
+| Chrome for Testing 149 and Firefox 162, two independent profiles | Both browsers restored the same synthetic upload when the player and the separate media origin opted into CORS. The encrypted and restored digests matched. Forward and reverse seeks, decoded audio and resizing worked. Chrome needed a second Play in one custom-player run. Without CORS or without the key, the native carrier remained. |
+| Firefox 162, saved access after an update | Offline keys from 0.5.2, 0.5.3 and 0.5.4 worked after restart and unlock on another permitted host. Two library grants saved under 0.4.0 also survived the upgrade without another invitation. |
+| Firefox 162, one grant on four HTTPS origins | Native MP4, HLS and two stock Jellyfin Web 12.4.0 instances restored an unmarked Admin export at the original URL and video rectangle. Sound, captions and seeking worked without an extra Play. The issuer denied all four new sessions after revocation. No signed storage reads occurred in this test. |
+| Firefox 162, two independent owner-paired libraries | With the initial header deliberately skipped, a clean profile saw the replay notice without contacting an issuer. Authorized playback used the exact library association. The six-minute file supported a seek past 32 MiB and a backward seek with audio and captions. Two subsequent attempts per revoked device retained the carrier and made no new media reads. |
+
+The same synthetic carrier also played in Chrome and Firefox on both local Plex Web and hosted app.plex.tv on the same computer. The first local Firefox attempt stayed encrypted until the missing website permission was granted. These checks used a viewing key. They do not establish outside-network routing, a revocable Plex grant, every transcoded rendition or signed installations.
+
+### 0.5.4 development checks
+
+| Environment | Result |
+| --- | --- |
+| Chrome for Testing 149 and Firefox 162, fresh desktop profiles | A key saved once restored the same synthetic Grid movie on two loopback hostnames. The protected view matched the original 640 × 360 rectangle and both file digests. Caption, seek, restart, unlock and custom-control checks passed. Ordinary, unreadable cross-origin, missing-key, incorrect-key, paused, locked and forgotten cases retained native playback. |
+| Firefox 162, one revocable invitation | A fresh recipient enrolled once and restarted. Native MP4, HLS and two isolated stock Jellyfin Web 12.4.0 libraries restored the same raw Admin carrier at the original URL and rectangle. Audio, captions, seeking and the ordinary-media controls passed. No extra Play gesture was needed in this run. New opens after revocation retained native playback. |
+| Firefox 162, paired libraries | Independent HTTPS issuers authorized only their own registered items on two stock servers. Revocation denied new playback for each owner. |
+
+These were unpacked or temporary installations. Repeat hosted playback on each target site and browser version. The 0.5.2 owner test below covers one YouTube upload.
+
+## What has been checked
+
+| Path | Evidence | Scope |
+| --- | --- | --- |
+| [YouTube watch page](../../docs/wiki/YouTube.md) | In-place playback confirmed on 0.5.6. Earlier 0.5.2 checks on one authorized upload covered sound and seeking in desktop Firefox and Chrome. | Test other renditions and the full online grant lifecycle on YouTube separately. |
+| [Plex Web](README.md#plex-web-playback) | Playback confirmed on 0.5.6. The local Chrome check measured placement, hashes, audio and seeking. Local and hosted Plex Web also worked with a saved key in Chrome and Firefox on 0.5.5. | External-network routing, other renditions, native apps and online Plex grants need separate checks. |
+| Other website players | The 0.5.6 packages worked across two loopback hostnames with one saved key in Chrome for Testing 159 and Firefox 162. The same checks passed with custom controls and a separate video origin that permitted reading. | The restored movie and encrypted object matched the expected digests. Missing or wrong keys, denied frame access, paused detection, a locked vault and forgotten keys left native playback intact. |
+| Local HTTPS native video and HLS (0.5.2 baseline) | Firefox 162.0.1 on macOS, Firefox 162.0.2 and Chrome for Testing 159 on Linux. The synthetic picture replaced the carrier in the original 800 × 450 area at the same URL. Checks passed for forward and backward seeks, decoded tone, caption cues, restart, issuer outage, revocation and permission removal. | The 14.4-second Grid fixture uses synthetic media. The audio check measures decoded samples. It does not qualify Chrome on YouTube. |
+| Sustained local playback (0.5.2 baseline) | Firefox 162.0.1 played a 68-second synthetic MP4 to the end with 680 frames, no dropped frames and no stalls. The same recording also passed the HLS checks for picture, tone, captions and seeking. | One local run with `--web-only --sustained`. Timings and continuity depend on the rendition and device. |
+| Independent viewing key (0.5.2 baseline) | The Firefox fixture imported an ODRK2 file without a storage link. After revocation and device removal, the matching key opened the carrier in place without an issuer or store request. Locking left the carrier visible on the next open. | A disclosed key remains usable. New grant requests still require authorization. |
+| Installation and upgrade | The 0.5.6 unpacked Chrome package and temporary Firefox XPI restored synthetic media after restart and unlock. On a live Firefox upgrade from 0.5.2, approval and reload restored playback with the saved key. | Developer installation only. An unsigned XPI must be loaded again after restarting Firefox. |
+| Packages | [Package checks](../../tests/standard_packages.py) compare repeat builds, unpacked files, permissions, script order and browser metadata. [Node smoke checks](smoke.py) cover the vault, credential parsing, public declarations and authenticated test media. | Developer builds. No signed install or public store update. |
+
+## Playback checks for a new rendition
+
+Use an authorized, unprotected synthetic upload and disposable profiles. The same watch URL should show an ordinary carrier without access and the authenticated picture in the same video area with matching access. Verify audio after a short seek, then check lock, restart, permission withdrawal and normal navigation. Use a fresh grant-only profile for revocation checks. Never attach invitations, keys, signed URLs, private watch links or raw browser logs to a report.
+
+On sites with browser access the reader uses the browser’s ordinary canvas access to a visible video. A protected or unreadable source must remain untouched. Stop on denial. Never fetch hidden media sources or change host access controls. A local remux or conversion cannot establish that a hosted rendition survives.
+
+## Distribution and migration
+
+Check normal installation, signing, update identity, permission prompts and privacy disclosures in each intended distribution. Repeat stock Jellyfin Web checks with the normally installable replacement before considering changes to either existing Jellyfin integration. Keep historical downloads and existing handoffs available.
+
+<details>
+<summary>Historical observations from retired builds</summary>
+
+These earlier reports describe different packages and permission models. Use the checks above for current behavior and the [standard setup](README.md) for installation.
+
+### Regression matrix
+
+Chrome for Testing 149.0.7827.22 loaded unpacked. Firefox 162.0.1 loaded the unsigned XPI temporarily, including after restart. Both ran headless with default media settings for the in-place checks. These are desktop development results.
+
+| Surface | Chrome | Firefox | Classification and remaining evidence |
+| --- | --- | --- | --- |
+| Local Admin preview, unmarked native video | Pass | Pass | Generic. Same watch URL and MP4 in two clean recipient profiles per browser. Carrier 1920 × 1080. Authenticated original 640 × 360 in the same 800 × 450 box. One-action enrollment, unmuted start, decoded audio after seek and denied next open after revocation. |
+| Approved page and separate permitted media origin | Pass | Pass | Generic. Two different loopback ports in a dedicated test build, timing opt-in and a 480 × 270 rectangle. A production CDN and public HTTPS remain untested. |
+| Missing cross-origin timing permission | Untouched | Untouched | Unsupported. No issuer or private read after navigation. No fallback probing. |
+| Ordinary MP4 without VEIL metadata | Plays | Plays | Generic negative. Original controls and advancing playback, no new private access. |
+| Saved key, same host | Pass | Pass | Generic. A separate captioned synthetic ODRB fixture exercises wrong key, encrypted-only vault, lock teardown, browser restart, unlock, automatic in-place playback, active WebVTT cue and Forget. Admin's MP4 picker has no external caption input. |
+| Stock Jellyfin Web 12.4.0, same-origin Direct Play | Pass with catalog | Pass with catalog | Adapter. Two clean recipient profiles per browser, same temporary Jellyfin login, same item, URL and rectangle. No title edits, DOM markers, server hooks or modified client. Without access the carrier played with zero private reads. With a grant, restored media followed the stock clock. Lock restored the carrier. Revocation blocked the next unlock with zero additional reads. |
+| Stock Web after restart | Pass | Pass with temporary reinstallation | A separate 18-second fixture, manual key stored with the extension UI. A fresh browser process in the same profile remained locked with no private reads until unlock. Returning to the same stock tab restored playback with audio and the second cue after seek. No issuer challenge. Leaving the source in the background during manual setup timed out in a Chrome trial. |
+| Stock ordinary playback | Pass | Pass | Unrelated approved catalog and enrolled device. Original movie advanced without a grant challenge or private read. |
+| Unmapped stock items, transcodes and HLS | Unsupported | Unsupported | No supported identification and placement path established. A bare uploaded carrier alone is insufficient. |
+| Plex Web | Prior sign-in page | Prior splash timeout on 161.0.1 | Unsupported and unverified. No authorized test library session or supported media and placement path was available. No credentials borrowed. |
+
+The generic two-profile comparisons use the Admin encryption path. A separate UI run picks a synthetic 1280 × 720 MP4, creates and downloads the encrypted MP4 locally, verifies byte-for-byte recovery of the ODRB object before and after a local 1080p transcode, issues an invite, and compares the two profiles. Current playback can continue after revocation. The issuer denies a subsequent open. No third-party hosted transcode or carrier recovery is inferred from this.
+
+### Independent library pairing in 0.3.4
+
+The same local package for each browser was selected before either Jellyfin server existed. Each server had its own temporary database, account, library, public item ID and loopback origin. The owner paired two publications of the same silent Grid carrier with one video asset. Each recipient accepted its own single-use direct invite once using the same installed package as its corresponding nonrecipient. The fixture used a 35-second presentation with an independent caption file and a 640 × 360 H.264/AAC original.
+
+| Check | Chrome for Testing 149.0.7827.22 | Firefox 162.0.1 |
+| --- | --- | --- |
+| Nonrecipient on both stock URLs | Advancing native carrier, no private reads | Advancing native carrier, no private reads |
+| One enrollment in a fresh profile | Both origins approved together | Both origins approved together |
+| Same URL and viewport | 1360 × 797 in both profiles | 1366 × 683 in both profiles |
+| Start after normal stock Play | Library 1 started with sound. Library 2 needed in-place Play. | Both started with sound |
+| Seek and isolation | Decoded audio and active second cue after 10-second seek. Page could not read frame. | Same |
+| Restart while locked | Carrier with no private reads | Same after reloading temporary XPI |
+| Unlock and revisit | Both publications available, no new invite | Same |
+| Remove first pairing | First denied, second playable | Same |
+| Revoke direct grant | Remaining paired open denied, zero private reads | Same |
+| Forget device | Local mapping and last paired site removed | Same |
+| Generic native HLS, independent fixture | Loopback HLS played in both profiles. In-place Play required for private video. | No native source selected on this desktop browser |
+| Generic HTTPS, independent fixture | No macOS Chrome trust changes or TLS test | HTTPS publisher and separate timing-permitted HTTPS origin passed with a disposable Firefox CA |
+
+The original stock Play button was clicked. The transport check used the stock HTML media clock. Where Chrome refused autoplay, the extension paused the silent host clock and exposed the real Play control of the existing frame in that same video rectangle. Only the control's hit area entered the browser top layer. The test clicked it normally. No window, second playback area, script-generated click, autoplay override or mute workaround was used. Browser policy may vary across sites. Play is an interaction with the movie and does not add a setup step.
+
+The two profiles share the disposable server's synthetic login for each library. The test isolates VEIL entitlement, without testing access to another person's library account. Before enrollment a nonrecipient has no catalog for unmarked stock videos. After enrollment the extension can identify only approved stock items. A forged timing header, other host, wrong port, duration mismatch, stream suffix or DRM source cannot authorize a paired open. The issuer independently rejects a changed item or a removed binding even with a matching video ID.
+
+The generic HLS case used an owner-generated playlist, standard native video selection and a publisher-declared identity. The extension did not fetch, inspect or decode host segments. It played authenticated MP4 from the separate VEIL store. This is neither arbitrary HLS recovery nor evidence for hosted YouTube. No real CDN, public TLS service or third-party library was contacted.
+
+Both browsers also completed a separate six-minute, roughly 50.7 MB real-time synthetic MP4 run through the ended event. Audio was measured at regular intervals and old buffered samples were evicted. This endurance run used the previously verified in-place streaming implementation before the issuer pairing changes. The 0.3.4 stock checks exercised the one-grant flow on the shorter fixture. No six-minute stock, real-world WAN, normal signed install or public distribution claim follows.
+
+### Stock Web and streaming evidence in 0.3.3
+
+The local stock test packaged a synthetic captioned original with the project encoder. It used a silent, retimed Grid carrier whose encoded packet hash was unchanged. The adapter recognizes an owner-bound public Direct Play item ID and duration, then follows standard HTML media events in the existing player rectangle. Only the public origin, item ID, duration and VEIL asset ID go into the private catalog. No stream query or login data goes to the issuer. The authorized source is the paired encrypted store. Correct catalog publication is a trust assumption. Never reassign an existing mapping. See [current owner setup and limits](README.md#owner-setup-for-stock-jellyfin-web).
+
+Both browsers used the stock Play button. The automation then exercised pause, resume and seek on the actual HTML media element. It did not click every control in Jellyfin's on-screen display. Chrome's rectangle was 1360 × 797 and Firefox's was 1366 × 683. The six-minute original had 43,046,676 bytes. Before seeking Chrome had read 1,311,578 private bytes and Firefox 1,967,018. A seek to 321 seconds reached encrypted offset 39,195,864 in eight requests. Both decoded audio and the late cue, sought back to the first cue, played through 26 seconds and evicted earlier media. This run sampled the long track. The separate 85-second continuous test exercised the entire generic playback path through the ended event. On another open, a deliberate one-byte change to a later synthetic encrypted record stopped the private session and returned playable carrier controls in both browsers.
+
+</details>

@@ -17,8 +17,8 @@ kit=opt.codecs.resolve()
 check_codecs(kit,opt.platform)
 dest=opt.output.resolve();dest.mkdir(exist_ok=True,parents=True)
 cache=opt.cache.resolve();cache.mkdir(exist_ok=True,parents=True)
-static='admin/index.html admin/admin.js admin/admin.css admin/icons.svg analyze.js media-command.js app.css app.js client.js encode.js example-carrier.mp4 example.json example.png index.html keys.js mark.svg veil.svg meter.wasm orbit.mp4 media.js plan.js restored.mp4 settings.js vault.js share.js viewer-core.js receive.js vmaf-license.txt'.split()
-server=('desktop_playback.py viewer/__init__.py viewer/build.py admin_checks.py owner_admin.py odrm/__init__.py odrm/imports.py odrm/files.py odrm/origins.py '
+static='admin/index.html admin/admin.js admin/sharing.js admin/admin.css admin/icons.svg analyze.js media-command.js app.css app.js client.js encode.js example-carrier.mp4 example.json example.png index.html keys.js mark.svg veil.svg meter.wasm orbit.mp4 media.js plan.js restored.mp4 settings.js vault.js share.js viewer-core.js receive.js vmaf-license.txt'.split()
+server=('desktop_playback.py viewer/__init__.py viewer/build.py admin_checks.py owner_admin.py owner_media.py odrm/__init__.py odrm/imports.py odrm/files.py odrm/origins.py '
         'odrm/format.py odrm/http.py odrm/s3.py odrm/profiles.py destinations/__init__.py '
         'destinations/grid.py destinations/adapters.py portable.py server.py media.py watch.py fec.py stream.py transport.py').split()
 vendor=['hash-wasm/dist/sha256.umd.min.js','hash-wasm/LICENSE','@fontsource/ibm-plex-mono/LICENSE',

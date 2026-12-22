@@ -14,6 +14,7 @@
 <script defer src="/viewer-core.js"></script>
 <script defer src="/stores.js"></script>
 <script defer src="/bytes.js"></script>
+<script defer src="/device.js"></script>
 <script defer src="/watch.js"></script>
 </head>
 <body>
@@ -35,6 +36,7 @@
    <input id="viewKey" type="password" aria-label="Viewing key" maxlength="128" placeholder="Paste viewing key" required autocomplete="off" autocapitalize="off" spellcheck="false">
    <button>Unlock</button>
   </form>
+  <button type="button" id="devicePlay" hidden>Play with device</button>
   <div class="keyActions">
    <label class="keyFile">Choose key file<input id="viewFile" aria-label="Choose key file" type="file"></label>
    <button id="back" type="button">Go back</button>
@@ -46,6 +48,17 @@
 <video id="movie" playsinline controls hidden></video>
 </section>
 <div class="footer"><p id="caption">Keep watch links private. Anyone with both the link and key can keep the movie.</p><button id="another" hidden>Open another</button></div>
+<section id="devicePanel" hidden>
+<h2>Shared access</h2>
+<p>Check this issuer with the owner before enrolling. <strong id="issuers"></strong></p>
+<p>Each new playback contacts the issuer. A new browser, cleared storage or revoked device requires a fresh invite. Existing playback can continue.</p>
+<label>Grant link or one-time invite<input id="deviceInvite" type="password" autocomplete="off" maxlength="11000" spellcheck="false" placeholder="Paste a private invite"></label>
+<button type="button" id="deviceJoin">Enroll device</button>
+<label>Active device<select id="deviceChoice" disabled></select></label>
+<button type="button" id="deviceShared" hidden>Play shared video</button>
+<button type="button" id="deviceForget" disabled>Forget device</button>
+<p id="deviceNote" role="status"></p>
+</section>
 <div class="credits"><a href="/VEIL-license.txt" target="_blank" rel="noopener noreferrer">Personal use license</a> · <a href="/VEIL-scope.txt" target="_blank" rel="noopener noreferrer">Scope</a> · <a href="/notices.txt" target="_blank" rel="noopener noreferrer">Notices</a> · <a href="/mp4-license.txt" target="_blank" rel="noopener noreferrer">MP4Box.js</a> · <a href="/sha256-license.txt" target="_blank" rel="noopener noreferrer">@noble/hashes</a> · <a href="/manrope-license.txt" target="_blank" rel="noopener noreferrer">Manrope</a></div>
 </main>
 </body>

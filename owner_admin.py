@@ -12,6 +12,7 @@ import time
 from contextlib import closing
 from pathlib import Path
 
+import httpx
 from fastapi import Request
 from fastapi.responses import FileResponse
 
@@ -26,8 +27,9 @@ from admin_checks import (
     queue_document,
     verify,
 )
+from odrm.origins import origin
 
-ASSETS = {"admin.css", "admin.js", "icons.svg"}
+ASSETS = {"admin.css", "admin.js", "sharing.js", "icons.svg"}
 PHASES = {"running", "pending", "retry", "completed", "failed", "skipped"}
 
 
@@ -145,17 +147,100 @@ def comparison_status(jobs):
                 if phase in ("working", "failed", "ready")
                 else "unknown",
                 "progress": int(status["progress"]),
-                "repairFrames": getattr(job,"repair",None),
+                "repairFrames": getattr(job, "repair", None),
                 "issue": issue,
             }
         )
     return result
 
 
+SHARING = {
+    "status",
+    "asset",
+    "disable",
+    "locator",
+    "pair",
+    "unpair",
+    "collection",
+    "add",
+    "remove",
+    "grant",
+    "invite",
+    "cancel",
+    "revoke",
+    "disconnect",
+}
+
+
+issuer_tls = True
+
+
+async def grant_call(issuer, token, operation, payload, *, validate=False):
+    # Only a loopback Admin session can choose the destination. Never use a
+    # redirect, environment proxy, cookie, or path supplied by a remote service.
+    async with httpx.AsyncClient(
+        trust_env=False,
+        verify=issuer_tls,
+        follow_redirects=False,
+        timeout=10,
+        headers={"Accept-Encoding": "identity"},
+    ) as client:
+
+        async def read(method, path, **options):
+            async with client.stream(method, issuer + path, **options) as res:
+                if res.status_code in (401, 403):
+                    raise CheckError(
+                        "Access denied. Check the credential, issuer and grant status."
+                    )
+                if res.status_code == 409:
+                    raise CheckError(
+                        "Already registered or changed. Reload sharing to check."
+                    )
+                if res.status_code == 429:
+                    raise CheckError(
+                        "Too many requests. Wait one minute before retrying."
+                    )
+                if res.status_code >= 500:
+                    raise CheckError(
+                        "Grant service unreachable or unavailable. Check sharing status before retrying."
+                    )
+                if res.status_code != 200:
+                    raise CheckError(
+                        "Sharing request declined. Check the asset, membership, dates and service configuration."
+                    )
+                data = bytearray()
+                async for piece in res.aiter_raw(8192):
+                    data.extend(piece)
+                    if len(data) > 4 * 1024 * 1024:
+                        raise CheckError("Response too large. Check the grant service.")
+                return json.loads(data)
+
+        if validate:
+            info = await read("GET", "/v1/info")
+            if info != {"v": 1, "issuer": issuer}:
+                raise CheckError("The service version or issuer does not match.")
+            client.cookies.clear()
+        result = await read(
+            "POST",
+            "/v1/admin/" + operation,
+            headers={"Authorization": "Bearer " + token},
+            json={**payload, "issuer": issuer},
+        )
+        if operation == "status" and (
+            result.get("issuer") != issuer or result.get("v") != 1
+        ):
+            raise CheckError("Wrong grant service.")
+        return result
+
+
 class Console:
     def __init__(self, lock, jobs, busy):
         self.lock, self.jobs, self.busy = lock, jobs, busy
         self.local_defaults = LOCAL.copy()
+        self.sharing = None
+        self.media = None
+        self.pinned_issuer = None
+        self.can_manage = False
         self.desktop_folder = None
         self.startup_check = None
         self.profiles = {"local": self.local_defaults.copy()}
@@ -225,12 +310,89 @@ class Console:
         statuses["stream"].update(source=connection["source"], hint=connection["hint"])
         return {
             "revision": self.revision,
+            "issuer": self.sharing[0] if self.sharing else None,
+            "media": self.media is not None and self.can_manage,
             "profiles": statuses,
             "comparisons": comparison_status(self.jobs),
         }
 
+    async def share(self, body, error):
+        op = body.get("operation")
+        payload = body.get("payload", {})
+        if not isinstance(payload, dict) or not isinstance(op, str):
+            return error("Invalid sharing request.")
+        with self.lock:
+            revision = self.revision
+            if body.get("revision") != revision:
+                return error("Settings changed. Refresh Admin.", 409)
+            profile = self.sharing
+            if op == "clear":
+                self.sharing = None
+                self.can_manage = False
+                self.changed = secrets.token_hex(12)
+                return self.view()
+        connecting = op == "connect"
+        if connecting:
+            try:
+                issuer = origin(payload["issuer"])
+                if self.pinned_issuer and issuer != self.pinned_issuer:
+                    return error("This portal is configured for a different issuer.", 403)
+                token = payload["token"]
+                if not re.fullmatch("[A-Za-z0-9_-]{43}", token):
+                    raise ValueError
+            except (ValueError, KeyError, TypeError, AttributeError):
+                return error("Supply an exact HTTPS issuer and the Admin token.")
+            op, payload = "status", {}
+        elif profile and op in (SHARING | {"renew-local"}):
+            issuer, token = profile
+            if op != "status" and not self.can_manage:
+                return error("This credential is read-only.", 403)
+            if op == "renew-local":
+                ident = payload.get("id")
+                if not self.media or not self.media.owns(issuer, ident):
+                    return error("Check the local object and its issuer receipt.", 409)
+                op, payload = (
+                    "locator",
+                    {"id": ident, "link": self.media.renewal(issuer, ident)},
+                )
+        else:
+            return error("Connect a grant service first.")
+        try:
+            result = await asyncio.wait_for(
+                grant_call(issuer, token, op, payload, validate=connecting), 15
+            )
+        except (httpx.HTTPError, asyncio.TimeoutError, ValueError) as exc:
+            if isinstance(exc, CheckError):
+                raise
+            return error(
+                "Grant service unreachable or incompatible. Check sharing status before retrying.",
+                502,
+            )
+        if op == "status":
+            # Only locally issued URLs may become preview links in the portal.
+            local = self.media if result.get("canManage") is True else None
+            result["exports"] = local.available(issuer) if local else {}
+            result["renewable"] = []
+            if local:
+                result["renewable"] = await asyncio.to_thread(
+                    lambda: [
+                        a["id"] for a in result["assets"] if local.owns(issuer, a["id"])
+                    ]
+                )
+        if connecting:
+            with self.lock:
+                if self.revision != revision:
+                    return error("Settings changed. Refresh Admin.", 409)
+                self.sharing = (issuer, token)
+                self.can_manage = result.get("canManage") is True
+                self.changed = secrets.token_hex(12)
+                return {"view": self.view(), "sharing": result}
+        return result
+
     async def handle(self, body, error):
         action, kind = body.get("action"), body.get("kind")
+        if action == "sharing":
+            return await self.share(body, error)
         if not isinstance(action, str):
             return error("Choose an admin action.")
         with self.lock:
@@ -361,7 +523,7 @@ def install(app, *, base, port, hosted, controller, error):
             not allowed(request, port, hosted)
             or request.url.query
             or request.headers.get("origin")
-            != "http://" + request.headers.get("host", "")
+            != request.url.scheme + "://" + request.headers.get("host", "")
         ):
             return error("Admin is available in the local owner app only.", 403)
         if request.headers.get("content-type", "").split(";")[0] != "application/json":
@@ -388,3 +550,66 @@ def install(app, *, base, port, hosted, controller, error):
                 "The check could not finish. Verify the selected service and try again.",
                 502,
             )
+
+    @app.post("/api/admin/media")
+    async def create_media(request: Request):
+        if (
+            not allowed(request, port, hosted)
+            or request.url.query
+            or request.headers.get("origin")
+            != request.url.scheme + "://" + request.headers.get("host", "")
+        ):
+            return error("Open the local Admin portal.", 403)
+        revision = request.headers.get("x-veil-revision")
+
+        def current():
+            return revision == controller.revision and session == controller.sharing
+
+        session = controller.sharing
+        if (
+            not session
+            or not controller.can_manage
+            or not controller.media
+            or not current()
+        ):
+            return error(
+                "Reload Sharing and connect your service in the desktop app.", 409
+            )
+        try:
+            return await controller.media.register(
+                request, session, current, grant_call
+            )
+        except CheckError as exc:
+            return error(str(exc), 422)
+        except (ValueError, KeyError, TypeError):
+            return error(
+                "Check your MP4, short label, storage space and service connection. Only one encryption can run at a time.",
+                422,
+            )
+        except Exception:  # noqa: BLE001 - never expose local paths or provider responses
+            return error(
+                "Could not finish encryption or registration. Reload Sharing before retrying. Check the local encoder, disk space and service.",
+                502,
+            )
+
+    @app.get("/api/admin/exports/{ident}.mp4")
+    async def export_media(request: Request, ident: str):
+        if (
+            not allowed(request, port, hosted)
+            or request.url.query
+            or request.headers.get("sec-fetch-site") != "same-origin"
+            or not controller.sharing
+            or not controller.can_manage
+            or not controller.media
+            or not re.fullmatch("[0-9a-f]{32}", ident)
+        ):
+            return error("Unknown export.", 404)
+        issuer, path = controller.media.exports.get(ident, (None, None))
+        if (
+            issuer != controller.sharing[0]
+            or not path
+            or path.is_symlink()
+            or not path.is_file()
+        ):
+            return error("Unknown export.", 404)
+        return FileResponse(path, filename=path.name, media_type="video/mp4")
