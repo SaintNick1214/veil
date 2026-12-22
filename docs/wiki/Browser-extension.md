@@ -2,7 +2,9 @@
 
 ## Play a VEIL video in the original player
 
-**[Download VEIL Browser Extension 0.5.6](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.6)** for desktop Chrome or Firefox. The extension is a separate download from VEIL Desktop 6.2.0. These are unsigned developer packages. They have no store installation or automatic updates.
+[Toolbar preview](#toolbar-preview) · [Install 0.5.6](#download-and-install) · [First playback with 0.5.6](#first-playback-check) · [Troubleshooting](#troubleshooting)
+
+VEIL runs in desktop Chrome and Firefox 142+. The [0.5.6 download](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.6) uses a separate vault tab. The **0.5.6.2 preview** on `main` keeps everything in the toolbar. Both are unsigned developer builds, separate from VEIL Desktop 6.2.0, with no store installation or automatic updates.
 
 Playback is confirmed on **[YouTube](YouTube.md)** and **[Plex Web](#plex-web)**. VEIL reads visible video frames locally, so another website can work without a site-specific integration. Try [the same short test](#first-playback-check) on each new player or rendition.
 
@@ -10,15 +12,37 @@ You need permission to watch the video, a **VEIL Grid carrier** containing an OD
 
 ### Toolbar preview
 
-[Build and install the 0.5.6.2 preview](../../integrations/browser-extension/README.md#build-from-this-checkout) to manage the vault entirely in the toolbar. The download below is the earlier 0.5.6 release. [See the preview screens](../../integrations/browser-extension/README.md#toolbar-screenshots).
+[Build and install 0.5.6.2 from source](https://github.com/SaintNick1214/veil/blob/7596306d2909e459498f445ac906b9bb4b90f8fc8fe39ccb65f31497c05fb5b2/integrations/browser-extension/README.md#build-from-this-checkout). The Chrome and Firefox screenshots below use sample data. Both browsers support viewing keys and invitations.
 
-1. Open **VEIL** in the toolbar. Create a unique password of at least 8 characters, or unlock with your full existing password.
-2. Choose **Add access**. Paste a viewing key or invitation, review its scope and confirm. If you see **Website access needed**, review the separate browser prompt. Website access leaves the vault lock and the owner’s approved sites unchanged.
-3. Close the popup, reload the page and play from the beginning. Reopen VEIL to search saved access, check playback or change **Auto-lock**. **Lock** stops private playback.
+**1. Open VEIL in the toolbar.** Create a unique local password of at least 8 characters or unlock your vault with the full existing password. Choose **Add access** and paste one item into **Grant link or viewing key**.
+
+**2. Review what you’re saving.** For a **viewing key**, check the video ID and choose **Save key to vault**, as shown in Chrome. The key works offline for readable copies of the matching movie. The owner cannot revoke it.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/SaintNick1214/veil/7596306d2909e459498f445ac906b9bb4b90f8fc8fe39ccb65f31497c05fb5b2/integrations/browser-extension/screenshots/chrome-add.png" width="320" alt="Chrome’s Add access screen with the empty Grant link or viewing key field">
+  &nbsp;
+  <img src="https://raw.githubusercontent.com/SaintNick1214/veil/7596306d2909e459498f445ac906b9bb4b90f8fc8fe39ccb65f31497c05fb5b2/integrations/browser-extension/screenshots/chrome-review.png" width="320" alt="Chrome’s viewing key review shows the video ID and the Save key to vault button">
+</p>
+
+For an **invitation**, confirm the issuer and each **Visible frames** site with the owner before choosing **Trust and save**. Each new playback session needs the issuer’s approval.
+
+**3. Play on the original page.** Leave the vault unlocked and close the popup. Reload the page and play from the beginning. Select **Play video** if prompted. Check for the restored picture and sound in the same player, then seek back a few seconds. Reopen VEIL to see which grant or key is in use. The Firefox examples show the grant review and playback status.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/SaintNick1214/veil/7596306d2909e459498f445ac906b9bb4b90f8fc8fe39ccb65f31497c05fb5b2/integrations/browser-extension/screenshots/firefox-grant-review.png" width="320" alt="Firefox’s grant review lists the issuer and approved playback sites above Trust and save">
+  &nbsp;
+  <img src="https://raw.githubusercontent.com/SaintNick1214/veil/7596306d2909e459498f445ac906b9bb4b90f8fc8fe39ccb65f31497c05fb5b2/integrations/browser-extension/screenshots/firefox-playing.png" width="320" alt="Firefox shows Playing in the original video position, the grant for this video and the Stop playback control">
+</p>
+
+Search **My vault** by video ID, issuer or site. **Auto-lock** defaults to 15 minutes of inactivity. Playing a private video keeps the vault unlocked. **Lock** stops playback immediately. Use **Settings** to pause detection.
+
+If **Website access needed** appears, [check browser permissions](#troubleshooting). Website access leaves the vault lock and the owner’s approved sites unchanged.
+
+[See all nine toolbar screenshots](https://github.com/SaintNick1214/veil/blob/7596306d2909e459498f445ac906b9bb4b90f8fc8fe39ccb65f31497c05fb5b2/integrations/browser-extension/README.md#toolbar-screenshots)
 
 ### Download and install
 
-The extension requests access to **all HTTP and HTTPS websites** to find visible Grid videos. Use a dedicated profile to keep it separate from everyday browsing. You can pause detection in VEIL or limit website access in the browser.
+The [0.5.6 download](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.6) uses a vault tab. Both versions request access to **all HTTP and HTTPS websites** to find visible Grid videos. Use a dedicated profile to keep it separate from everyday browsing. You can pause detection in VEIL or limit website access in the browser.
 
 | Desktop browser | Installation |
 | --- | --- |
@@ -58,7 +82,7 @@ Open the page that hosts the video directly. VEIL needs a visible HTML video in 
 | Access denied or no connection to the issuer | Check the issuer with the owner. An expired, used or revoked invitation may require a fresh invitation or grant. Browser permission cannot extend a grant. |
 | Frames are unreadable | Ask the owner for a compatible copy or a [Watch link](Watch.md). Respect the browser’s access decision. |
 
-**Pause detection on all websites** stops automatic checks. Resume detection before trying again. In 0.5.6, **Lock & close movie** ends playback. **Forget** removes a saved key and **Forget device** removes a local enrollment. Ask the owner to revoke an old device separately.
+**Pause detection on all websites** stops automatic checks. Resume detection before trying again. In the toolbar preview, use **Lock** to end playback and **Forget key** to remove a saved key. In 0.5.6, use **Lock & close movie** and **Forget**. **Forget device** removes a local enrollment. Ask the owner to revoke an old device separately.
 
 ### For the owner
 

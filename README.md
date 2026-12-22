@@ -28,17 +28,25 @@ This is **source-available software for individual, noncommercial use**. Read th
 
 ## Play a VEIL video on the original website
 
-**[Download browser extension 0.5.6](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.6)** · [Install in Chrome or Firefox](docs/wiki/Browser-extension.md#download-and-install) · [Prepare a video](docs/standard-extension.md#owner)
+In desktop Chrome and Firefox 142+, VEIL restores picture and sound in the original **[YouTube](docs/wiki/YouTube.md)** or **[Plex Web](docs/wiki/Browser-extension.md#plex-web)** player. You need permission to watch the VEIL Grid video and a matching viewing key or grant. VEIL reads visible frames locally, so [other players](docs/wiki/Browser-extension.md#try-another-player) can work when the frames are readable and enough Grid data survives transcoding.
 
-Playback is confirmed on **[YouTube](docs/wiki/YouTube.md)** and **[Plex Web](docs/wiki/Browser-extension.md#plex-web)**. The extension reads a VEIL Grid video’s visible frames locally. It can work on [other web players](docs/wiki/Browser-extension.md#try-another-player) without a custom integration when the browser can read the frames and enough data survives transcoding.
+**[Download 0.5.6](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.6)** · [Install in Chrome or Firefox](docs/wiki/Browser-extension.md#download-and-install) · [First playback](docs/wiki/Browser-extension.md#first-playback-check) · [Prepare a video](docs/standard-extension.md#owner)
 
-The extension is a separate, unsigned download for desktop Chrome and Firefox 142+. It requests access to HTTP and HTTPS websites. You can pause detection in VEIL. You still need permission to view the page and the matching key or grant.
+The unsigned 0.5.6 download opens a separate vault tab. Keep it open and unlocked during playback. VEIL requests access to HTTP and HTTPS websites. You can pause detection at any time.
 
-**[Toolbar preview 0.5.6.2](integrations/browser-extension/README.md#build-from-this-checkout)** · The source build puts setup, saved access, playback and settings in one popup. Open **VEIL**, create or unlock the vault and choose **Add access**. Review the viewing key or the issuer and sites on the invitation. Close the popup and play from the beginning. [See the toolbar](integrations/browser-extension/README.md#toolbar-screenshots).
+### Toolbar preview
 
-For the **0.5.6 download**, follow the [release playback steps](docs/wiki/Browser-extension.md#first-playback-check). The original picture should replace the silent blocks in the same player area. Press **Play video** if asked, listen for audio and seek back a few seconds.
+The **0.5.6.2 source build** on `main` puts setup, saved access, playback and settings in one popup. These screenshots show Chrome setup and a Firefox vault with sample entries. [Build the preview](integrations/browser-extension/README.md#build-from-this-checkout) or [follow the illustrated guide](https://github.com/SaintNick1214/veil/wiki/Browser-extension#toolbar-preview).
 
-[Playback checks by version](integrations/browser-extension/TEST-MATRIX.md#what-has-been-checked) · [Troubleshooting](docs/wiki/Browser-extension.md#troubleshooting) · [Key and grant safety](docs/wiki/Security.md#browser-extension-access)
+<p align="center">
+  <img src="https://raw.githubusercontent.com/SaintNick1214/veil/7596306d2909e459498f445ac906b9bb4b90f8fc8fe39ccb65f31497c05fb5b2/integrations/browser-extension/screenshots/chrome-setup.png" width="330" alt="Chrome’s Create your vault screen with two password fields and the Create vault button">
+  &nbsp;
+  <img src="https://raw.githubusercontent.com/SaintNick1214/veil/7596306d2909e459498f445ac906b9bb4b90f8fc8fe39ccb65f31497c05fb5b2/integrations/browser-extension/screenshots/firefox-mixed.png" width="330" alt="Firefox’s unlocked My vault with Add access, a search field, two saved viewing keys, one grant and a 15-minute auto-lock timer">
+</p>
+
+Open **VEIL**, create or unlock your vault and choose **Add access**. Review the key or invitation before saving it. Close the popup, reload the original page and play from the beginning. The picture should replace the silent blocks in the same player. Press **Play video** if prompted, listen for audio and seek back a few seconds.
+
+[All nine screenshots](integrations/browser-extension/README.md#toolbar-screenshots) · [Playback checks by version](integrations/browser-extension/TEST-MATRIX.md) · [Troubleshooting](docs/wiki/Browser-extension.md#troubleshooting) · [Key and grant safety](docs/wiki/Security.md#browser-extension-access)
 
 ## Revocable sharing
 
