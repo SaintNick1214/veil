@@ -118,11 +118,12 @@ Use the browser test dependencies above, a local Chrome for Testing or Firefox b
 ```sh
 python3 tests/all_sites_browser.py chrome --packages build/standard
 python3 tests/all_sites_browser.py firefox --packages build/standard
+python3 tests/all_sites_browser.py firefox --packages build/standard --previous-packages build/previous-056 --running-update
 ```
 
-To check an existing Firefox vault, add `--previous-packages build/previous` to the Firefox command above. Put a single trusted XPI from 0.5.2 through 0.5.5 in that directory. The test creates a separate temporary profile, saves its test key in the previous version, closes Firefox, loads the new XPI and unlocks the same vault. It verifies playback on a new origin without entering the key again. Only 0.5.2 prompts for an individual site in this flow.
+To check an existing Firefox vault, add `--previous-packages build/previous` to the Firefox command above. Put a single trusted XPI from 0.5.2 through 0.5.6 in that directory. The test creates a separate temporary profile, saves its test key in the previous version, closes Firefox, loads the new XPI and unlocks the same vault. It verifies playback on a new origin without entering the key again. Only 0.5.2 prompts for an individual site in this flow.
 
-Also run with both `--previous-packages build/previous` and `--running-update` to exercise a live Firefox update. The test retains the initial host list from 0.5.2 or 0.5.3. With 0.5.4 or 0.5.5 it first withdraws website access in the disposable profile. After declining the native prompt, the test closes and reopens the toolbar twice. It checks **Website access needed** and the existing saved key, with no false missing-key or revocation message. Native playback continues until a second explicit request succeeds. Reloading then restores playback with the original key. Removing permission ends restoration and granting access again preserves Pause.
+Also run with both `--previous-packages build/previous` and `--running-update` to exercise a live Firefox update. The test retains the initial host list from 0.5.2 or 0.5.3. With 0.5.4 through 0.5.6 it first withdraws website access in the disposable profile. After declining the native prompt, the test closes and reopens the toolbar twice. It checks **Website access needed** and the existing saved key, with no false missing-key or revocation message. Native playback continues until a second explicit request succeeds. Reloading then restores playback with the original key. Removing permission ends restoration and granting access again preserves Pause.
 
 ## Direct-frame matrix
 

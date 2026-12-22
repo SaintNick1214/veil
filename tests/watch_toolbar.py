@@ -81,6 +81,9 @@ def submit(d, name, web, control, origin, link, key, remember):
               !el('object').textContent) return;
           if (!submitted) {
             if (!el('stop').hidden) return;
+            // On renewal wait for the old signed address to be rejected.
+            // An auto-open can start between detection and the next UI update.
+            if (!key && remember && !el('status').textContent.startsWith('Access expired')) return;
             el('add').click();
             el('show-watch').click();
             if (el('watch-site').textContent!==origin) return finish('wrong origin');

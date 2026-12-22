@@ -87,6 +87,12 @@ jobs:
           python tests/sharing_demo.py --check
           python tests/sharing_browser.py --chrome "$CHROME" --firefox "$FIREFOX"
           python tests/sharing_export.py --chrome "$CHROME" --transcode
+      - name: Check out the original 0.5.6 extension for disposable upgrade profiles
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 4ea81141939a84ffd09065521b921930beff4be24a303b000e65c6ac3816a165
+          path: build/previous-056-source
+          persist-credentials: false
       - name: Enroll the standard package and verify direct HTML video and HLS
         env:
           MOZ_NO_REMOTE: '1'
@@ -100,12 +106,19 @@ jobs:
           tar -xOf "$site/hls.js-1.7.5.tgz" package/dist/hls.light.min.js > "$site/hls.light.min.js"
           echo "f7e2119b620b9e46b765e9fb85c4ef8a6295b07cf29b87907425103d76518a7f  $site/hls.light.min.js" | sha256sum -c -
           python integrations/browser-extension/build.py "$site/standard" --standard
-          python tests/toolbar_browser.py chrome --packages "$site/standard"
-          python tests/toolbar_browser.py firefox --packages "$site/standard"
+          (cd build/previous-056-source && npm ci --ignore-scripts --no-audit --no-fund &&
+            python integrations/browser-extension/build.py "$site/previous" --standard)
+          upgrade=(--packages "$site/standard" --previous-packages "$site/previous")
+          python tests/toolbar_browser.py chrome "${upgrade[@]}"
+          python tests/toolbar_browser.py firefox "${upgrade[@]}"
+          python tests/all_sites_browser.py firefox "${upgrade[@]}" --running-update
           args=(--web-only --compose-issuer --packages "$site/standard" --hls-player "$site/hls.light.min.js")
           python tests/sharing_frames.py "${args[@]}" firefox
           python tests/sharing_frames.py --web-only --unlinked-import --packages "$site/standard" --hls-player "$site/hls.light.min.js" firefox
           VEIL_DISPOSABLE_XVFB=1 xvfb-run -a -s '-screen 0 1440x1024x24' python tests/sharing_frames.py "${args[@]}" chrome
+          # Reuse the exact profile and unpacked path across the worker update.
+          python tests/sharing_frames.py --web-only "${upgrade[@]}" --hls-player "$site/hls.light.min.js" firefox
+          VEIL_DISPOSABLE_XVFB=1 xvfb-run -a -s '-screen 0 1440x1024x24' python tests/sharing_frames.py --web-only "${upgrade[@]}" --hls-player "$site/hls.light.min.js" chrome
       - name: Build Watch and verify a fresh issuer container
         run: |
           export GRANT_HOME="$(mktemp -d)" ODRM_UID="$(id -u)" ODRM_GID="$(id -g)"

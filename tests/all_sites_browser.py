@@ -154,8 +154,8 @@ def saved_profile(binary, previous, folder, key, password, update=None):
         open_player(d, base)
         el = lambda which: d.find_element(By.ID, which)
         version = d.execute_script("return browser.runtime.getManifest().version")
-        assert version in ("0.5.2", "0.5.3", "0.5.4", "0.5.5")
-        expected = ALL_SITES if version in ("0.5.4", "0.5.5") else set()
+        assert version in ("0.5.2", "0.5.3", "0.5.4", "0.5.5", "0.5.6")
+        expected = ALL_SITES if version in ("0.5.4", "0.5.5", "0.5.6") else set()
         assert hosts(d) == expected
         el("pass").send_keys(password)
         el("confirm").send_keys(password)
@@ -179,7 +179,7 @@ def saved_profile(binary, previous, folder, key, password, update=None):
         legacy = hosts(d)
         if update:
             if expected:
-                # Recreate a 0.5.4/0.5.5 profile with website access withheld.
+                # Recreate a 0.5.4 through 0.5.6 profile with website access withheld.
                 assert d.execute_script(
                     "return browser.permissions.remove({origins:['http://*/*','https://*/*']})"
                 )
@@ -469,7 +469,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--previous-packages",
         type=Path,
-        help="Optional trusted Firefox 0.5.2 through 0.5.5 package directory for offline key migration",
+        help="Optional trusted Firefox 0.5.2 through 0.5.6 package directory for offline key migration",
     )
     parser.add_argument(
         "--running-update",
