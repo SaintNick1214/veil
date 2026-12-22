@@ -19,7 +19,7 @@ const DeviceAccess = (() => {
     ? (validDeployment(binding) || directBinding(binding)) && binding.issuer === issuer
     : ODRM_ISSUERS.includes(issuer) && new URL(issuer).origin === issuer
 
-  // The descriptor comes only from a user-pasted invitation or the private
+  // The descriptor comes only from a user-reviewed invitation or the private
   // device database. No fetch, digest lookup or page message can create it.
   function validDeployment(info) {
     const exact = (s) => {
@@ -184,7 +184,7 @@ const DeviceAccess = (() => {
     return { issuer, token, link: !!link }
   }
 
-  async function enroll(text, prepare, origins, site) {
+  async function enroll(text, prepare, origins, site, stillApproved) {
     const { issuer, token, link, binding } = parseInvite(text, site)
     if (
       !link && !confirm(
@@ -214,6 +214,8 @@ const DeviceAccess = (() => {
       message(issuer, 'enroll', token, signing, wrapping),
     )
     if (!(await current())) throw new AccessError('Unlock your device vault first.')
+    if (stillApproved && !await stillApproved())
+      throw new AccessError('Review closed. Open the invitation again.')
     const optIn = typeof VEIL_SURFACE !== 'undefined' && VEIL_SURFACE.pairings
     const { id, grant, asset, jellyfin, deployment } = await request(issuer, 'enroll', {
       token, signing, wrapping, signature, ...(optIn && !binding?.legacy ? { jellyfin: 'direct-v1', origins } : {}),
@@ -228,10 +230,13 @@ const DeviceAccess = (() => {
         !pairing.validate(jellyfin, binding, asset)))
       throw new AccessError('The issuer returned unexpected sites or storage. Revoke the device in Admin.')
     if (![id, grant].every((x) => /^[0-9a-f]{32}$/.test(x))) throw Error()
+    if (stillApproved && !await stillApproved())
+      throw new AccessError('Review closed during enrollment. Ask the owner for a fresh invitation.')
     try {
       await vault('readwrite', (s) =>
         s.add({
           id, grant, issuer, signing: proof.privateKey, wrapping: wrap.privateKey,
+          ...(pairing?.receipt ? {receipt:pairing.receipt(issuer, token)} : {}),
           ...(standard ? { binding, ...(asset ? {asset} : {}) } : {}),
           ...(optIn && jellyfin ? { jellyfin } : {}),
           ...(((typeof VEIL_SURFACE !== 'undefined' && VEIL_SURFACE.rendered) || byId('deviceShared')) && typeof asset === 'string' && /^[0-9a-f]{32}$/.test(asset)
@@ -318,18 +323,19 @@ const DeviceAccess = (() => {
       async list() {
         const records = await vault('readonly', s => s.getAll())
         return records.filter(r => approved(r.issuer, r.binding)).map(
-          ({id, issuer, asset, grant, binding, jellyfin}) =>
-            ({id, issuer, asset, reference:grant.slice(0,8), binding, jellyfin}),
+          ({id, issuer, asset, grant, binding, jellyfin, receipt}) =>
+            ({id, issuer, asset, reference:grant.slice(0,8), binding, jellyfin,
+              ...(pairing.receipt && receipt ? {receipt} : {})}),
         )
       },
-      async accept(text, site, reviewed) {
+      async accept(text, site, reviewed, stillApproved) {
         if (!await current()) throw new AccessError('Unlock your device vault first.')
         const {binding} = parseInvite(text, site)
         if (!binding || JSON.stringify(binding) !== JSON.stringify(reviewed))
           throw new AccessError('Check the sites again before trusting this grant.')
         if (!await pairing.authorized(binding, pairing.sites(binding.origins, binding)))
           throw new AccessError('Website access needed. This invitation is still unused.')
-        return enroll(text, null, binding.origins, site)
+        return enroll(text, null, binding.origins, site, stillApproved)
       },
       async forget(id) {
         if (!await current()) throw new AccessError('Unlock your device vault first.')

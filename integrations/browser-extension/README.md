@@ -1,12 +1,14 @@
-# VEIL Private Player · Toolbar preview
+# VEIL Private Player · Browser extension 0.5.7
 
-[Download 0.5.6](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.6) · [Try the toolbar](#first-playback) · [Install the 0.5.6 release](../../docs/wiki/Browser-extension.md#download-and-install) · [Prepare a carrier and grant](../../docs/standard-extension.md#owner) · [Verification matrix](TEST-MATRIX.md)
+[Download 0.5.7](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.7) · [Try the toolbar](#first-playback) · [Install the 0.5.7 release](../../docs/wiki/Browser-extension.md#download-and-install) · [Prepare a carrier and grant](../../docs/standard-extension.md#owner) · [Verification matrix](TEST-MATRIX.md)
 
 The standard desktop extension plays VEIL Grid movies in the original player on [YouTube](../../docs/wiki/YouTube.md) and [Plex Web](#plex-web-playback). It checks visible frames locally and can work on other readable web players. It requests website access for HTTP and HTTPS. A saved offline key follows the matching movie. An online grant remains limited to the owner’s approved origins. The unsigned packages ship separately from VEIL Desktop and Watch.
 
+Choose **Encrypt video** to create an encrypted MP4 and a separate password-protected access file locally. [Create a video, recover the original key or import access from a page](LOCAL-TOOLS.md) · [Privacy policy](PRIVACY.md)
+
 ## Build from this checkout
 
-Use this checkout, Python 3.12+, Node 24 and npm. This unsigned development build uses revision **0.5.6.2** and a versioned background worker so Chrome picks up the new password rule in existing test profiles. From the repository root, use a new output directory.
+Use this checkout, Python 3.12+, Node 24 and npm. The unsigned release uses a versioned background worker so Chrome loads updated code in existing test profiles. From the repository root, use a new output directory.
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
@@ -15,14 +17,14 @@ python3 integrations/browser-extension/build.py build/standard --standard
 python3 tests/standard_packages.py
 ```
 
-Both generated files should report `OK`. This checks your local archives against their generated checksums. For the published 0.5.6 archives, use the [release checksums](https://github.com/SaintNick1214/veil/releases/download/browser-extension-v0.5.6/SHA256SUMS.txt). The default build and `--standard` produce the same packages.
+Both generated files should report `OK`. Compare them with the published [release checksums](https://github.com/SaintNick1214/veil/releases/download/browser-extension-v0.5.7/SHA256SUMS.txt). Add `--reviewer-source` to build the matching reviewer ZIP and include its checksum. The default build and `--standard` produce the same browser packages. Each includes `VEIL-license.txt`, `VEIL-scope.txt` and the independent upstream notices. The optional `veil-import.html` is outside both archives. Building it does not deploy a website.
 
 ## Install in a dedicated test profile
 
-For a downloaded 0.5.6 package, follow the [release installation guide](../../docs/wiki/Browser-extension.md#download-and-install). For the toolbar preview, use the files below.
+For a downloaded 0.5.7 package, follow the [release installation guide](../../docs/wiki/Browser-extension.md#download-and-install). For a local build, use the files below.
 
-- **Firefox 142+** · In `about:debugging#/runtime/this-firefox` choose **Load Temporary Add-on** and select `build/standard/VEIL-0.5.6.2-firefox-review.xpi`. Reload it after a restart. Normal permanent installs require [Mozilla signing](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/).
-- **Desktop Chrome** · In `chrome://extensions` enable **Developer mode** and [load the unpacked folder](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world) `build/standard/chrome/`. Alternatively, extract `VEIL-0.5.6.2-chrome-review.zip` and choose the folder containing `manifest.json`. Keep that path stable.
+- **Firefox 142+** · In `about:debugging#/runtime/this-firefox` choose **Load Temporary Add-on** and select `build/standard/VEIL-0.5.7-firefox-review.xpi`. Reload it after a restart. Normal permanent installs require [Mozilla signing](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/).
+- **Desktop Chrome** · In `chrome://extensions` enable **Developer mode** and [load the unpacked folder](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world) `build/standard/chrome/`. Alternatively, extract `VEIL-0.5.7-chrome-review.zip` and choose the folder containing `manifest.json`. Keep that path stable.
 
 ## First playback
 
@@ -30,7 +32,7 @@ Open an authorized VEIL Grid upload, then choose VEIL from the toolbar. Create a
 
 Close the popup, reload the original page and play from the beginning. Look for the restored picture in the same player position, listen for audio and seek back a few seconds. Select **Play video** there if prompted. A blocked or unreadable carrier may remain visible. [Troubleshooting](../../docs/wiki/Browser-extension.md#troubleshooting) covers access, permissions and incomplete frames.
 
-Reopen VEIL to check **Playback details**, search saved keys and grants, or change **Auto-lock**. The default is 15 minutes of inactivity. Active private playback keeps the vault open. **Lock** stops private playback. **Settings** contains the detection switch. All configuration stays in the popup. There is no separate options page or welcome tab.
+Reopen VEIL to check **Playback details**, search saved keys and grants, or change **Auto-lock**. The default is 15 minutes of inactivity. Active private playback keeps the vault open. **Lock** stops private playback. **Settings** contains the detection switch. The video creator and page import review each open a private extension tab. There is no separate options page or welcome tab.
 
 The [owner and recipient guide](../../docs/standard-extension.md) explains the HTTPS invitation, issuer checks, independent keys, playback limits and how to stop automatic detection. Revocation can prevent future grant issuance. Anyone holding the offline key can still use it.
 
@@ -42,7 +44,7 @@ Review a key or the issuer and approved sites before saving. Website permission,
 
 ### Toolbar screenshots
 
-These are actual Chrome and Firefox popups from temporary profiles with synthetic media. The previews show public video identifiers and local fixture origins. No passwords, viewing keys, one-time invitations or signed links are shown.
+These Chrome and Firefox screenshots show the earlier 0.5.6.2 toolbar with synthetic media. Version 0.5.7 adds the local video and access controls. The previews show public video identifiers and local fixture origins. No passwords, viewing keys, one-time invitations or signed links are shown.
 
 | Set up | Unlock | Search and auto-lock |
 | --- | --- | --- |

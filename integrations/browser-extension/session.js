@@ -11,6 +11,10 @@ function showDeadline(seconds) {
 function lock(message = 'Vault locked.') {
   idle.stop();
   Vault.lock();
+  if (VEIL_SURFACE.localAdmin) {
+    lockLocalTabs();
+    lockImports();
+  }
   devices = [];
   selectedDevice = '';
   fail(message);
@@ -106,7 +110,8 @@ function snapshot() {
   if (open) {
     for (const id of Vault.ids()) {
       const item = Vault.get(id);
-      rows.push({kind:'key', ref:id, offline:!!item.offline, origin:siteFor(item.origin)});
+      rows.push({kind:'key', ref:id, offline:!!item.offline, origin:siteFor(item.origin),
+        ...(VEIL_SURFACE.localAdmin && item.generated ? {generated:true} : {})});
     }
     for (const {ref,issuer,binding,asset,reference,id} of devices)
       rows.push({kind:'grant', ref, issuer, binding, asset, reference, selected:id === selectedDevice});
@@ -147,7 +152,7 @@ async function unlock({password, creating}) {
   } finally { unlocking = false; }
 }
 
-async function saveAccess({text, site, review, replace}) {
+async function saveAccess({text, site, review, replace}, approval) {
   if (importing) throw Error();
   importing = true;
   try {
@@ -158,16 +163,18 @@ async function saveAccess({text, site, review, replace}) {
       if (previous && previous.key !== item.key && !replace)
         throw new DeviceAccess.AccessError('Confirm replacement of the saved access for this video.');
       await VeilAccess.importKey(item.id,item.key);
-      if (!await Vault.current()) throw Error();
-      await Vault.change(item.id,{offline:true,key:item.key});
+      if (!await Vault.current() || (approval && !await approval.current()) ||
+          previous !== Vault.get(item.id)) throw Error();
+      if (!previous?.offline || previous.key !== item.key)
+        await Vault.change(item.id,{offline:true,key:item.key});
     } else {
       // Bind legacy invitations to the user's explicit, reviewed HTTPS tab.
-      if (review?.binding?.legacy && (!site || site !== source.origin))
+      if (review?.binding?.legacy && (!site || site !== (approval?.site ?? source.origin)))
         throw new DeviceAccess.AccessError('Reopen VEIL on the intended video page to confirm this site.');
-      const device = await grants.accept(text, site, review?.binding);
+      const device = await grants.accept(text, site, review?.binding, approval?.current);
       await refreshDevices(device);
     }
-    if (source.detected && (!review.id || review.id === source.id)) void resume();
+    if (!approval && source.detected && (!review.id || review.id === source.id)) void resume();
   } finally { importing = false; }
 }
 
@@ -234,14 +241,24 @@ api.runtime.onConnect.addListener(port => {
     if (message?.action === 'activity') return idle.activity();
     const id = message?.id;
     if (!Number.isSafeInteger(id)) return;
-    let error;
-    try { await handle(message); }
-    catch (reason) {
-      error = reason instanceof DeviceAccess.AccessError || reason instanceof VeilAccess.InvalidAccess ?
+    let error, revealed;
+    try {
+      if (VEIL_SURFACE.localAdmin && message.action === 'reveal') {
+        await startup;
+        revealed = await Vault.reveal(message.ref, message.password);
+      } else await handle(message);
+    } catch (reason) {
+      error = message.action === 'reveal' ? 'Couldn’t reveal this key. Check your vault password and try again.' :
+        reason instanceof DeviceAccess.AccessError || reason instanceof VeilAccess.InvalidAccess ?
         reason.message : message.action === 'unlock' ? 'Check your vault password and try again.' :
           'Could not complete this action. Check your vault and try again.';
     }
     if (closed) return;
-    try { port.postMessage({id, error, model:snapshot()}); } catch { /* Popup dismissed. */ }
+    const model = snapshot();
+    // Never put secrets in a model or broadcast. Only this authenticated
+    // popup receives its own successful, one-time confirmation response.
+    if (revealed && (model.mode !== 'open' || Vault.get(message.ref)?.key !== revealed)) revealed = null;
+    try { port.postMessage({id, error, model, ...(revealed ? {revealed} : {})}); }
+    catch { /* Popup dismissed. */ }
   });
 });

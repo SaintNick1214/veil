@@ -1,5 +1,23 @@
 # Browser verification matrix
 
+## Browser extension 0.5.7
+
+[Unsigned packages](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.7) · [Local video and import tests](LOCAL-TOOLS.md#repeat-the-checks) · [Permissions and privacy](PRIVACY.md)
+
+The release checks use fresh profiles and synthetic media. The browser tests start at the installed toolbar action, open the file picker, download the files through the extension and use a separate recipient profile.
+
+| Check | Observations |
+| --- | --- |
+| Chrome for Testing 159.0.8154.112 and Firefox 162.0.1 on macOS | Input and password errors, progress, cancellation, encrypted vault storage, wrong password denial, fresh confirmation, exact key reveal, 15-second timeout, close, lock and restart passed. An imported key cannot be revealed. Both browsers opened the packaged privacy notice offline. |
+| Offline recovery | A separate implementation unwrapped the password file and restored the original byte for byte. Wrong passwords, damaged headers, tags and records were refused. Both Grid rates, the 0.5.6.2 reader, the ordinary Watch form and the CLI were checked. No video password is required by older readers with the original viewing key. |
+| Larger 20 fps sample | A 10-second 640 × 360 H.264 source spanning seven Grid groups produced a 1920 × 1080 carrier. On an Apple M4, headless Chrome reported Metal compositing, enabled video decode and VideoToolboxVideoDecoder for the carrier. At normal speed 0 of 200 frames dropped in 0.5.7 and 0 of 200 in 0.5.6.2. The encrypted and original SHA-256 digests matched in each reader. |
+| Performance limits | CPU-only Linux Chrome emulation dropped frames on the same 20 fps scenario during development. The 8 fps copy passed at normal speed in that environment. Firefox also passed both rates. Lower frame rates can lengthen the carrier. Playback depends on the machine and the delivered rendition. |
+| Invitation and selection | Real link activation, browser selection menu, review while locked, cancel, invalid entries, duplicate handling, stale consent, approved origin, denied enrollment, revoke and restart were exercised with temporary HTTPS issuers. The optional HTTPS page was served only in a test fixture. An external application launch is outside these checks. |
+| Plex Web | Chrome played one 13.6-second synthetic item from an isolated, unclaimed Plex Media Server 1.43.6. A fresh profile without access showed the carrier. With a key, playback needed one extra Play. Both hashes, sound, the original URL and dimensions and two timeline seeks passed. The stock page stalled before playback in Firefox, including clean profiles without VEIL. |
+| Firefox and a direct grant | One approved grant restored a native MP4, HLS and two separate stock Jellyfin Web 12.4.0 libraries. Sound, captions and both seeks passed. The playing session continued after revocation. All four new sessions were denied. |
+
+The hosted Plex and YouTube results below belong to earlier releases. These checks do not qualify signed store updates, all codecs, the maximum file and duration limits, arbitrary hosting services, transcodes or native application links.
+
 ## Toolbar development revision 0.5.6.2
 
 The [toolbar checks](../../docs/standard-extension.md#toolbar-checks) in Chrome for Testing 149 and Firefox 162 rejected matching seven-character passwords without writing a vault. An eight-character password worked for creation, unlock and restart. The background vault also checks the minimum independently of the popup.

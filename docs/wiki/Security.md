@@ -30,9 +30,11 @@ Temporary movie keys have no recovery path after the session ends. A lost passph
 
 ### Browser extension access
 
-[VEIL Browser Extension 0.5.6](Browser-extension.md) requests permission for HTTP and HTTPS websites. It checks visible video locally. Use a separate profile or limit browser access if needed. **Pause detection on all websites** stops automatic checks. Lock the vault before leaving the device.
+[VEIL Browser Extension 0.5.7](Browser-extension.md) requests permission for HTTP and HTTPS websites. It checks visible video locally. Use a separate profile or limit browser access if needed. **Pause detection on all websites** stops automatic checks. Lock the vault before leaving the device.
 
 Save an independent viewing key only on a trusted device. It can open matching copies of the movie across websites, and a grant revocation cannot disable it. For an invitation, verify the issuer and listed sites before enrollment. A device already playing can finish after revocation. To retire a device, ask the owner to revoke it and remove its enrollment and any saved keys locally.
+
+For locally encrypted videos, use a different password for each access file and keep it separate from your vault password. A revealed key gives permanent access. Treat page selections and invitation links like passwords. A website can read any key you place on its pages. **Add to VEIL** requires a user action and a separate review. [Extension privacy policy](https://github.com/SaintNick1214/veil/blob/browser-extension-v0.5.7/integrations/browser-extension/PRIVACY.md)
 
 ### Know what stays on disk
 

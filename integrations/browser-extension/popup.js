@@ -50,6 +50,7 @@ window.addEventListener('pagehide', () => {
 }, {once:true});
 
 function resetPrivateFields() {
+  globalThis.veilLocalTools?.reset();
   reviewed = null;
   privateText = '';
   $('add-title').textContent = 'Add access';
@@ -115,7 +116,8 @@ function row(item) {
   if (item.kind === 'key') return {
     matches:item.ref === id && (item.offline || item.origin === origin),
     ...item, title:(item.offline ? 'Viewing key' : 'Watch link') + ' · ' + shortID(item.ref),
-    subtitle:item.offline ? 'Offline · Any supported site' : item.origin || 'Manual access',
+    subtitle:item.generated ? 'Created here · Offline' :
+      item.offline ? 'Offline · Any supported site' : item.origin || 'Manual access',
     search:item.ref,
   };
   const {binding, issuer, reference, asset} = item;
@@ -198,6 +200,7 @@ function showItem(ref) {
   const type = device ? 'device' : item.offline ? 'key' : 'link';
   $('item-title').textContent = device ? 'Online grant' : item.offline ? 'Offline viewing key' : 'Saved Watch link';
   navigate('item');
+  globalThis.veilLocalTools?.show(item);
   if (device) {
     showScope('scope',item.binding);
     detail('scope','Grant reference',item.reference);
@@ -222,6 +225,7 @@ function showItem(ref) {
   };
   $('forget').textContent = 'Forget ' + type;
   $('forget').onclick = () => {
+    globalThis.veilLocalTools?.mask();
     $('forget').hidden = true;
     $('confirm-forget').hidden = false;
     $('forget-warning').textContent = device ?

@@ -35,7 +35,7 @@ def trusted(directory, ca):
 
 
 @contextmanager
-def client(name, binary, packages, root, ca):
+def client(name, binary, packages, root, ca, *, extension_tabs=False):
     profile = root / "user"
     if name == "firefox":
         with zipfile.ZipFile(next(packages.glob("*.xpi"))) as archive:
@@ -47,6 +47,8 @@ def client(name, binary, packages, root, ca):
         assert os.environ.get("VEIL_DISPOSABLE_XVFB") == "1"
         options = webdriver.ChromeOptions()
         options.binary_location = str(binary)
+        if extension_tabs:
+            options.add_experimental_option("enableExtensionTargets", True)
         ext = packages / "chrome"
         home = root / "chrome-home"
         for directory in (".pki", ".local/share/pki"):
@@ -274,7 +276,7 @@ def profile_check(
         version = js(
             "return (globalThis.browser??chrome).runtime.getManifest().version"
         )
-        assert version == ("0.4.0" if mode == "before" else "0.5.6.2")
+        assert version == ("0.4.0" if mode == "before" else "0.5.7")
         initial = set() if mode == "before" else ALL_SITES
         actual = hosts(d)
         if mode != "after":

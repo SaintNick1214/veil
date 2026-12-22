@@ -10,7 +10,7 @@ from selenium.webdriver.firefox.service import Service as FirefoxService
 
 
 @contextlib.contextmanager
-def browser(name, binary, build, profile, *, local_ui=False, default_media=False):
+def browser(name, binary, build, profile, *, local_ui=False, default_media=False, downloads=None, accelerated=False):
     from smoke import browser_id
     profile.mkdir(exist_ok=True)
     if name == 'chrome':
@@ -20,6 +20,10 @@ def browser(name, binary, build, profile, *, local_ui=False, default_media=False
             base = 'chrome-extension://' + browser_id(ext) + '/'
         opts = webdriver.ChromeOptions()
         opts.binary_location = str(binary)
+        # Hardware verification must also work off-screen. Never open a
+        # foreground window on the workstation that runs the checks.
+        if accelerated:
+            opts.add_argument('--enable-gpu')
         for arg in ['--headless=new', '--user-data-dir=' + str(profile),
                     '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
                     '--window-size=1360,940'] + ([] if default_media else ['--mute-audio']):
@@ -27,7 +31,13 @@ def browser(name, binary, build, profile, *, local_ui=False, default_media=False
         if build:
             opts.add_argument('--load-extension=' + str(ext))
             opts.add_argument('--disable-extensions-except=' + str(ext))
-        opts.add_experimental_option('prefs', {'credentials_enable_service': False, 'profile.password_manager_enabled':False})
+        prefs = {'credentials_enable_service': False, 'profile.password_manager_enabled': False}
+        if downloads:
+            # ChromeDriver 136+ omits tabs created by extensions by default.
+            opts.add_experimental_option('enableExtensionTargets', True)
+            prefs.update({'download.default_directory': str(downloads.resolve()),
+                          'download.prompt_for_download': False})
+        opts.add_experimental_option('prefs', prefs)
         driver = webdriver.Chrome(options=opts, service=ChromeService(executable_path=shutil.which('chromedriver')))
     else:
         opts = webdriver.FirefoxOptions()
@@ -39,6 +49,11 @@ def browser(name, binary, build, profile, *, local_ui=False, default_media=False
         addon_id = 'private-player@veil.invalid'
         base = None
         opts.set_preference('signon.rememberSignons', False)
+        if downloads:
+            opts.set_preference('browser.download.folderList', 2)
+            opts.set_preference('browser.download.dir', str(downloads.resolve()))
+            opts.set_preference('browser.download.alwaysOpenPanel', False)
+            opts.set_preference('browser.helperApps.neverAsk.saveToDisk', 'application/octet-stream,video/mp4')
         if not default_media:
             opts.set_preference('media.volume_scale', '0.0')
         service = FirefoxService(executable_path=shutil.which('geckodriver'),

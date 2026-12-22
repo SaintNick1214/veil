@@ -1,11 +1,15 @@
-VEIL 6.2.0 | Personal Use License 1.0
+VEIL | Personal Use License 1.0 | Source inventory
 Licensor — Saint Nick LLC. Created by Nicholas Geil.
-Only the original portions of the following files in tag v6.2.0 and their
-corresponding compiled forms, including the owner app, wheel and Watch client.
-Upstream licenses apply to independent material in mixed files, including
-third-party metadata, tables, VMAF libraries and models, fonts and code.
-The Jellyfin plugin, both FFmpeg commands, codec scripts, worker and file
-adapter are separately licensed. See THIRD_PARTY.md or notices.txt.
+Only original portions controlled by the Licensor are designated.
+The VEIL 6.2.0 schedule is the version of this file at tag v6.2.0.
+Subsequent entries do not change that release or previous grants.
+For Browser Extension 0.5.7, see the packaged VEIL-license.txt and its
+VEIL-scope.txt schedule of exact source digests and distributed forms
+at tag browser-extension-v0.5.7. Listing a file here does not place it
+in a package or override independent rights. Upstream terms apply to
+independent material in mixed files, including tables, metadata, fonts,
+models and code. The Jellyfin plugin, FFmpeg commands, codec scripts,
+codec worker and file adapter remain separate. See THIRD_PARTY.md.
 
 .dockerignore
 .github/workflows/sharing.yml
@@ -133,6 +137,8 @@ grants/store.py
 grid/README.md
 grid/build.py
 grid/encoder.cpp
+integrations/browser-extension/LOCAL-TOOLS.md
+integrations/browser-extension/PRIVACY.md
 integrations/browser-extension/README.md
 integrations/browser-extension/TEST-MATRIX.md
 integrations/browser-extension/access.js
@@ -150,6 +156,21 @@ integrations/browser-extension/icons/16.png
 integrations/browser-extension/icons/32.png
 integrations/browser-extension/icons/48.png
 integrations/browser-extension/idle.js
+integrations/browser-extension/local-crypto.mjs
+integrations/browser-extension/local-grid.mjs
+integrations/browser-extension/local-h264.mjs
+integrations/browser-extension/local-import.html
+integrations/browser-extension/local-import.js
+integrations/browser-extension/local-inbox.js
+integrations/browser-extension/local-links.js
+integrations/browser-extension/local-mp4.mjs
+integrations/browser-extension/local-popup.js
+integrations/browser-extension/local-session.js
+integrations/browser-extension/local-timing.mjs
+integrations/browser-extension/local-worker.mjs
+integrations/browser-extension/local.css
+integrations/browser-extension/local.html
+integrations/browser-extension/local.mjs
 integrations/browser-extension/observe.js
 integrations/browser-extension/placement.js
 integrations/browser-extension/platforms.py
@@ -180,6 +201,7 @@ integrations/browser-extension/ui.css
 integrations/browser-extension/vault-art.svg
 integrations/browser-extension/vault-ui.js
 integrations/browser-extension/vault.js
+integrations/browser-extension/veil-import.html
 integrations/hooks/library.json
 integrations/hooks/nzbget/manifest.json
 integrations/hooks/nzbget/odrm.sh
@@ -288,6 +310,10 @@ tests/limits.py
 tests/live_delivery.py
 tests/live_r2.py
 tests/live_tus.py
+tests/local_browser.py
+tests/local_export.mjs
+tests/local_export.py
+tests/local_import.py
 tests/media_browser.py
 tests/mux_mobile.py
 tests/mux_probe.js

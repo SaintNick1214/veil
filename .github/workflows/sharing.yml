@@ -46,7 +46,19 @@ jobs:
           echo "VEIL_CHROME=$CHROME" >> "$GITHUB_ENV"
       - uses: browser-actions/setup-firefox@2ddc1281882c66dd6a359947714eed0a4b91afc1
         id: firefox
-      - uses: browser-actions/setup-geckodriver@78df1e66d20b8af6da82099a570868d171e5ad18
+      - name: Install the verified Firefox driver for Linux x64
+        run: |
+          set -euo pipefail
+          # Avoid the anonymous GitHub API quota shared by hosted runners.
+          driver="$RUNNER_TEMP/veil-geckodriver"
+          mkdir -p "$driver"
+          cd "$driver"
+          curl --proto '=https' --fail --silent --show-error --location --retry 3 \
+            https://github.com/mozilla/geckodriver/releases/download/v0.37.1/geckodriver-v0.37.1-linux64.tar.gz -o driver.tar.gz
+          echo 'e815130ea95983e162ae91843b48d3a3ce991735635fce83a647afde21e09f7e  driver.tar.gz' | sha256sum -c -
+          tar -xzf driver.tar.gz geckodriver
+          ./geckodriver --version
+          echo "$driver" >> "$GITHUB_PATH"
       - name: Install dependencies
         run: |
           sudo apt-get update
@@ -73,6 +85,7 @@ jobs:
           python tests/release_contents.py
           python tests/wiki_export.py
           python tests/standard_packages.py
+          python tests/local_export.py
           python tests/rendered_guards.py
           node tests/rendered_records.mjs
           python tests/rendered_local.py --check
@@ -87,6 +100,33 @@ jobs:
           python tests/sharing_demo.py --check
           python tests/sharing_browser.py --chrome "$CHROME" --firefox "$FIREFOX"
           python tests/sharing_export.py --chrome "$CHROME" --transcode
+      - name: Test the creator, vault recovery and explicit key and grant imports
+        env:
+          MOZ_NO_REMOTE: '1'
+          VEIL_FF: ${{ steps.firefox.outputs.firefox-path }}
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/veil-local"
+          mkdir -p "$work"
+          python integrations/browser-extension/build.py "$work/packages" --standard --reviewer-source
+          # Rebuild in a clean directory with only the source zip and its locked dependencies.
+          (cd "$work/packages" && sha256sum -c SHA256SUMS.txt)
+          unzip -q "$work"/packages/*-reviewer-source.zip -d "$work/source"
+          (
+            cd "$work/source"
+            sha256sum --quiet -c INPUTS-SHA256SUMS.txt
+            npm ci --ignore-scripts --no-audit --no-fund
+            python integrations/browser-extension/build.py build/standard --standard
+            cd build/standard
+            sha256sum --quiet -c ../../EXPECTED-CONTENTS.txt
+            sha256sum -c ../../EXPECTED-SHA256SUMS.txt
+          )
+          python viewer/build.py "$work/watch"
+          for browser in chrome firefox; do
+            python tests/local_browser.py "$browser" --packages "$work/packages" --watch "$work/watch"
+          done
+          python tests/local_import.py firefox --packages "$work/packages" --playback
+          VEIL_DISPOSABLE_XVFB=1 xvfb-run -a -s '-screen 0 1450x1060x24' python tests/local_import.py chrome --packages "$work/packages" --playback
       - name: Check out the original 0.5.6 extension for disposable upgrade profiles
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
