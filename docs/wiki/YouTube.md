@@ -2,21 +2,19 @@
 
 ## Watch a VEIL video on YouTube
 
-**[VEIL Browser Extension 0.5.6](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.6)** can restore an authorized VEIL Grid upload in the original YouTube player. The watch URL stays the same. The video may show the silent block pattern briefly while VEIL reads and verifies the frames.
+An authorized VEIL Grid upload can play in the original YouTube player. Older versions passed checks on specific uploads. See [versioned playback results](https://github.com/SaintNick1214/veil/blob/browser-extension-v0.5.7/integrations/browser-extension/TEST-MATRIX.md#what-has-been-checked). Test the delivered rendition before relying on it. The watch URL stays the same and the silent block pattern may appear briefly.
 
 ### Build and install
 
-[Download and install the Chrome ZIP or Firefox XPI](Browser-extension.md#download-and-install). The packages are unsigned. To build them yourself, follow the [0.5.6 source instructions](https://github.com/SaintNick1214/veil/blob/browser-extension-v0.5.6/integrations/browser-extension/README.md#build-from-this-checkout). No YouTube account credentials belong in the extension.
+[Download and install the Chrome ZIP or Firefox XPI](Browser-extension.md#download-and-install). The packages are unsigned. To build them yourself, follow the [0.5.7 source instructions](https://github.com/SaintNick1214/veil/blob/browser-extension-v0.5.7/integrations/browser-extension/README.md#build-from-this-checkout). No YouTube account credentials belong in the extension.
 
-In the [0.5.6.2 toolbar preview](Browser-extension.md#toolbar-preview) from `main`, create or unlock the vault in the popup. Choose **Add access** and review the key or invitation before saving it. Close the popup, reload the watch page and play from the beginning.
+See the [illustrated toolbar guide](Browser-extension.md#toolbar-preview) for the key and invitation review screens.
 
 ### First playback check
 
-For the **0.5.6 download**, follow these steps.
-
 1. Open the authorized video on its normal YouTube watch page. Pause at the start and open **VEIL** from the toolbar.
-2. Create or unlock **Device vault**. In **Shared access**, save the matching `ODRK2` key or verify and accept a direct invitation. For a grant, check that the **Visible frames** list includes the exact page origin, normally `https://www.youtube.com`.
-3. Leave the 0.5.6 vault tab open and unlocked. Reload the watch page and play from the beginning. Select **Play video** if asked. Check for the original picture and sound in the same area, then seek back a few seconds.
+2. Create or unlock your vault. In **Add access**, save the matching `ODRK2` key or verify and accept a direct invitation. For a grant, check that the **Visible frames** list includes the exact page origin, normally `https://www.youtube.com`.
+3. Close the popup and leave the vault unlocked. Reload the watch page and play from the beginning. Select **Play video** if asked. Check for the original picture and sound in the same area, then seek back a few seconds.
 
 ### Troubleshooting
 

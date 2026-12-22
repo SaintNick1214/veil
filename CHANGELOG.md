@@ -1,5 +1,15 @@
 # Version changes
 
+## Browser extension 0.5.7
+
+[Download](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.7) · [Install](docs/wiki/Browser-extension.md#download-and-install) · [Local video and access guide](integrations/browser-extension/LOCAL-TOOLS.md) · [Privacy](integrations/browser-extension/PRIVACY.md)
+
+- Manage the vault, playback and settings in the toolbar. Close the popup while watching. Existing vaults keep their passwords and saved access.
+- Encrypt a compatible MP4 on this device and download a 20 fps or 8 fps Grid MP4, an authenticated ODRB object and a separate password-protected access file. Each video gets a new random key. Offline access cannot be revoked.
+- Reveal a key created here after fresh vault password confirmation. The popup masks it again after 15 seconds or on dismissal, loss of focus or lock.
+- Click an invitation on a permitted page or select one viewing key and choose **Add to VEIL** from the context menu. Check the video ID or issuer and sites before accepting. Paste still works. Online grants still require issuer approval for a new playback session.
+- Verify either unsigned package using the matching reviewer source and checksums. Each package includes a release-specific scope schedule and upstream notices.
+
 ## Browser extension 0.5.6
 
 [Download the extension](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.6) · [Installation and first playback](docs/wiki/Browser-extension.md) · [Test matrix](integrations/browser-extension/TEST-MATRIX.md#what-has-been-checked)

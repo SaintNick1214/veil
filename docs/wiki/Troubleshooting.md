@@ -25,7 +25,7 @@ Keep the original, matching key and any receipt. Start with the [Orbit sample](.
 
 ### Browser extension on YouTube, Plex Web and other sites
 
-If you see only blocks, open VEIL and unlock the vault. The [0.5.6 download](Browser-extension.md#first-playback-check) needs its **Device vault** tab open. With the [0.5.6.2 toolbar preview](Browser-extension.md#toolbar-preview), you can close the popup after unlocking.
+If you see only blocks, open VEIL and unlock your vault. In [0.5.7](Browser-extension.md#first-playback-check), you can close the toolbar popup while watching. If you are still using 0.5.6, leave the **Device vault** tab open.
 
 Check that the browser allows access to the page and detection is running. If Firefox shows **Website access needed** after an update, review the request and reload the video page. Start at the beginning with a single visible player. A grant must include the exact site.
 

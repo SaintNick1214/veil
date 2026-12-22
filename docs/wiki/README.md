@@ -16,13 +16,13 @@ Encrypt a video on your computer, keep the key and see what a recipient can reco
 
 Watch a VEIL Grid video in its original player on [YouTube](YouTube.md) or [Plex Web](Browser-extension.md#plex-web) with desktop Chrome or Firefox 142+. [Other players](Browser-extension.md#try-another-player) need readable frames and enough of the original Grid data to survive transcoding.
 
-**[Tour the toolbar](Browser-extension.md#toolbar-preview)** in the 0.5.6.2 source build on `main`. In this Firefox example, VEIL highlights the grant used for the current video. You can close the popup and keep watching.
+**[Tour the toolbar](Browser-extension.md#toolbar-preview)** to set up your vault, add access and play a video. This example from the 0.5.6.2 toolbar highlights the grant used for the current video. You can close the popup and keep watching.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/SaintNick1214/veil/7596306d2909e459498f445ac906b9bb4b90f8fc8fe39ccb65f31497c05fb5b2/integrations/browser-extension/screenshots/firefox-playing.png" width="330" alt="Firefox shows Playing in the original video position, the grant for this video and the Stop playback control">
 </p>
 
-The **[unsigned 0.5.6 download](Browser-extension.md#download-and-install)** uses a [separate vault tab](Browser-extension.md#first-playback-check). Keep that tab open and unlocked while you watch.
+The **[unsigned 0.5.7 download](Browser-extension.md#download-and-install)** also lets you [encrypt a video locally](Browser-extension.md#for-the-owner) and save its key in your encrypted vault.
 
 ## Find your starting point
 
@@ -31,7 +31,7 @@ The **[unsigned 0.5.6 download](Browser-extension.md#download-and-install)** use
 | Try the desktop app offline | [Desktop quick start](Desktop.md) → [First movie](First-movie.md) → [Quality and size](Quality-and-size.md) |
 | Save an exact original and seek in the browser | [Command line](CLI.md) → [Encode and restore](Encode-and-restore.md) → [Local storage](Local-storage.md) |
 | Watch a link somebody sent me | [Watch and share](Watch.md) · [Mobile and Safari](Mobile.md) · [Troubleshooting](Troubleshooting.md) |
-| Watch a VEIL movie on YouTube, Plex Web or another site | [Install 0.5.6](Browser-extension.md#download-and-install) · [Toolbar preview](Browser-extension.md#toolbar-preview) · [YouTube](YouTube.md) · [Plex Web](Browser-extension.md#plex-web) |
+| Watch a VEIL movie on YouTube, Plex Web or another site | [Install 0.5.7](Browser-extension.md#download-and-install) · [Toolbar preview](Browser-extension.md#toolbar-preview) · [YouTube](YouTube.md) · [Plex Web](Browser-extension.md#plex-web) |
 | Configure services and monitor processing | [Admin Center](Admin.md) · [Jobs and recovery](Jobs.md) · [Security and backups](Security.md) |
 | Put encrypted data in object storage | [S3 and RustFS](S3.md) · [Cloudflare R2](R2.md) (CLI) · [Self-host Watch](HTTPS.md) |
 | Use a provider that converts uploaded video | [Cloudflare Stream](Cloudflare-Stream.md) · [Mux](Mux.md) · [PeerTube](PeerTube.md) · [Grid provider CLI](Provider-CLI.md) |

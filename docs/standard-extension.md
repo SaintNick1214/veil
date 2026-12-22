@@ -1,8 +1,8 @@
-# VEIL toolbar preview on the 0.5.6 line
+# VEIL Browser Extension 0.5.7
 
 [Install and try the toolbar](wiki/Browser-extension.md#toolbar-preview) · [Build from this checkout](../integrations/browser-extension/README.md#build-from-this-checkout) · [What has been checked](../integrations/browser-extension/TEST-MATRIX.md#what-has-been-checked)
 
-This guide covers the **0.5.6.2 toolbar preview** for desktop Chrome and Firefox 142+. The toolbar contains the vault, playback controls and settings. If you installed the [0.5.6 download](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.6), follow its [release instructions](wiki/Browser-extension.md#first-playback-check).
+This guide covers the [unsigned 0.5.7 download](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.7) for desktop Chrome and Firefox 142+. Use the toolbar to manage the vault, playback and settings. For offline sharing, [encrypt a local MP4 and export a password-protected access file](../integrations/browser-extension/LOCAL-TOOLS.md). The instructions below describe revocable sharing with a trusted HTTPS issuer.
 
 VEIL restores authorized Grid movies in the original video area using visible frames. See the [YouTube](wiki/YouTube.md) and [Plex Web](wiki/Browser-extension.md#plex-web) checks. Other top-level HTML players can work when the browser can read the frames and enough data survives transcoding to authenticate the movie.
 
@@ -19,7 +19,7 @@ You can also import an existing ODRK2 file. Its existing manual key remains usab
 
 ## Recipient
 
-[Install the toolbar preview](../integrations/browser-extension/README.md#install-in-a-dedicated-test-profile) in a dedicated profile. Sign in to the media host normally.
+[Install the extension](../integrations/browser-extension/README.md#install-in-a-dedicated-test-profile) in a dedicated profile. Sign in to the media host normally.
 
 VEIL requests access to HTTP and HTTPS websites at installation. Firefox can retain only the earlier site permissions when updating a running add-on. Starting with 0.5.6 the vault checks what the browser actually granted. If you see **Website access needed**, select **Allow access to all websites** and confirm the browser prompt. If the browser has disabled VEIL, review its extension settings first. Reload video pages that were already open and play from the beginning. No per-site VEIL setup is needed. Granting website access preserves your saved keys and pause setting.
 
@@ -31,6 +31,8 @@ Open **VEIL** in the browser toolbar. Create a unique local password of at least
 | Watch link containing a key, or separate-key link with the matching ODRK2 text | Choose **Save key to vault**. The field extracts the offline key. A separate-key link alone cannot authorize frame recovery. |
 | Standard v2 invitation for one video | Verify the issuer, storage reference if present and each **Visible frames** site. Choose **Trust and save**. A new grant-based open requires a reachable issuer and current authorization. |
 | Legacy v1 invitation or VEIL1 text | Open VEIL from the intended HTTPS page first. Check the proposed site. The issuer must return an individual video ID. Prefer a v2 invitation with the intended sites. |
+
+A genuine `veil://` invitation click or **Add to VEIL** on a selected `ODRK2` key opens a [private review tab](../integrations/browser-extension/LOCAL-TOOLS.md#add-access-from-a-page). Unlock in the toolbar first. No access is saved until you confirm. Read the [privacy policy](../integrations/browser-extension/PRIVACY.md).
 
 Pasting stays local. Approving an invite sends the one-use token and public device keys to the displayed issuer. Confirm the sender separately. Browser host permissions span ports. VEIL checks the exact scheme, hostname and port before using an online grant. Approving website access cannot change an issuer’s scope.
 
@@ -66,7 +68,7 @@ The page can observe a change in presentation. A closed shadow root and cross-or
 
 ## Toolbar checks
 
-Development revision **0.5.6.2** gives the background worker a versioned filename so Chrome loads the new password rule when you update the unpacked directory in place. The website permission set, Firefox extension ID, encrypted vault format and local device database are unchanged. On Chrome keep the same unpacked path and profile. On Firefox load the new temporary XPI in the same test profile. Do not uninstall the previous extension or clear its data.
+The 0.5.7 worker has a versioned filename. This version adds the `contextMenus` permission for selection imports. The HTTP and HTTPS host permissions, Firefox extension ID and encrypted vault format are unchanged. New device records include a local invitation receipt for duplicate detection. On Chrome keep the same unpacked path and profile. On Firefox load the new temporary XPI in the same test profile. Do not uninstall the previous extension or clear its data.
 
 Use the prerequisites below. These checks exercise the real toolbar. WebDriver uses a passive bundled notices document to inspect the action panel. Only the older package opens its legacy configuration screen. Omit `--previous-packages` for a fresh profile alone. The optional `--check-idle` includes a full minute of inactivity.
 

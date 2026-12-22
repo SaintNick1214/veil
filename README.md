@@ -10,7 +10,7 @@
 <p align="center">Encrypt a video locally. Share a private Watch link or play it on the original website.</p>
 <p align="center">
   <a href="https://github.com/SaintNick1214/veil/releases/tag/v6.2.0">Desktop 6.2.0</a> ·
-  <a href="https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.6">Browser extension 0.5.6</a> ·
+  <a href="https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.7">Browser extension 0.5.7</a> ·
   <a href="https://github.com/SaintNick1214/veil/wiki">Wiki</a> ·
   <a href="docs/QUICKSTART.md">First video</a> ·
   <a href="docs/HOSTING.md">Host Watch</a> ·
@@ -30,13 +30,13 @@ This is **source-available software for individual, noncommercial use**. Read th
 
 In desktop Chrome and Firefox 142+, VEIL restores picture and sound in the original **[YouTube](docs/wiki/YouTube.md)** or **[Plex Web](docs/wiki/Browser-extension.md#plex-web)** player. You need permission to watch the VEIL Grid video and a matching viewing key or grant. VEIL reads visible frames locally, so [other players](docs/wiki/Browser-extension.md#try-another-player) can work when the frames are readable and enough Grid data survives transcoding.
 
-**[Download 0.5.6](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.6)** · [Install in Chrome or Firefox](docs/wiki/Browser-extension.md#download-and-install) · [First playback](docs/wiki/Browser-extension.md#first-playback-check) · [Prepare a video](docs/standard-extension.md#owner)
+**[Download 0.5.7](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.7)** · [Install in Chrome or Firefox](docs/wiki/Browser-extension.md#download-and-install) · [First playback](docs/wiki/Browser-extension.md#first-playback-check) · [Prepare a video](docs/standard-extension.md#owner)
 
-The unsigned 0.5.6 download opens a separate vault tab. Keep it open and unlocked during playback. VEIL requests access to HTTP and HTTPS websites. You can pause detection at any time.
+The unsigned extension can [encrypt a local MP4](integrations/browser-extension/LOCAL-TOOLS.md) and save its key in an encrypted vault. Share the access file privately and deliver the video password separately. For revocable access, use [Admin and an issuer](docs/standard-extension.md#owner). VEIL requests access to HTTP and HTTPS websites. You can pause detection at any time.
 
 ### Toolbar preview
 
-The **0.5.6.2 source build** on `main` puts setup, saved access, playback and settings in one popup. These screenshots show Chrome setup and a Firefox vault with sample entries. [Build the preview](integrations/browser-extension/README.md#build-from-this-checkout) or [follow the illustrated guide](https://github.com/SaintNick1214/veil/wiki/Browser-extension#toolbar-preview).
+Open the toolbar to unlock your vault, add access or check playback. You can close the popup while watching. These examples show the 0.5.6.2 toolbar with sample data. [Build the extension](integrations/browser-extension/README.md#build-from-this-checkout) · [Illustrated guide](docs/wiki/Browser-extension.md#toolbar-preview) · [Privacy](integrations/browser-extension/PRIVACY.md)
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/SaintNick1214/veil/7596306d2909e459498f445ac906b9bb4b90f8fc8fe39ccb65f31497c05fb5b2/integrations/browser-extension/screenshots/chrome-setup.png" width="330" alt="Chrome’s Create your vault screen with two password fields and the Create vault button">
