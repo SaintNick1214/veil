@@ -14,6 +14,26 @@ The prebuilt static site includes the following files from the pinned npm packag
 
 The font is by the Manrope Project Authors, the hash implementation by Paul Miller, and MP4Box.js by Telecom ParisTech/TSI/MM/GPAC and contributors. The upstream text files contain the copyright notices, conditions and disclaimers. The JavaScript hashes the restored bytes. The media parser supports older encrypted video links. Decoding is provided by the recipient's browser. Neither a codec binary nor a WebAssembly runtime is included.
 
+## Browser Extension 0.5.7
+
+The Chrome and Firefox packages include the Manrope font, @noble/hashes
+and MP4Box.js files listed under Watch, with their respective license texts.
+The builder renames _md.js and _u64.js to md.js and u64.js and adjusts the
+relative imports. It includes neither the desktop codecs nor a remote library.
+
+The JavaScript Grid writer adapts the project's grid/encoder.cpp. The
+numeric H.264 tables in local-tables.mjs come from grid/tables.hpp, derived
+from Cisco's [OpenH264 2.6.0 arithmetic tables](https://github.com/cisco/openh264/blob/v2.6.0/codec/common/src/common_tables.cpp)
+and [encoder tables](https://github.com/cisco/openh264/blob/v2.6.0/codec/encoder/core/src/encoder_data_tables.cpp).
+Cisco Systems' 2013 copyright, two-clause BSD conditions and disclaimer
+accompany the tables and appear separately in LICENSE-OpenH264.txt.
+The extension uses no Cisco binary module. No patent coverage is claimed.
+The browser provides Web Crypto and media decoding.
+
+VEIL-license.txt and VEIL-scope.txt identify this extension's original
+portions. The desktop and Watch references here concern separate packages.
+Earlier releases keep their own notices.
+
 ## Encoder
 
 The wheel contains the VEIL Python package and notices. Python (PSF), cryptography (Apache-2.0 or BSD-3-Clause), optional boto3 and botocore (Apache-2.0), HTTPX (BSD-3-Clause), their transitive dependencies and system libraries come from the user's environment or package manager. They are not copied into the wheel. Keep their upstream licenses if redistributing any of them independently.

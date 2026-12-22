@@ -1,4 +1,4 @@
-"""Offline interop tests for the packaged, opt-in local encryption preview."""
+"""Offline interop tests for the packaged, local encryption release."""
 from __future__ import annotations
 
 import hashlib
@@ -112,24 +112,19 @@ def main():
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
         source = synthetic(root / "private-title.mp4")
-        base, preview, repeat = (root / n for n in ("standard", "local", "repeat"))
-        build(base)
-        build(preview, local_admin=True)
-        build(repeat, local_admin=True)
-        for ext in ("*.zip", "*.xpi", "SHA256SUMS.txt"):
-            path = next(preview.glob(ext))
-            assert path.read_bytes() == (repeat / path.name).read_bytes()
+        preview, repeat = root / "local", root / "repeat"
+        build(preview, reviewer_source=True)
+        build(repeat, reviewer_source=True)
+        for path in preview.iterdir():
+            if path.is_file():
+                assert path.read_bytes() == (repeat / path.name).read_bytes()
         for name in ("chrome", "firefox"):
             print("Checking", name, flush=True)
-            standard = base / name
             package = preview / name
-            assert not list(standard.glob("local*"))
-            before, after = (json.loads((p / "manifest.json").read_text()) for p in (standard, package))
-            for field in ("host_permissions", "web_accessible_resources", "content_security_policy"):
-                assert before[field] == after[field]
-            assert set(after["permissions"]) == {"storage", "scripting", "contextMenus"}
-            assert after["content_scripts"][0]["js"] == before["content_scripts"][0]["js"] + ["local-links.js"]
-            assert not (base / "veil-import.html").exists()
+            manifest = json.loads((package / "manifest.json").read_text())
+            assert set(manifest["permissions"]) == {"storage", "scripting", "contextMenus"}
+            assert manifest["content_scripts"][0]["js"][-1] == "local-links.js"
+            assert not (package / "veil-import.html").exists()
             assert b"{{" not in (preview / "veil-import.html").read_bytes()
             for path in package.glob("local*.*js"):
                 code = path.read_text()

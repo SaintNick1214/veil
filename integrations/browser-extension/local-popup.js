@@ -1,5 +1,5 @@
 'use strict';
-// This script is included only in the local encryption preview. A creator
+// The local tools are launched from the toolbar. A creator
 // tab can add new keys but cannot request these popup-only confirmations.
 globalThis.veilLocalTools = (() => {
   function element(tag, id, text, parent, cls) {
