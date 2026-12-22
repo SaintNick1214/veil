@@ -37,7 +37,7 @@ const Vault = (() => {
     const current = epoch;
     await navigator.locks.request('veil-vault', async () => {
       const record = await read();
-      if (create !== (record === undefined) || password.length < 12 || password.length > 512) throw Error();
+      if (create !== (record === undefined) || password.length < 8 || password.length > 512) throw Error();
       if (!create && (record?.v !== 1 || record.salt?.length !== 16 ||
           record.iv?.length !== 12 || typeof record.box !== 'string')) throw Error();
       const salt = create ? random(16) : new Uint8Array(record.salt);

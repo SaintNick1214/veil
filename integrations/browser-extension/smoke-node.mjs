@@ -120,7 +120,9 @@ assert.throws(() => access.parse(input.link.replace(/^https?:\/\/[^/]+/, 'http:/
 assert.throws(() => access.parse(input.key + ' ' + input.wrong), access.InvalidAccess);
 assert.throws(() => access.parse('ordinary text'), access.InvalidAccess);
 assert.equal(siteFor('https://user:pass@example.org'),null);
-const secret = crypto.randomUUID();
+const secret = crypto.randomUUID().slice(0,8);
+await assert.rejects(() => Vault.unlock(secret.slice(0,7),true));
+assert.equal(await Vault.exists(),false);
 await Vault.unlock(secret,true);
 const empty = structuredClone(saved.vault);
 await Vault.change(input.id,{key:input.key,grant:input.link,origin:input.storage});

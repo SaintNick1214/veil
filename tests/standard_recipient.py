@@ -274,7 +274,7 @@ def profile_check(
         version = js(
             "return (globalThis.browser??chrome).runtime.getManifest().version"
         )
-        assert version == ("0.4.0" if mode == "before" else "0.5.6.1")
+        assert version == ("0.4.0" if mode == "before" else "0.5.6.2")
         initial = set() if mode == "before" else ALL_SITES
         actual = hosts(d)
         if mode != "after":

@@ -6,7 +6,7 @@ This is the only browser extension under development. One standard build produce
 
 ## Build from this checkout
 
-Use this checkout, Python 3.12+, Node 24 and npm. This unsigned development build uses revision **0.5.6.1** to update the background worker in existing 0.5.6 test profiles. From the repository root, use a new output directory.
+Use this checkout, Python 3.12+, Node 24 and npm. This unsigned development build uses revision **0.5.6.2** and a versioned background worker so Chrome picks up the new password rule in existing test profiles. From the repository root, use a new output directory.
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
@@ -19,12 +19,12 @@ The two checksums verify the generated archives. They are local checks, independ
 
 ## Install in a dedicated test profile
 
-- **Firefox 142+** · In `about:debugging#/runtime/this-firefox` choose **Load Temporary Add-on** and select `build/standard/VEIL-0.5.6.1-firefox-review.xpi`. Reload it after a restart. Normal permanent installs require [Mozilla signing](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/).
-- **Desktop Chrome** · In `chrome://extensions` enable **Developer mode** and [load the unpacked folder](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world) `build/standard/chrome/`. Alternatively, extract `VEIL-0.5.6.1-chrome-review.zip` and choose the folder containing `manifest.json`. Keep that path stable.
+- **Firefox 142+** · In `about:debugging#/runtime/this-firefox` choose **Load Temporary Add-on** and select `build/standard/VEIL-0.5.6.2-firefox-review.xpi`. Reload it after a restart. Normal permanent installs require [Mozilla signing](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/).
+- **Desktop Chrome** · In `chrome://extensions` enable **Developer mode** and [load the unpacked folder](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world) `build/standard/chrome/`. Alternatively, extract `VEIL-0.5.6.2-chrome-review.zip` and choose the folder containing `manifest.json`. Keep that path stable.
 
 ## First playback
 
-Open an authorized VEIL Grid upload, then choose VEIL from the toolbar. Create a local password of at least 12 characters or unlock your existing vault. In **Add access → Grant link or viewing key**, paste the matching ODRK2 text or a one-time invitation. For a viewing key choose **Save key to vault**. For an invitation review the issuer and sites before choosing **Trust and save**. If **Website access needed** appears after an update, choose **Allow access to all websites** and review the browser prompt.
+Open an authorized VEIL Grid upload, then choose VEIL from the toolbar. Create a unique local password of at least 8 characters or unlock your existing vault. In **Add access → Grant link or viewing key**, paste the matching ODRK2 text or a one-time invitation. For a viewing key choose **Save key to vault**. For an invitation review the issuer and sites before choosing **Trust and save**. If **Website access needed** appears after an update, choose **Allow access to all websites** and review the browser prompt.
 
 Close the popup, reload the original page and play from the beginning. Look for the restored picture in the same player position, listen for audio and seek back a few seconds. Select **Play video** there if prompted. A blocked or unreadable carrier may remain visible. [Troubleshooting](../../docs/wiki/YouTube.md#troubleshooting) covers access, permissions and incomplete frames.
 

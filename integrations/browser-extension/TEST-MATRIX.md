@@ -1,5 +1,11 @@
 # Browser verification matrix
 
+## Toolbar development revision 0.5.6.2
+
+The [toolbar checks](../../docs/standard-extension.md#toolbar-checks) in Chrome for Testing 149 and Firefox 162 rejected matching seven-character passwords without writing a vault. An eight-character password worked for creation, unlock and restart. The background vault also checks the minimum independently of the popup.
+
+The same browsers retained a 0.5.6 vault and its paused setting. Separate upgrades from 0.5.6.1 preserved a saved key and a 30-minute timer. The first eight characters of a longer password failed to unlock the old vault. The full original password succeeded. An unconfigured 0.5.6.1 profile accepted eight characters after the update, including when Chrome reused the same unpacked path.
+
 ## Toolbar development revision 0.5.6.1
 
 Use the [toolbar checks](../../docs/standard-extension.md#toolbar-checks) with a clean profile and a copy of the 0.5.6 packages. The tests open real action panels. The configuration document is used only when preparing an older profile. All media in the checks below is synthetic.

@@ -20,8 +20,8 @@ Both packages should report `OK`. Use a separate test profile. These are unsigne
 
 | Desktop browser | Install the review build |
 | --- | --- |
-| **Firefox 142+** | Open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and select `build/standard/VEIL-0.5.6.1-firefox-review.xpi`. [Load it again after restarting Firefox](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/). Normal permanent installs require [Mozilla signing](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/). |
-| **Chrome** | At `chrome://extensions`, enable **Developer mode**, choose [Load unpacked](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world) and select `build/standard/chrome/`, the folder containing `manifest.json`. The build also writes `VEIL-0.5.6.1-chrome-review.zip`. |
+| **Firefox 142+** | Open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and select `build/standard/VEIL-0.5.6.2-firefox-review.xpi`. [Load it again after restarting Firefox](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/). Normal permanent installs require [Mozilla signing](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/). |
+| **Chrome** | At `chrome://extensions`, enable **Developer mode**, choose [Load unpacked](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world) and select `build/standard/chrome/`, the folder containing `manifest.json`. The build also writes `VEIL-0.5.6.2-chrome-review.zip`. |
 
 This preview requests access to all HTTP and HTTPS websites at installation. If **Website access needed** appears in the vault after an update, choose **Allow access to all websites** and confirm the browser prompt. Reload pages that were open during the update. Use **Settings → Pause detection on all websites** to stop automatic checks.
 
@@ -29,7 +29,7 @@ The YouTube result covers one upload. Verify new renditions, browser versions an
 
 ### First playback check
 
-1. Open the authorized YouTube watch page and pause at the start. Choose **VEIL** from the browser’s extensions menu. In the popup, enter and confirm a local password of at least 12 characters, then choose **Create vault**. For an existing vault, choose **Unlock vault**.
+1. Open the authorized YouTube watch page and pause at the start. Choose **VEIL** from the browser’s extensions menu. In the popup, enter and confirm a unique local password of at least 8 characters, then choose **Create vault**. For an existing vault, choose **Unlock vault**.
 2. Paste **one** item into **Add access → Grant link or viewing key** in the extension. For an invitation, check the issuer and site addresses before approving it.
 3. Close the popup. Reload the same watch page and play from the beginning. Keep the video visible. Choose **Play video** in the same area if prompted. When the picture appears, listen for the original audio and seek back a few seconds. Playback should resume in the same rectangle.
 

@@ -3,6 +3,7 @@ if (window.top !== window) throw Error('Private UI is top-level only.');
 const $ = id => document.getElementById(id);
 
 function vaultUI(actions) {
+  const minimum = $('pass').minLength;
   let mode = '', filter = 'all', rows = [], signature = '', busy = false;
   const rowRefs = new WeakMap();
   const filters = [...document.querySelectorAll('[data-kind]')];
@@ -106,7 +107,7 @@ function vaultUI(actions) {
       $('welcome').textContent = create ? 'Create your vault' : 'Unlock your vault';
       $('unlock').textContent = create ? 'Create vault' : 'Unlock vault';
       $('vault-note').textContent = create ?
-        'Use at least 12 characters to protect your keys and grants in this browser profile.' :
+        `Use a unique password with at least ${minimum} characters to protect your keys and grants in this browser.` :
         'Enter your local password to use saved keys and grants.';
       $('recovery').textContent = create ?
         'VEIL can’t recover this password. Keep a separate backup of your keys.' :
@@ -130,7 +131,7 @@ function vaultUI(actions) {
     clearError();
     const create = mode === 'create';
     const password = $('pass').value;
-    if (password.length < 12) return error('Enter a password with at least 12 characters.');
+    if (password.length < minimum) return error(`Enter a password with at least ${minimum} characters.`);
     if (create && password !== $('confirm').value) {
       $('confirm').value = '';
       return error('The passwords don’t match. Confirm your password again.', 'confirm');

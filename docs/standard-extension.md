@@ -21,7 +21,7 @@ You can also import an existing ODRK2 file. Its existing manual key remains usab
 
 VEIL requests access to HTTP and HTTPS websites at installation. Firefox can retain only the earlier site permissions when updating a running add-on. Starting with 0.5.6 the vault checks what the browser actually granted. If you see **Website access needed**, select **Allow access to all websites** and confirm the browser prompt. If the browser has disabled VEIL, review its extension settings first. Reload video pages that were already open and play from the beginning. No per-site VEIL setup is needed. Granting website access preserves your saved keys and pause setting.
 
-Open **VEIL** in the browser toolbar. Create a local password of at least 12 characters, or unlock with your existing password. Keep independent backups of your keys. There is no password recovery. Select **Add access** and paste one item in **Grant link or viewing key**. You can review it before you save it.
+Open **VEIL** in the browser toolbar. Create a unique local password of at least 8 characters, or unlock with your existing password. Keep independent backups of your keys. There is no password recovery. Select **Add access** and paste one item in **Grant link or viewing key**. You can review it before you save it.
 
 | Input | Approval and scope |
 | --- | --- |
@@ -64,7 +64,7 @@ The page can observe a change in presentation. A closed shadow root and cross-or
 
 ## Toolbar checks
 
-The development packages use revision **0.5.6.1** so Chrome replaces the earlier worker when the unpacked directory is updated in place. The website permission set, Firefox extension ID, encrypted vault format and local device database are unchanged. On Chrome keep the same unpacked path and profile. On Firefox load the new temporary XPI in the same test profile. Do not uninstall the previous extension or clear its data.
+Development revision **0.5.6.2** gives the background worker a versioned filename so Chrome loads the new password rule when you update the unpacked directory in place. The website permission set, Firefox extension ID, encrypted vault format and local device database are unchanged. On Chrome keep the same unpacked path and profile. On Firefox load the new temporary XPI in the same test profile. Do not uninstall the previous extension or clear its data.
 
 Use the prerequisites below. These checks exercise the real toolbar. WebDriver uses a passive bundled notices document to inspect the action panel. Only the older package opens its legacy configuration screen. Omit `--previous-packages` for a fresh profile alone. The optional `--check-idle` includes a full minute of inactivity.
 

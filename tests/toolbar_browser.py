@@ -145,7 +145,8 @@ def upgrade(name, binary, packages, previous, root):
 
 def fresh(name, binary, packages, root, check_idle):
     profile = root / "recipient"
-    password = secrets.token_urlsafe(24)
+    password = secrets.token_urlsafe(6)  # Exactly eight characters.
+    assert len(password) == 8
     videos = [secrets.token_hex(16) for _ in range(3)]
     keys = [key_text(asset, secrets.token_bytes(32)) for asset in videos]
 
@@ -160,9 +161,13 @@ def fresh(name, binary, packages, root, check_idle):
         toolbar(d, name, base)
         el = lambda key: Control(d, key)
         assert el("confirm").is_displayed()
-        el("pass").fill(password[:8])
+        assert el("pass").get_property("minLength") == 8
+        assert "at least 8 characters" in el("vault-note").text
+        el("pass").fill(password[:7])
+        el("confirm").fill(password[:7])
         el("unlock").click()
-        assert "12" in el("auth-error").text
+        assert "at least 8 characters" in el("auth-error").text
+        assert popup(d, "return api.storage.local.get('vault').then(data=>!data.vault)")
         el("pass").fill(password)
         el("confirm").fill(secrets.token_urlsafe(24))
         el("unlock").click()
@@ -255,7 +260,7 @@ def fresh(name, binary, packages, root, check_idle):
         assert len(d.window_handles) == 1
         close_action(d)
         d.get("about:blank")
-        print(name, "PASS one-tab setup, unlock, masked imports, scope, search, confirmation and lock", flush=True)
+        print(name, "PASS one-tab setup, seven rejected, eight accepted, unlock, masked imports, scope, search, confirmation and lock", flush=True)
 
     with browser(name, binary, packages, profile, local_ui=True) as (d, base):
         toolbar(d, name, base)

@@ -9,9 +9,7 @@ import zipfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-# A distinct review revision makes Chrome replace the old worker when a
-# developer upgrades an unpacked 0.5.6 directory without changing its ID.
-VERSION = "0.5.6.1"
+VERSION = "0.5.6.2"
 
 
 def store_origin(value):
@@ -125,7 +123,10 @@ def build(target):
         "grid-reader.js", "bridge.js", "player.js", "session.js",
     )
     module = b"\n;\n".join(assets[name] for name in background)
-    assets["background.mjs"] = b"import * as veilHashes from './sha2.js';\n" + module
+    # Unpacked Chrome can retain an older worker at the same URL even
+    # after the manifest version changes. Keep it in sync with the popup.
+    background_file = f"background-{VERSION}.mjs"
+    assets[background_file] = b"import * as veilHashes from './sha2.js';\n" + module
 
     target.mkdir(parents=True, exist_ok=False)
     checksums = []
@@ -133,9 +134,9 @@ def build(target):
         package_manifest = manifest.copy()
         contents = assets.copy()
         if browser == "chrome":
-            package_manifest["background"] = {"service_worker": "background.mjs", "type": "module"}
+            package_manifest["background"] = {"service_worker": background_file, "type": "module"}
         else:
-            package_manifest["background"] = {"scripts": ["background.mjs"], "type": "module"}
+            package_manifest["background"] = {"scripts": [background_file], "type": "module"}
             package_manifest["browser_specific_settings"] = {"gecko": {
                 "id": "private-player@veil.invalid", "strict_min_version": "142.0",
                 "data_collection_permissions": {"required": [
