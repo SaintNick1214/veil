@@ -20,17 +20,35 @@ from byte_checks import cli
 from odrm.format import key_text
 
 
-def synthetic(dest, *, small=False):
+def synthetic(dest, *, small=False, silent=False):
     video = ("testsrc=size=480x270:rate=10:duration=7" if small else
              "testsrc2=size=640x360:rate=15:duration=10")
-    audio = ["-f", "lavfi", "-i", "sine=frequency=440:sample_rate=24000:duration=7"] if small else []
+    # Three ordered notes distinguish the authorized soundtrack from noise
+    # or a single unrelated tone on the isolated test output.
+    audio = ["-f", "lavfi", "-i",
+             "sine=f=440:r=48000:d=2[a];sine=f=880:r=48000:d=2[b];"
+             "sine=f=660:r=48000:d=3[c];[a][b][c]concat=n=3:v=0:a=1"] if small and not silent else []
     subprocess.run([
         "ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi", "-i", video, *audio,
         "-c:v", "libx264", "-threads", "3", "-pix_fmt", "yuv420p", "-crf", "28" if small else "25",
-        "-g", "20", *(["-c:a", "aac", "-b:a", "40k", "-shortest"] if small else []),
+        "-g", "20", *(["-c:a", "aac", "-ac", "2", "-b:a", "96k"] if audio else []),
         "-movflags", "+faststart", dest,
     ], check=True)
     return dest
+
+
+def audio_digest(path):
+    tracks = json.loads(subprocess.check_output([
+        "ffprobe", "-v", "error", "-select_streams", "a", "-show_entries",
+        "stream=codec_name", "-of", "json", path,
+    ]))["streams"]
+    if not tracks:
+        return None
+    assert tracks == [{"codec_name": "aac"}]
+    return subprocess.check_output([
+        "ffmpeg", "-nostdin", "-v", "error", "-i", path, "-map", "0:a:0",
+        "-c:a", "pcm_s16le", "-f", "hash", "-hash", "sha256", "-",
+    ], text=True).strip()
 
 
 def unwrap(path, password):
@@ -63,11 +81,41 @@ def check_grid(movie, data, fps):
     return float(info["format"]["duration"])
 
 
+def check_admin_cycle(encrypted, movie, slow, work):
+    """Compare every data and repair picture with Admin for this exact ODRB."""
+    import transport
+    from owner_media import ENVELOPE, GROUP, REPAIR, carrier
+
+    def pictures(path):
+        # Compare only the coded pictures. MP4 timestamps, parameter sets
+        # and the number of presentation repeats differ between muxers.
+        lines = subprocess.check_output([
+            "ffmpeg", "-nostdin", "-v", "error", "-i", path, "-map", "0:v:0",
+            "-c:v", "copy", "-bsf:v", "filter_units=pass_types=1|5",
+            "-f", "framehash", "-hash", "sha256", "-",
+        ], text=True).splitlines()
+        return [line.rsplit(",", 1)[1].strip() for line in lines if line and not line.startswith("#")]
+
+    reference = work / "admin-grid.mp4"
+    carrier(encrypted, reference)
+    cycle = pictures(reference)
+    groups = math.ceil((encrypted.stat().st_size + ENVELOPE.size) / GROUP)
+    assert REPAIR == transport.DEFAULT_REPAIR
+    assert len(cycle) == groups * transport.frame_count(REPAIR)
+    for path in (movie, slow):
+        actual = pictures(path)
+        assert len(actual) >= len(cycle)
+        assert all(frame == cycle[i % len(cycle)] for i, frame in enumerate(actual))
+    print(f"PASS both rates match all {len(cycle)} Admin pictures, "
+          f"{REPAIR} repair frames per {transport.fec.K} data frames", flush=True)
+
+
 def check_carrier(movie, encrypted, original, access, password, work, slow):
     data = encrypted.read_bytes()
     standard_duration = check_grid(movie, data, 20)
     low_rate_duration = check_grid(slow, data, 8)
     assert low_rate_duration + .1 >= standard_duration
+    check_admin_cycle(encrypted, movie, slow, work)
     expected = unwrap(access, password)
     assert expected.split(".")[1] == data[8:24].hex()
     try:
@@ -89,7 +137,7 @@ def check_carrier(movie, encrypted, original, access, password, work, slow):
     bad.write_bytes(data[:-1] + bytes([data[-1] ^ 1]))
     cli("restore", bad, "--key", keyfile, "--out", work / "bad.mp4", error=True)
     assert not (work / "bad.mp4").exists()
-    print("PASS silent 1080p20 and 1080p8, exact Grid envelopes, independent password unwrap and CLI byte restore", flush=True)
+    print("PASS no clear audio in 1080p20 or 1080p8, exact Grid envelopes, independent password unwrap and CLI byte restore", flush=True)
 
 
 def check_native(work):

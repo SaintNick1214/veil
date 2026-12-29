@@ -1,10 +1,10 @@
-# VEIL Private Player · Browser extension 0.5.7
+# VEIL Private Player · Browser extension 0.5.7.1
 
 [Download 0.5.7](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.7) · [Try the toolbar](#first-playback) · [Install the 0.5.7 release](../../docs/wiki/Browser-extension.md#download-and-install) · [Prepare a carrier and grant](../../docs/standard-extension.md#owner) · [Verification matrix](TEST-MATRIX.md)
 
 The standard desktop extension plays VEIL Grid movies in the original player on [YouTube](../../docs/wiki/YouTube.md) and [Plex Web](#plex-web-playback). It checks visible frames locally and can work on other readable web players. It requests website access for HTTP and HTTPS. A saved offline key follows the matching movie. An online grant remains limited to the owner’s approved origins. The unsigned packages ship separately from VEIL Desktop and Watch.
 
-Choose **Encrypt video** to create an encrypted MP4 and a separate password-protected access file locally. [Create a video, recover the original key or import access from a page](LOCAL-TOOLS.md) · [Privacy policy](PRIVACY.md)
+Choose **Encrypt video** to protect the complete MP4 on this device. The picker shows whether the source has an AAC audio track. Both download speeds carry the same encrypted picture and sound. Only authorized playback restores the soundtrack. [Create a video, recover the original key or import access from a page](LOCAL-TOOLS.md) · [Privacy policy](PRIVACY.md)
 
 ## Build from this checkout
 
@@ -17,14 +17,14 @@ python3 integrations/browser-extension/build.py build/standard --standard
 python3 tests/standard_packages.py
 ```
 
-Both generated files should report `OK`. Compare them with the published [release checksums](https://github.com/SaintNick1214/veil/releases/download/browser-extension-v0.5.7/SHA256SUMS.txt). Add `--reviewer-source` to build the matching reviewer ZIP and include its checksum. The default build and `--standard` produce the same browser packages. Each includes `VEIL-license.txt`, `VEIL-scope.txt` and the independent upstream notices. The optional `veil-import.html` is outside both archives. Building it does not deploy a website.
+Both generated files should report `OK`. Use the [published 0.5.7 checksums](https://github.com/SaintNick1214/veil/releases/download/browser-extension-v0.5.7/SHA256SUMS.txt) only for that release. Local 0.5.7.1 builds have their own checksums. Add `--reviewer-source` to build the matching reviewer ZIP and include its checksum. The default build and `--standard` produce the same browser packages. Each includes `VEIL-license.txt`, `VEIL-scope.txt` and the independent upstream notices. The optional `veil-import.html` is outside both archives. Building it does not deploy a website.
 
 ## Install in a dedicated test profile
 
 For a downloaded 0.5.7 package, follow the [release installation guide](../../docs/wiki/Browser-extension.md#download-and-install). For a local build, use the files below.
 
-- **Firefox 142+** · In `about:debugging#/runtime/this-firefox` choose **Load Temporary Add-on** and select `build/standard/VEIL-0.5.7-firefox-review.xpi`. Reload it after a restart. Normal permanent installs require [Mozilla signing](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/).
-- **Desktop Chrome** · In `chrome://extensions` enable **Developer mode** and [load the unpacked folder](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world) `build/standard/chrome/`. Alternatively, extract `VEIL-0.5.7-chrome-review.zip` and choose the folder containing `manifest.json`. Keep that path stable.
+- **Firefox 142+** · In `about:debugging#/runtime/this-firefox` choose **Load Temporary Add-on** and select `build/standard/VEIL-0.5.7.1-firefox-review.xpi`. Reload it after a restart. Normal permanent installs require [Mozilla signing](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/).
+- **Desktop Chrome** · In `chrome://extensions` enable **Developer mode** and [load the unpacked folder](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world) `build/standard/chrome/`. Alternatively, extract `VEIL-0.5.7.1-chrome-review.zip` and choose the folder containing `manifest.json`. Keep that path stable.
 
 ## First playback
 

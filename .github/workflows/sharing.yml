@@ -123,7 +123,8 @@ jobs:
           )
           python viewer/build.py "$work/watch"
           for browser in chrome firefox; do
-            python tests/local_browser.py "$browser" --packages "$work/packages" --watch "$work/watch"
+            PULSE_SINK=veil_test python tests/local_browser.py "$browser" --packages "$work/packages" --watch "$work/watch" --check-output
+            python tests/local_browser.py "$browser" --packages "$work/packages" --silent --slow
           done
           python tests/local_import.py firefox --packages "$work/packages" --playback
           VEIL_DISPOSABLE_XVFB=1 xvfb-run -a -s '-screen 0 1450x1060x24' python tests/local_import.py chrome --packages "$work/packages" --playback

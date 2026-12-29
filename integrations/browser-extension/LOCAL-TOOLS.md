@@ -1,6 +1,6 @@
-# Local video tools · VEIL 0.5.7
+# Local video tools · VEIL 0.5.7.1
 
-Use the [unsigned extension packages](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.7) or build the same files from source. For testing, use a dedicated profile. Firefox uses the existing extension ID and local vault format.
+Build this revision from source to test the audio indicators and the in-player Play prompt. The [0.5.7 release](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.7) uses the same encrypted format. For testing, use a dedicated profile. Firefox uses the existing extension ID and local vault format.
 
 ```sh
 npm ci --ignore-scripts
@@ -8,25 +8,31 @@ python viewer/build.py build/watch
 python integrations/browser-extension/build.py build/standard --standard --reviewer-source
 ```
 
-In Chrome for Testing, open **Manage extensions**, enable developer mode and **Load unpacked** from `build/standard/chrome`. In Firefox, use **about:debugging → This Firefox → Load Temporary Add-on** and choose the 0.5.7 XPI. Firefox removes a temporary add-on on browser exit. Load the same XPI in the same profile to test a restart. The default and `--standard` builds include these tools. Review the [privacy policy](PRIVACY.md) before handling private access.
+In Chrome for Testing, open **Manage extensions**, enable developer mode and **Load unpacked** from `build/standard/chrome`. In Firefox, use **about:debugging → This Firefox → Load Temporary Add-on** and choose the 0.5.7.1 XPI. Firefox removes a temporary add-on on browser exit. Load the same XPI in the same profile to test a restart. The default and `--standard` builds include these tools. Review the [privacy policy](PRIVACY.md) before handling private access.
 
 ## Create and open a video
 
 1. Open the VEIL toolbar button. Create or unlock the local vault. Choose **Encrypt video**.
-2. Select an authorized local MP4. Use a strong, unique video password different from your vault password. Confirm it and choose **Encrypt and save key**. Keep the tab open. You can cancel until the final vault write begins.
-3. After VEIL confirms the save, download the **20 fps MP4** or **8 fps MP4** and the **access file** separately. Save both MP4s if you’re unsure which your player can handle. They use the same access file. Keep your original until you have checked playback. Closing the tab or locking the vault discards the temporary downloads. The vault keeps the key, never the video. Repeating encryption creates a different ID and key.
-4. Give the intended viewer the small `.veilkey` file privately. Deliver the video password through another channel. Only the encrypted MP4 goes on a video host. The viewer unlocks their own vault, chooses **Open access file**, checks the video ID and enters the video password. Play the MP4 from the beginning on a permitted page where VEIL can read visible frames.
+2. Select an authorized local MP4. Check for **H.264 video + AAC audio** or **No audio track** below the filename. Use a strong, unique video password different from your vault password. Confirm it and choose **Encrypt and save key**. Keep the tab open. You can cancel until the final vault write begins.
+3. For an MP4 with sound, look for **Video and audio encrypted**. Download the **20 fps MP4** or **8 fps MP4** and the **access file** separately. Save both MP4s if you’re unsure which your player can handle. They use the same access file. Keep your original until you have checked playback. Closing the tab or locking the vault discards the temporary downloads. The vault keeps the key, never the video. Repeating encryption creates a different ID and key.
+4. Give the intended viewer the small `.veilkey` file privately. Deliver the video password through another channel. Only the encrypted MP4 goes on a video host. The viewer unlocks their own vault, chooses **Open access file**, checks the video ID and enters the video password. Play the MP4 from the beginning on a permitted page where VEIL can read visible frames. If the restored picture is paused, select **Play video** and check the volume.
 5. For an older VEIL reader, use the original `ODRK2` viewing key. For Watch or the CLI, **Other VEIL readers** also provides the authenticated `.odrb` object. Opening the password file requires extension 0.5.7 or later. It does not replace a grant or enable revocation.
 
 **Reveal viewing key** is available only for a key created here. Select its entry in **My vault**, choose Reveal and confirm the **vault password** each time. The popup hides the value after 15 seconds, on dismissal, loss of focus, navigation or lock. VEIL never automatically copies it. Anyone with that key can read the matching video indefinitely without the video password. For revocable access, use the existing issuer and online grant flow.
+
+### Where the sound goes
+
+VEIL encrypts the original file byte for byte, including its AAC track. An ordinary player shows a grid without sound because the public MP4 has no exposed soundtrack. Both the 20 fps and 8 fps copies restore the original picture and sound for an authorized viewer. A source without an audio track stays that way.
+
+Both copies use the Admin single-layer default of **2 repair frames per 24 data frames**. Playback speed changes the time available to read a frame. It does not change how many frames can be repaired. Admin offers a separate, optional second layer with ten repair frames.
 
 ## Boundaries and interoperability
 
 - The file picker, passwords and exports stay inside the extension. A dedicated worker handles encryption and encoding. Cancellation terminates the worker and releases the selection. Save in the encrypted vault must succeed before the download buttons appear. The browser controls the download location and can retain file history.
 - Use one H.264 video track with optional AAC audio in a nonfragmented MP4, up to 2 GiB and 10 hours. Larger objects need the MP4 index at the front for progressive playback. Export with Fast Start if prompted. There is no transcoding or third-party media capture. Browser memory, disk space and vault auto-lock can limit long jobs.
-- The primary output is a silent 1080p20 Grid carrier. The MP4 sample clock allows 50 ms per optical row. It transports 24 × 4,038 encrypted bytes per 26 pictures, including two repair rows. A high bitrate source needs a longer carrier. Duration-matched players may reject it. Standard controls are recommended. Re-encoding, frame drops, blocked canvas access or a host that cannot seek can prevent recovery. Use a range-capable host and keep the original file.
+- The primary download is a 1080p20 Grid MP4 with the entire original encrypted in its frames. The MP4 sample clock allows 50 ms per optical row. It transports 24 × 4,038 encrypted bytes per 26 pictures, including two repair rows. A high bitrate source needs a longer carrier. Duration-matched players may reject it. Standard controls are recommended. Re-encoding, frame drops, blocked canvas access or a host that cannot seek can prevent recovery. Use a range-capable host and keep the original file.
 - If a slower device misses frames, try **For slower devices → Download 8 fps MP4** before closing the tab. This copy gives each row 125 ms. It reuses the encrypted pictures, ID, key and access file. A longer carrier can cause buffering. The recovered movie bytes are identical.
-- A fresh 16-byte public ID and independent 32-byte key come from Web Crypto for each video. The ODRB v2 manifest and original-byte records follow [the existing format](../../docs/FORMAT.md). The Grid writer uses the native CABAC tables and the receiver’s field and CRC code. The single-track AVC muxer includes no source filename or audio.
+- A fresh 16-byte public ID and independent 32-byte key come from Web Crypto for each video. The ODRB v2 manifest and original-byte records follow [the existing format](../../docs/FORMAT.md). The Grid writer uses the native CABAC tables and the receiver’s field and CRC code. The public AVC track exposes neither the source filename nor any playable audio.
 - The separate 100-byte password file uses the following fixed layout. The first 52 bytes are authenticated as associated data. The password is the exact UTF-8 input, with no normalization, from 12 non-padding characters through 512 UTF-16 code units. Web Crypto PBKDF2-HMAC-SHA-256 with 600,000 iterations derives an AES-256-GCM wrapping key. A recipient with this file can try passwords offline. Use a high-entropy passphrase.
 
 | Byte offsets | Contents |
@@ -50,6 +56,8 @@ python tests/local_browser.py firefox --packages build/standard --reader build/p
 python tests/local_browser.py chrome --packages build/standard --reader build/player --watch build/watch
 python tests/standard_packages.py
 ```
+
+The short fixture plays three notes in order (440, 880 and 660 Hz). The tests compare decoded PCM and the complete source after recovery, then compare the coded pictures at both speeds with Admin. Use `--silent --slow` to test an input without audio and the 8 fps download. CI adds `--check-output` with a dedicated Linux PulseAudio null sink called `veil_test`. The test reads only that virtual sink’s monitor and checks the three notes after browser playback.
 
 ## Add access from a page
 

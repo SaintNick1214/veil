@@ -62,10 +62,15 @@
       port.postMessage('active-playback');
     }
   });
+  let hostControlled = false, requested = false, waiting = false, gridStream = false;
   for (const event of ['playing', 'pause', 'ended']) video.addEventListener(event, () => {
+    if (event === 'playing' && !hostControlled) {
+      // The native controls can start playback instead of the prompt.
+      waiting = false;
+      playButton.hidden = true;
+    }
     if (shown && !done) port.postMessage(event === 'pause' ? 'paused' : event);
   });
-  let hostControlled = false, requested = false, waiting = false, gridStream = false;
   playButton.addEventListener('click', async event => {
     if (done || !waiting || !event.isTrusted || playButton.disabled) return;
     playButton.disabled=true;
@@ -73,7 +78,7 @@
       await video.play();
       if (done) return;
       playButton.hidden=true;
-      port.postMessage('play-accepted');
+      if (hostControlled) port.postMessage('play-accepted');
     } catch {
       playButton.disabled=false;
     }
@@ -181,7 +186,16 @@
         return;
       }
       // One ordinary attempt, no mute trick, no synthetic user gesture.
-      video.play().then(() => port.postMessage('playing'), () => port.postMessage('paused'));
+      video.play().catch(error => {
+        if (done || !video.paused) return;
+        // A click on a grid with no clear audio need not grant autoplay
+        // to the restored movie in this frame. Ask here, with sound intact.
+        if (error.name === 'NotAllowedError') {
+          waiting = true;
+          playButton.hidden = false;
+        }
+        port.postMessage('paused');
+      });
     }
   });
 })();
