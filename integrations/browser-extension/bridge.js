@@ -104,6 +104,7 @@ async function showAtSource(placement, output, signal, failed, status) {
     }
     if (!closed && state === 'active-playback') idle.activity();
     if (!closed && state === 'ended') status('Private playback finished.');
+    if (!closed && state === 'refilling') status('Resuming after the seek. Keep the carrier playing.');
     if (!closed && ['paused','playing'].includes(state)) {
       status(state === 'playing' ? 'Playing in the original video position.' :
         'Ready in the original video position. Select Play there.');

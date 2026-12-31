@@ -183,9 +183,14 @@
     // verified final samples keep playing after the carrier's ended event.
     const independent=!!(slot.grid && slot.progressive && slot.follow && !slot.pair &&
       match.grid?.panels===true && match.grid.step===8 && match.grid.progressive===true);
-    const state = (jump=false) => ({independent,jump:independent && jump,exhausted:independent && video.ended,
-      time:independent ? video.currentTime : Math.max(0,video.currentTime-lead),paused:video.paused || video.ended,
-      rate:video.playbackRate,muted:video.muted,volume:video.volume});
+    const panelClock=independent ? gridPanelClock(video) : null;
+    const state = (jump=false) => {
+      const refilling=!!panelClock?.hold(jump);
+      return {independent,jump:independent && jump,exhausted:independent && video.ended,
+        time:independent ? video.currentTime : Math.max(0,video.currentTime-lead),
+        paused:video.paused || video.ended || refilling,refilling:refilling && !video.paused,
+        rate:video.playbackRate,muted:video.muted,volume:video.volume};
+    };
     const report = event => {
       if (slot?.tag !== tag) return;
       const validRoute=slot.grid ? slot.locationAtStart===location.href :
@@ -201,7 +206,9 @@
     for (const event of ['play','pause','seeked','timeupdate','volumechange','ratechange','ended'])
       video.addEventListener(event,report,{signal:events.signal});
     slot.state=state;
-    if (independent) slot.align=()=>{};
+    if (independent) slot.align=()=>{
+      if (panelClock.verified()) report();
+    };
     else if (slot.grid) {
       video.addEventListener('seeking',()=>{lead=0;},{signal:events.signal});
       slot.align=()=>{

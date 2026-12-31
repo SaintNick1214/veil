@@ -55,6 +55,29 @@ const context=vm.createContext({document:{createElement:canvas}, Uint8Array, Dat
 for (const name of ['grid-rows.js','grid-panels.js']) {
   vm.runInContext(fs.readFileSync(path.join(dir,name),'utf8'),context);
 }
+// A paused host cannot burn the read-ahead reserve. A second jump
+// replaces the target. Completion releases the hold immediately.
+const host={currentTime:9.5,ended:false};
+const clock=context.gridPanelClock(host);
+assert(!clock.hold(false));
+host.currentTime=2;
+assert(clock.hold(true));
+assert(clock.hold(false));
+host.currentTime=3.499;
+assert(clock.hold(false));
+host.currentTime=3.5;
+assert(!clock.hold(false));
+host.currentTime=1;
+assert(clock.hold(true));
+host.currentTime=0;
+assert(clock.hold(true));
+host.currentTime=1.501;
+assert(!clock.hold(false));
+assert(clock.hold(true));
+assert(clock.verified());
+assert(!clock.hold(false));
+assert(!clock.hold(true));
+assert(!clock.verified());
 function trial(lost,damage=false) {
   omitted=lost;
   corrupt=damage;

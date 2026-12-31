@@ -13,6 +13,27 @@ function gridPanelHint(rgba) {
   return true;
 }
 
+// During an in-prefix host seek, both clocks jump to the requested point.
+// Let the untouched carrier regain its lead before resuming private output.
+// Count advancing media time so a paused or buffering host cannot exhaust
+// the hold. A verified complete object needs no further optical input.
+function gridPanelClock(video) {
+  let complete=false, resumeAt=0;
+  return {
+    hold(jump) {
+      if (jump && !complete) resumeAt=video.currentTime+1.5;
+      if (video.currentTime>=resumeAt || video.ended) resumeAt=0;
+      return resumeAt>0;
+    },
+    verified() {
+      const held=resumeAt>0;
+      complete=true;
+      resumeAt=0;
+      return held;
+    },
+  };
+}
+
 // One native 1080p frame holds a rolling window of twelve panels. A panel
 // carries two ordinary Grid rows from each of four adjacent groups. Both
 // the address and CRC are transport hints. Only the private reader can

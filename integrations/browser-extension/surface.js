@@ -62,14 +62,14 @@
       port.postMessage('active-playback');
     }
   });
-  let hostControlled = false, requested = false, waiting = false, gridStream = false;
+  let hostControlled = false, requested = false, waiting = false, gridStream = false, refilling = false;
   for (const event of ['playing', 'pause', 'ended']) video.addEventListener(event, () => {
     if (event === 'playing' && !hostControlled) {
       // The native controls can start playback instead of the prompt.
       waiting = false;
       playButton.hidden = true;
     }
-    if (shown && !done) port.postMessage(event === 'pause' ? 'paused' : event);
+    if (shown && !done) port.postMessage(event === 'pause' ? (refilling ? 'refilling' : 'paused') : event);
   });
   playButton.addEventListener('click', async event => {
     if (done || !waiting || !event.isTrusted || playButton.disabled) return;
@@ -95,6 +95,7 @@
     // Carry a short optical lead through the end of Panel Grid. Host
     // play, pause, volume, rate and explicit seeks still control playback.
     const independent=gridStream && state.independent===true;
+    refilling=independent && state.refilling===true;
     if (independent && state.jump===true && !state.exhausted && Math.abs(delta)>.08)
       video.currentTime=state.time;
     if (independent && (state.exhausted || (video.ended && !state.jump))) return;
