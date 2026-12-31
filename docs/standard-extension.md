@@ -2,6 +2,9 @@
 
 **Source version 0.6.0** adds an object-only export and an optional [Panel Grid packager and reader](Panel-Grid.md) for sites that preserve the exact AV1 file. No new permission, vault migration or additional grant service is needed. A 0.5.7 browser still needs standard Grid or Watch. Use separate browser profiles for new installations and keep the existing profile and unpacked path for an upgrade.
 
+[Transcode Grid](Transcode-Grid.md) is a separate experimental delivery profile.
+The public release is on hold pending qualification on the actual host.
+
 [Install and try the toolbar](wiki/Browser-extension.md#toolbar-preview) · [Build from this checkout](../integrations/browser-extension/README.md#build-from-this-checkout) · [What has been checked](../integrations/browser-extension/TEST-MATRIX.md)
 
 The toolbar and grant instructions apply to [0.6.0](../integrations/browser-extension/README.md#install-in-a-dedicated-test-profile) and the [unsigned 0.5.7 download](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.7) for desktop Chrome and Firefox 142+. Use the toolbar to manage the vault, playback and settings. For offline sharing, [encrypt a local MP4 and export a password-protected access file](../integrations/browser-extension/LOCAL-TOOLS.md). The instructions below describe revocable sharing with a trusted HTTPS issuer.

@@ -61,6 +61,16 @@
         match.pair.origin !== pair.origin || match.pair.durationMs !== pair.durationMs)) return null;
     return match?.id === id && match.video?.isConnected && !match.video.mediaKeys ? match : null;
   }
+  // The public optical schedules have a fixed tail (five seconds for a
+  // wide HD stamp, three otherwise). Bind it to the matched Grid slot.
+  // A generic Grid, a pairing or a Panel Grid keeps the original clock.
+  function tail(match,follow,progressive,pair) {
+    const grid=match.grid;
+    if (!follow || !progressive || pair || grid?.panels!==true || grid.step!==8 ||
+        grid.progressive!==true) return 0;
+    if (grid.transcode==='wide') return 5;
+    return ['compact','stripe'].includes(grid.transcode) ? 3 : 0;
+  }
   async function stage(id,tag,pair,grid) {
     if (slot) return false;
     const match = await eligible(id,pair);
@@ -86,7 +96,7 @@
       if (!video.isConnected || !wrapper.isConnected || source() !== src ||
           video.mediaKeys || video.srcObject || video.hidden || (!clock && !video.controls) || wrapper.previousSibling !== video) close();
     });
-    slot = {id,tag,pair,plexRoute,grid,progressive,follow,locationAtStart: grid ? location.href : null,video,wrapper,watch,src,source,frame,clock,events:new AbortController(),
+    slot = {id,tag,pair,plexRoute,grid,progressive,follow,tail:tail(match,follow,progressive,pair),locationAtStart: grid ? location.href : null,video,wrapper,watch,src,source,frame,clock,events:new AbortController(),
       prior:video.style.getPropertyValue(prop),
       priority:video.style.getPropertyPriority(prop)};
     if (plexRoute) window.addEventListener('hashchange',close,{signal:slot.events.signal});
@@ -114,7 +124,7 @@
     // authenticates the movie index. Keep the live checks at commit and
     // during playback even when these initial clocks appear to match.
     if (progressive && follow && !pair && Number.isFinite(video.duration))
-      return {hostSeconds:video.duration};
+      return {hostSeconds:video.duration-slot.tail};
     return true;
   }
   async function commit(id,tag,duration) {
@@ -123,6 +133,8 @@
     const match = await eligible(id,slot.pair);
     if (slot?.tag !== tag) return false;
     if (match?.plexRoute !== slot.plexRoute || match?.video !== video || match.grid?.tag !== slot.grid || !!match.clock !== !!clock || source() !== src) {close();return false;}
+    if (slot.tail!==tail(match,slot.follow,slot.progressive,slot.pair)) {close();return false;}
+    const end=duration+slot.tail;
     const css = getComputedStyle(video), box = video.getBoundingClientRect();
     const aligned = slot.grid && clock && ['static','relative','absolute','fixed'].includes(css.position) && slot.locationAtStart===location.href;
     if ((!aligned && !['static','relative'].includes(css.position)) || (!clock && !video.controls) ||
@@ -151,7 +163,7 @@
     } else if (clock) {
       // The original video remains the source of Jellyfin's native timing
       // and transport controls. Keep its rectangle and all OSD layers intact.
-      if (!Number.isFinite(duration) || Math.abs(video.duration-duration) > .25) {
+      if (!Number.isFinite(duration) || Math.abs(video.duration-end) > .25) {
         close();return false;
       }
       wrapper.style.cssText='position:absolute;inset:0;pointer-events:none;padding:0;margin:0;border:0';
@@ -192,7 +204,7 @@
     const state = (jump=false) => {
       const refilling=!!panelClock?.hold(jump);
       return {independent,jump:independent && jump,exhausted:independent && video.ended,
-        time:independent ? video.currentTime : Math.max(0,video.currentTime-lead),
+        time:independent ? Math.min(duration,video.currentTime) : Math.max(0,video.currentTime-lead),
         paused:video.paused || video.ended || refilling,refilling:refilling && !video.paused,
         rate:video.playbackRate,muted:video.muted,volume:video.volume};
     };
@@ -205,7 +217,7 @@
       const a=video.getBoundingClientRect(),b=frame.getBoundingClientRect();
       if (!a.width || !a.height || ['x','y','width','height'].some(k=>Math.abs(a[k]-b[k])>.5)) return close();
       if (source() !== src || video.mediaKeys || video.srcObject || (video.ended && !slot.grid) ||
-          !Number.isFinite(video.duration) || Math.abs(video.duration-duration) > .25) return close();
+          !Number.isFinite(video.duration) || Math.abs(video.duration-end) > .25) return close();
       ext.runtime.sendMessage({type:'surface-clock',tag,state:state(event?.type==='seeked')}).catch(close);
     };
     for (const event of ['play','pause','seeked','timeupdate','volumechange','ratechange','ended'])

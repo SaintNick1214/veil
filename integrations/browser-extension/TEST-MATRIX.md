@@ -5,10 +5,10 @@
 [Start with eight seconds of Orbit](../../docs/Panel-Grid.md) · [Encrypt and recover](LOCAL-TOOLS.md) · [Permissions and privacy](PRIVACY.md)
 
 The scope is the unsigned desktop extension and a separate, optional
-Panel Grid source package. Use the ordinary Grid exports for older Grid
+source package for Panel Grid and [Transcode Grid](../../docs/Transcode-Grid.md). Use the ordinary Grid exports for older Grid
 readers. Use Panel Grid only on an origin that delivers the original
 AV1 MP4 intact. Site permission, vault access and record authentication
-apply to both paths.
+apply to every path.
 
 ### Local original-file playback
 

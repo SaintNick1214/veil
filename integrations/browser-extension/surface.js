@@ -165,7 +165,10 @@
           // Host playback can pause for a browser Play gesture. Have a
           // playable prefix before handing control to that gesture, even
           // if no further optical record can arrive until playback resumes.
-          const needed=Math.min(message.panels ? .90 : message.singleLayer ? 3 : .5,Math.max(0,video.duration-.1));
+          // Transcode Grid sends adjacent groups together. Aim for two
+          // playable quarter-second batches before starting its private clock.
+          const target=message.panels ? (message.transcode===true ? .48 : .90) : message.singleLayer ? 3 : .5;
+          const needed=Math.min(target,Math.max(0,video.duration-.1));
           if (video.readyState<3 || !video.buffered.length || video.buffered.end(0)<needed) {
             setTimeout(ready,message.panels ? 12 : 50);
             return;

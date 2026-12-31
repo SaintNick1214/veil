@@ -21,6 +21,18 @@ export function panelFits(objectSize, durationMs) {
   return tick + 25 <= Math.ceil(durationMs * 60 / 1000);
 }
 
+// The local companion counts the staggered pairs again before writing.
+// A data-rate fit alone cannot predict a site's re-encoding.
+export function transcodeProfile(objectSize, durationMs) {
+  if (!Number.isSafeInteger(objectSize) || objectSize<=2*stride || objectSize>2**31+2**20 ||
+      !Number.isSafeInteger(durationMs) || durationMs<1 || durationMs>limitSeconds*1000) return null;
+  const groups=Math.ceil((objectSize+16)/stride);
+  const updates=17+Math.floor((groups-2)/2)*13+(groups%2)*5;
+  if (updates*3<=Math.ceil(durationMs*30/1000)) return 'hd';
+  if (updates*2+8<=Math.ceil(durationMs*60/1000)) return 'hd60';
+  return null;
+}
+
 export function presentation(objectSize, duration) {
   if (!Number.isSafeInteger(objectSize) || objectSize <= 552 || objectSize > 0xffffffff ||
       !Number.isFinite(duration) || duration <= 0 || duration > limitSeconds) throw Error('Invalid Grid size or duration');

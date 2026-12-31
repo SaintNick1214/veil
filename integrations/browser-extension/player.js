@@ -134,7 +134,7 @@ async function selectSource(tabId, origin, signal, automatic) {
   closeMovie();
   source = {id, origin, tabId, detected:!!id, signal};
   if (signal === 'panel-size') {
-    statusText('Unsupported VEIL rendition. Play the original 1080p Panel Grid file from the beginning. Resizing or re-encoding can damage the data.');
+    statusText('Unsupported VEIL rendition. Select the original video quality and restart at zero. Panel Grid needs the original 1080p file. A resized or re-encoded copy can lose data.');
   } else if (signal === 'partial') {
     statusText('The first group is missing. Play from the beginning and keep the video visible.');
   } else if (signal === 'multiple') {

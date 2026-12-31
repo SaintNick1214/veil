@@ -33,7 +33,7 @@ def package(root):
     with zipfile.ZipFile(first) as z:
         assert z.testzip() is None
         assert set(z.namelist()) == {
-            "panel_grid.py", "fec.py", "docs/Panel-Grid.md", "THIRD_PARTY.md",
+            "panel_grid.py", "transcode_grid.py", "fec.py", "docs/Panel-Grid.md", "docs/Transcode-Grid.md", "THIRD_PARTY.md",
             "VEIL-license.txt", "VEIL-scope.txt", "INPUTS-SHA256SUMS.txt",
         }
         for line in z.read("INPUTS-SHA256SUMS.txt").decode().splitlines():
@@ -49,7 +49,7 @@ def package(root):
             names.add(name)
             assert (ROOT / name).read_bytes() == z.read(name)
             assert hashlib.sha256(z.read(name)).hexdigest() == expected
-        assert names == {"panel_grid.py", "fec.py", "docs/Panel-Grid.md"}
+        assert names == {"panel_grid.py", "transcode_grid.py", "fec.py", "docs/Panel-Grid.md", "docs/Transcode-Grid.md"}
 
 
 def boundaries(root):

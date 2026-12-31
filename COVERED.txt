@@ -3,7 +3,7 @@ Licensor — Saint Nick LLC. Created by Nicholas Geil.
 Only original portions controlled by the Licensor are designated.
 The VEIL 6.2.0 schedule is the version of this file at tag v6.2.0.
 Subsequent entries do not change that release or previous grants.
-For Browser Extension 0.6.0 and its optional Panel Grid source, see
+For Browser Extension 0.6.0 and its optional Grid writer source, see
 each package's VEIL-license.txt and VEIL-scope.txt for exact source
 digests and distributed forms under tag browser-extension-v0.6.0.
 Prior packages including 0.5.7 keep their own notices and schedules.
@@ -66,6 +66,7 @@ docs/HOSTING.md
 docs/OBJECTS.md
 docs/Panel-Grid.md
 docs/QUICKSTART.md
+docs/Transcode-Grid.md
 docs/admin.md
 docs/byte-watch.md
 docs/compatibility.md
@@ -151,10 +152,12 @@ integrations/browser-extension/browsers.py
 integrations/browser-extension/build.py
 integrations/browser-extension/detect.js
 integrations/browser-extension/grid-frames.js
+integrations/browser-extension/grid-optical.js
 integrations/browser-extension/grid-panels.js
 integrations/browser-extension/grid-reader.js
 integrations/browser-extension/grid-records.js
 integrations/browser-extension/grid-repair.js
+integrations/browser-extension/grid-transcode.js
 integrations/browser-extension/icons/128.png
 integrations/browser-extension/icons/16.png
 integrations/browser-extension/icons/32.png
@@ -371,10 +374,13 @@ tests/stream_connection.py
 tests/temp_readers.py
 tests/tls_watch.py
 tests/toolbar_browser.py
+tests/transcode_checks.py
+tests/transcode_rows.mjs
 tests/upgrade.py
 tests/vault.py
 tests/watch_toolbar.py
 tests/wiki_export.py
+transcode_grid.py
 transport.py
 viewer/__init__.py
 viewer/build.py

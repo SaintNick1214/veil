@@ -24,6 +24,10 @@ In Chrome for Testing, open **Manage extensions**, enable developer mode and **L
 
 For Watch or a host that preserves an unchanged 1080p AV1 file, select **Save only the encrypted object and access file**. Download the .odrb and .veilkey separately. The extension shows the exact duration argument for the optional [Panel Grid script and eight-second Orbit walkthrough](../../docs/Panel-Grid.md). It warns if the movie cannot fit at its current bitrate. The script requires separate local tools. The extension makes no native connection to it. Leave the option clear if you want the two standard Grid MP4s.
 
+For a transcode test, use the [Transcode Grid instructions](../../docs/Transcode-Grid.md).
+The extension checks the data budget and suggests a profile for compatible
+objects. It does not upload the carrier or contact a video service.
+
 ### Where the sound goes
 
 VEIL encrypts the original file byte for byte, including its AAC track. An ordinary player shows a grid without sound because the public MP4 has no exposed soundtrack. Both the 20 fps and 8 fps copies restore the original picture and sound for an authorized viewer. A source without an audio track stays that way.

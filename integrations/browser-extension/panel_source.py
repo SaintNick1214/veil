@@ -1,4 +1,4 @@
-"""Package the optional, local Panel Grid command as source only."""
+"""Package both optional local Grid commands as source only."""
 import argparse
 from codecs import BOM_UTF8
 import hashlib
@@ -15,9 +15,9 @@ def sha(data):
 def package(folder):
     """Keep the source schedule independent of the extension and desktop."""
     sources = {name: (ROOT / name).read_bytes() for name in
-               ("panel_grid.py", "fec.py", "docs/Panel-Grid.md")}
+               ("panel_grid.py", "transcode_grid.py", "fec.py", "docs/Panel-Grid.md", "docs/Transcode-Grid.md")}
     schedule = (
-        f"VEIL Panel Grid {VERSION} | VEIL Personal Use License 1.0\n"
+        f"VEIL Panel Grid and Transcode Grid {VERSION} | VEIL Personal Use License 1.0\n"
         "Licensor - Saint Nick LLC. Created by Nicholas Geil.\n"
         "Source repository - https://github.com/SaintNick1214/veil\n\n"
         "Only the original portions of the following files are covered, to the\n"
@@ -34,7 +34,7 @@ def package(folder):
     if not marker:
         raise ValueError("Missing license release paragraph.")
     reference = (
-        f"This license is effective upon publication of VEIL Panel Grid {VERSION}\n"
+        f"This license is effective upon publication of VEIL Panel Grid and Transcode Grid {VERSION}\n"
         f"by the Licensor under tag browser-extension-v{VERSION}. The release is identified\n"
         "by the source file paths and SHA-256 digests in the attached schedule,\n"
         "also included as VEIL-scope.txt in the companion source package.\n"

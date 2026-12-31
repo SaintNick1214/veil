@@ -10,6 +10,13 @@ Choose **Encrypt video** to protect the complete MP4 on this device. The picker 
 
 [Try Orbit with a local file host](../../docs/Panel-Grid.md). For a same-duration carrier use **Encrypt video → Save only the encrypted object and access file** and run the independent Panel Grid script. Only the encrypted object and original duration go into the script. The new reader requires a pristine 1080p AV1 delivery path. Use standard Grid for older readers. A lossy service, including YouTube, can discard the data at every quality setting.
 
+## Transcode Grid under test
+
+[Package a Transcode Grid](../../docs/Transcode-Grid.md) from the same local
+encrypted export. Its separate versioned profiles add optical error correction.
+The extension uses the same vault and authenticated reader. Actual host quality
+and playback must be verified before release.
+
 ## Build from this checkout
 
 Use this checkout, Python 3.12+, Node 24 and npm. The unsigned release uses a versioned background worker so Chrome loads updated code in existing test profiles. From the repository root, use a new output directory.
@@ -23,7 +30,7 @@ python3 tests/standard_packages.py
 
 Both generated files should report `OK`. Use the [published 0.5.7 checksums](https://github.com/SaintNick1214/veil/releases/download/browser-extension-v0.5.7/SHA256SUMS.txt) only for that release. Local 0.6.0 builds have their own checksums. Add `--reviewer-source` to build the matching reviewer ZIP and include its checksum. The default build and `--standard` produce the same browser packages. Each includes `VEIL-license.txt`, `VEIL-scope.txt` and the independent upstream notices. The optional `veil-import.html` is outside both archives. Building it does not deploy a website.
 
-To build the separate Panel Grid source ZIP, run
+To build the companion ZIP containing both Grid writers, run
 `python3 integrations/browser-extension/panel_source.py build/standard` once
 in this checkout. It prints the companion checksum. The extension
 builder's checksum file covers only the archives it creates.

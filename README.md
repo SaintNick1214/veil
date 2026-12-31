@@ -36,7 +36,7 @@ The unsigned extension can [encrypt a local MP4](integrations/browser-extension/
 
 ### Browser extension 0.6.0
 
-Find `browser-extension-v0.6.0` on the [releases page](https://github.com/SaintNick1214/veil/releases) when published. Choose the Chrome review ZIP or Firefox review XPI. Verify the download against that release's `SHA256SUMS.txt`. The developer packages require a manual install. The optional Panel Grid source ZIP is separate.
+Find `browser-extension-v0.6.0` on the [releases page](https://github.com/SaintNick1214/veil/releases) when published. Choose the Chrome review ZIP or Firefox review XPI. Verify the download against that release's `SHA256SUMS.txt`. The developer packages require a manual install. The separate companion ZIP includes Panel Grid and the experimental [Transcode Grid](docs/Transcode-Grid.md) writer.
 
 [Build 0.6.0](integrations/browser-extension/README.md#build-from-this-checkout) and try the [eight-second Orbit example](docs/Panel-Grid.md). Standard Grid keeps its 20 and 8 fps MP4 options, including the original audio inside the encrypted records. The optional Panel Grid script can match the original duration on a host that preserves the 1080p AV1 carrier. A transcoder can destroy the payload even at full resolution. See the [verification matrix](integrations/browser-extension/TEST-MATRIX.md) before choosing a format. The [0.5.7 developer packages](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.7) support standard Grid only.
 

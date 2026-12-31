@@ -34,10 +34,10 @@ VEIL-license.txt and VEIL-scope.txt identify this extension's original
 portions. The desktop and Watch references here concern separate packages.
 Earlier releases keep their own notices.
 
-## Optional Panel Grid source package
+## Optional Panel Grid and Transcode Grid source package
 
-The companion script reads a local encrypted object and writes a silent
-AV1 carrier. It uses separately installed Python, NumPy, the libaom
+The companion scripts read a local encrypted object and write a silent
+AV1 carrier. They use separately installed Python, NumPy, the libaom
 aomenc command and FFmpeg. Their upstream licenses and any applicable
 codec rights remain separate. No executable, codec, library, font,
 third-party service, original movie or viewing key is bundled with

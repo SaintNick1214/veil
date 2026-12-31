@@ -180,6 +180,8 @@ def verify():
                     "grid-rows.js",
                     "grid-repair.js",
                     "grid-panels.js",
+                    "grid-optical.js",
+                    "grid-transcode.js",
                     "grid-frames.js",
                     "placement.js",
                     "observe.js",

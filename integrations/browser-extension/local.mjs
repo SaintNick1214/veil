@@ -1,5 +1,5 @@
 import {indexOfMovie} from './stream.mjs';
-import {fps, slowFps, limitSeconds, presentation, panelFits, stride, rows, repairFrames} from './local-timing.mjs';
+import {fps, slowFps, limitSeconds, presentation, panelFits, transcodeProfile, stride, rows, repairFrames} from './local-timing.mjs';
 import {ACCESS_SIZE, MAX_INPUT, LocalError, checkPassword, objectSize} from './local-crypto.mjs';
 
 if (window.top !== window) throw Error('Top-level tools only');
@@ -98,10 +98,17 @@ function download(id, blob, suffix) {
 }
 function panelInstructions(size, duration) {
   const ms = Math.round(duration * 1000);
-  if (!panelFits(size, ms))
-    return 'This movie does not fit Panel Grid at its original duration. Use Watch or export a lower bitrate MP4.';
-  return 'For hosts that preserve the original 1080p AV1 file, use the separate Panel Grid script with ' +
-    '--duration-ms ' + ms + '. Keep the same access file.';
+  const profile=transcodeProfile(size,ms);
+  const direct=panelFits(size,ms);
+  if (!direct && !profile)
+    return 'This movie does not fit the timed Grid profiles. Use Watch or export a lower bitrate MP4.';
+  const command=' --duration-ms '+ms;
+  const choices=[];
+  if (direct) choices.push('For a host that preserves the original file, use panel_grid.py'+command+'.');
+  if (profile) choices.push('For a transcode test, use transcode_grid.py --profile '+profile+command+
+    '. Check playback at full quality before sharing.');
+  else if (size>2*stride) choices.push('Transcode Grid needs a lower bitrate for this duration.');
+  return choices.join(' ')+' Run the script locally. Keep the access file private.';
 }
 function finished(message) {
   if (!pending || pending.id !== message.saved) return;
@@ -179,7 +186,7 @@ function timingHint() {
   $('timing').textContent = action !== 'create' ? '' : $('object-only').checked ?
     'Skip both Grid MP4 downloads. ' + (selection ?
       panelInstructions(objectSize(selection.file.size), selection.duration) :
-      'Panel Grid requires a separate local script.') : selection?.timing || '';
+      'Grid packaging uses a separate local script.') : selection?.timing || '';
 }
 $('object-only').onchange = timingHint;
 $('input').onchange = async () => {

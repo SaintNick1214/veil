@@ -7,6 +7,10 @@ needs no second host or running issuer. The visible carrier discloses its
 duration, approximate data volume, public movie ID and the fact that it is
 a VEIL video. Keep the source, the access file and its password private.
 
+For a service that changes pixels, see the separate experimental
+[Transcode Grid profiles](Transcode-Grid.md). This walkthrough uses
+the original-file path.
+
 ## Start with the eight-second Orbit clip
 
 1. Install the unsigned extension in a disposable desktop profile. Extract
@@ -19,7 +23,7 @@ a VEIL video. Keep the source, the access file and its password private.
    picture is 1280×720 with AAC audio. Only the carrier is 1080p.
 3. Create or unlock a vault from the VEIL toolbar. Choose **Encrypt video**
    and select Orbit. Check **Save only the encrypted object and access
-   file for Watch or Panel Grid**. Confirm the separate video password.
+   file for Watch or local Grid packaging**. Confirm the separate video password.
    Download both files before closing the tab.
 4. Put a copy of the encrypted object in the folder with `panel_grid.py`
    and name the copy `movie.odrb`. Keep the `.veilkey` elsewhere. The
