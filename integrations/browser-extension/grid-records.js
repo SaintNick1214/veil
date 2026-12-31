@@ -142,7 +142,7 @@ async function streamRendered(placement,signal,access) {
   // Like the existing delivery marks, this stays in the current private
   // session. prepareGridStream has authenticated the first record here.
   proof.firstRecord=performance.timeOrigin+performance.now();
-  statusText('First record verified. Checking the rest of the movie…');
+  statusText('First record verified. Buffering the movie and checking the remaining records. Keep the carrier playing.');
   const finish=async()=>{
     const original=await output.verify();
     const {sha256}=veilHashes;
@@ -165,8 +165,10 @@ async function streamRendered(placement,signal,access) {
   });
   if (!await Vault.current() || !await siteEnabled(origin)) throw Error();
   signal.throwIfAborted();
-  await showAtSource(placement,output,signal,()=>{
-    if (!signal.aborted) fail('The private streaming session closed.');
+  await showAtSource(placement,output,signal,category=>{
+    if (!signal.aborted) fail(category==='CarrierDurationError' ?
+      'The carrier is longer than the movie. This site needs matching durations. Open the original carrier on an HTML page with standard video controls.' :
+      'The private streaming session closed.');
   },statusText);
   signal.throwIfAborted();
   performance.mark('veil-grid-placed');

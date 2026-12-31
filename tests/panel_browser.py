@@ -103,15 +103,24 @@ def upgrade(name, binary, previous, packages, root):
     print(name, "PASS 0.5.7 generated key preserved through upgrade, reauthenticated and re-masked", flush=True)
 
 
-def unsupported(d, name, movie, folder):
-    """A resize must never place a private player or claim verification."""
-    directory = folder / "resized"
+def unsupported(d, name, movie, folder, *, overrun=False):
+    """A resized file or overlong host clock must not expose private playback."""
+    directory = folder / ("longer" if overrun else "resized")
     directory.mkdir()
-    subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-n", "-i", movie, "-t", "5",
-                    "-vf", "scale=1280:720", "-threads", "2", "-an", "-c:v", "libx264",
-                    "-preset", "veryfast", "-crf", "25", directory / "movie.mp4"], check=True)
+    if overrun:
+        # The intact opening can authenticate. A longer custom player
+        # must still be refused before its private surface becomes visible.
+        args = ["-stream_loop", "1", "-i", movie, "-t", "12", "-c:v", "copy",
+                "-movflags", "+faststart"]
+        controls, width, message = "", 1920, "The carrier is longer than the movie"
+    else:
+        args = ["-i", movie, "-t", "5", "-vf", "scale=1280:720", "-threads", "2",
+                "-c:v", "libx264", "-preset", "veryfast", "-crf", "25"]
+        controls, width, message = "controls", 1280, "Unsupported VEIL rendition"
+    subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-n", *args,
+                    "-an", directory / "movie.mp4"], check=True)
     (directory / "index.html").write_text(
-        '<video controls src="movie.mp4" width="640"></video>'
+        f'<video {controls} src="movie.mp4" width="640"></video>'
         '<button id="go" onclick="document.querySelector(\'video\').play()">Play</button>'
     )
 
@@ -126,30 +135,30 @@ def unsupported(d, name, movie, folder):
             try:
                 super().copyfile(source, outputfile)
             except (BrokenPipeError, ConnectionResetError):
-                # The test closes the downscaled tab while it is still playing.
+                # The test closes the tab while its public video is still playing.
                 pass
     control = d.current_window_handle
     with ui.running(ThreadingHTTPServer(("127.0.0.1", 0), Public)) as site:
         d.switch_to.new_window("tab")
         d.get(site + "/")
         d.find_element(By.ID, "go").click()
-        ui.wait(d, lambda: d.execute_script("return document.querySelector('video').currentTime>1.6"))
-        assert d.execute_script("""
+        ui.wait(d, lambda: d.execute_script("""
           const v=document.querySelector('video');
-          return v.videoWidth===1280 && v.videoHeight===720 && !v.paused &&
+          return v.videoWidth===arguments[0] && v.currentTime>2.3 &&
+            (!arguments[1] || v.duration>11) && !v.paused &&
             !document.querySelector('video + div') && frames.length===0;
-        """)
+        """, width, overrun), 7)
         d.switch_to.window(control)
         ui.open_action(d, name)
         ui.wait(d, lambda: ui.popup(d, """
           return view.request('state').then(({model:{playback:p}})=>
-            !p.active && !p.id && !p.proof && el('status').textContent.includes('Unsupported VEIL rendition'));
-        """), 6)
+            !p.active && (!!p.id===arguments[0]) && !p.proof && el('status').textContent.includes(arguments[1]));
+        """, overrun, message), 6)
         ui.close_action(d)
         d.switch_to.window(next(h for h in d.window_handles if h != control))
         d.close()
         d.switch_to.window(control)
-    print(name, "PASS resized 720p file identified as unsupported, no playback or authenticated ID", flush=True)
+    print(name, "PASS", message, "without private playback", flush=True)
 
 
 def ending(d):
@@ -213,6 +222,7 @@ def run(name, packages, previous, command):
             ui.create_vault(d, secrets.token_urlsafe(20))
             ui.import_access(d, name, access, video_password, key, root)
             unsupported(d, name, movie, root)
+            unsupported(d, name, movie, root, overrun=True)
             ui.playback(d, name, movie, 1280, 1, source, obj, observe=ending)
 
 

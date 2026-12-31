@@ -112,6 +112,11 @@ export async function streamMovie(video,descriptor,read,signal,urls,onError,pane
   const slice=sourceReader(descriptor,read,signal);
   const {file,tracks,init,duration}=await indexOfMovie(slice,descriptor.size);
   signal.throwIfAborted();
+  // A custom player's controls require equal clocks. Its duration may
+  // still grow as fragments arrive, so only reject an overrun early.
+  // This is a denial hint. It never authorizes placement.
+  if (descriptor.grid && Number.isFinite(descriptor.hostSeconds) && descriptor.hostSeconds>duration+.25)
+    throw new DOMException('Incompatible carrier duration','CarrierDurationError');
   const source=new MediaSource();
   const url=URL.createObjectURL(source);
   urls.push(url);

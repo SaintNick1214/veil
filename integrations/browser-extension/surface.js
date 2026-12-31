@@ -18,7 +18,8 @@
   function streamingFailure(err) {
     if (done) return;
     // Report only a bounded failure category within the private extension.
-    const category = ['NotSupportedError','QuotaExceededError','InvalidStateError','TypeError','RangeError'].includes(err?.name) ? err.name : 'MediaError';
+    const category = ['NotSupportedError','QuotaExceededError','InvalidStateError',
+      'TypeError','RangeError','CarrierDurationError'].includes(err?.name) ? err.name : 'MediaError';
     controller.abort();
     port.postMessage({type:'stream-failure',category});
   }

@@ -85,7 +85,9 @@ async function showAtSource(placement, output, signal, failed, status) {
       finally {busy=false;}
     });
   }
-  const reply = await send({type:'end',mime:output.movie?.type || 'video/mp4',stream:output.stream,
+  const stream=output.stream?.grid && Number.isFinite(staged.hostSeconds) ?
+    {...output.stream,hostSeconds:staged.hostSeconds} : output.stream;
+  const reply = await send({type:'end',mime:output.movie?.type || 'video/mp4',stream,
     singleLayer:placement.grid?.step===8,
     panels:placement.grid?.panels===true && placement.grid?.step===8 && placement.grid?.progressive===true});
   if (reply?.type !== 'ready' || closed || !await siteEnabled(origin)) throw Error();

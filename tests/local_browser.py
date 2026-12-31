@@ -337,7 +337,12 @@ def playback(d, name, movie, width, rate, source, encrypted, hardware=False, *, 
     class Host(Handler):
         def do_GET(self):
             if self.path == "/movie.mp4":
-                return self.file(movie, "video/mp4")
+                try:
+                    return self.file(movie, "video/mp4")
+                except (BrokenPipeError, ConnectionResetError):
+                    # Chromium can cancel an initial preload and issue a new
+                    # range request. Playback and both digests must still pass.
+                    return
             if self.path != "/":
                 return self.empty(404)
             data = b"""<!doctype html><meta charset="utf-8">

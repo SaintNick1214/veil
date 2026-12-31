@@ -110,6 +110,11 @@
     }
     video.after(wrapper);
     watch.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src','hidden','controls']});
+    // The private reader can reject an overlong carrier as soon as it
+    // authenticates the movie index. Keep the live checks at commit and
+    // during playback even when these initial clocks appear to match.
+    if (progressive && follow && !pair && Number.isFinite(video.duration))
+      return {hostSeconds:video.duration};
     return true;
   }
   async function commit(id,tag,duration) {
