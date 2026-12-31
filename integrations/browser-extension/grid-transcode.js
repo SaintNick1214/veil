@@ -56,20 +56,64 @@ function gridTranscodeReader(video,submit,hint) {
     if (!phase) return pixels;
     try { return gridOpticalPhase(pixels); } finally {pixels.fill(0);}
   }
-  function probe(pitch) {
+  // A damaged marker can explain why an authorized video stayed public.
+  // Require four distinct, changing checksum fields with the same strong
+  // fixed prefix. This can only request a warning. Neither the address nor
+  // any row is derived from these samples, even on a near-perfect match.
+  const hints=new Map();
+  function observePrefix(pixels,pitch) {
+    if (video.paused || video.seeking || !Number.isFinite(video.currentTime)) return;
+    const bit=i=>{
+      const j=i*16+5;
+      return (pixels[j]+pixels[j+4]+pixels[j+2048]+pixels[j+2052])/4;
+    };
+    // Compact, wide, UHD and an earlier high-density experimental carrier.
+    for (const word of [0x05010401,0x05020401,0x050204d1,0x10010001]) {
+      const expect=i=>((i<32?0x564c5332:word)>>>(31-(i&31)))&1;
+      let hi=0,lo=0,n=0;
+      for (let i=0;i<64;i++) {
+        if (expect(i)) {hi+=bit(i);n++;} else lo+=bit(i);
+      }
+      hi/=n;
+      lo/=(64-n);
+      if (hi-lo<42) continue;
+      const threshold=(hi+lo)/2;
+      let errors=0;
+      for (let i=0;i<64;i++) errors+=Number(bit(i)>threshold)^expect(i);
+      if (errors>5) continue;
+      let crc=0;
+      for (let i=96;i<128;i++) crc=(crc<<1)|Number(bit(i)>threshold);
+      const at=video.currentTime;
+      let state=hints.get(pitch);
+      if (!state || state.word!==word || at<state.start || at-state.start>8) {
+        state={word,start:at,last:-1,seen:new Set()};
+        hints.set(pitch,state);
+      }
+      if (at-state.last<.024 || state.seen.has(crc)) return;
+      state.last=at;
+      if (state.seen.size<4) state.seen.add(crc);
+      if (state.seen.size===4 && at-state.start>=.28) hint();
+      return;
+    }
+  }
+  function probe(pitch,track=false) {
     const head=crop(pitch,2);
-    try { return gridTranscodeStamp(head); } finally {head.fill(0);}
+    try {
+      const mark=gridTranscodeStamp(head);
+      if (track && !mark) observePrefix(head,pitch);
+      return mark;
+    } finally {head.fill(0);}
   }
   function detect() {
     const w=video.videoWidth,h=video.videoHeight;
     if (profile && profile.width===w && profile.height===h) return profile;
-    if (w*9!==h*16 || h<360 || h>2160 || video.duration<3) return null;
+    if (Math.abs(w-h*16/9)>1 || h<240 || h>2160 || video.duration<3) return null;
     // Header-only probes at smaller pitches can suggest restarting at
     // native resolution. They never authorize a stream or produce data.
     for (const pitch of [1,2]) {
       const actual=pitch*h/1080;
       if (actual>2 || actual*512>w || actual*162>h) continue;
-      const mark=probe(actual);
+      const mark=probe(actual,!profile);
       if (!mark) continue;
       const hd=mark.version===1 && mark.pitch===pitch &&
         (h===1080 || (pitch===2 && h===720));
@@ -178,6 +222,7 @@ function gridTranscodeReader(video,submit,hint) {
   }
   function clear() {
     closed=true;
+    hints.clear();
     stripe?.clear();
     decoder?.clear();
     if (canvas) canvas.width=0;

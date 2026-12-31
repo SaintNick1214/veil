@@ -87,3 +87,36 @@ run('uhd',{omit:4});
 run('hd',{damage:'stamp',onlyFirst:true});
 run('hd',{damage:'noise',onlyFirst:true});
 run('hd',{scaled:true,onlyFirst:true});
+
+// A damaged checksum may explain a failed rendition but cannot deliver
+// a single row. Require a changing checksum field over advancing video.
+function markerTest(changing,legacy,unrelated) {
+  const video={videoWidth:1920,videoHeight:1080,duration:60,currentTime:0,paused:false};
+  let hints=0;
+  const reader=context.gridTranscodeReader(video,()=>assert.fail('Hint delivered a row'),()=>{hints++;});
+  const data=fs.readFileSync(path.join(fixture,'hd.bin'));
+  for (let i=0;i<6;i++) {
+    const start=(changing?i:0)*pitchBytes;
+    const source=Buffer.from(data.subarray(start,start+pitchBytes));
+    if (legacy || unrelated) {
+      for (let y=0;y<2;y++) {
+        for (let bit=0;bit<32;bit++) {
+          const p=512*y+4*(32+bit);
+          source.fill(((0x10010001>>>(31-bit))&1)?224:32,p,p+4);
+        }
+        if (unrelated) source.fill(128,512*y,512*y+128);
+      }
+    }
+    crop={pitch:1,source};
+    fault='stamp';
+    video.currentTime=.15*i;
+    reader.read();
+    if (i<3) assert.equal(hints,0);
+  }
+  reader.clear();
+  return hints>0;
+}
+assert(!markerTest(false,false,false));
+assert(!markerTest(true,false,true));
+assert(markerTest(true,false,false));
+assert(markerTest(true,true,false));
