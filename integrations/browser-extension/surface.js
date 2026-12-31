@@ -92,7 +92,13 @@
     video.muted=!!state.muted;
     video.playbackRate=state.rate;
     const delta = state.time-video.currentTime;
-    if (Math.abs(delta)>.35) {
+    // Carry a short optical lead through the end of Panel Grid. Host
+    // play, pause, volume, rate and explicit seeks still control playback.
+    const independent=gridStream && state.independent===true;
+    if (independent && state.jump===true && !state.exhausted && Math.abs(delta)>.08)
+      video.currentTime=state.time;
+    if (independent && (state.exhausted || (video.ended && !state.jump))) return;
+    if (!independent && Math.abs(delta)>.35) {
       // A host clock may lead a progressive record by a fraction of a
       // second. Repeated seeks into that gap stall the decoder. Only jump
       // straight back into already buffered samples, or follow a real seek.
@@ -157,9 +163,9 @@
           // Host playback can pause for a browser Play gesture. Have a
           // playable prefix before handing control to that gesture, even
           // if no further optical record can arrive until playback resumes.
-          const needed=Math.min(message.singleLayer ? 3 : .5,Math.max(0,video.duration-.1));
+          const needed=Math.min(message.panels ? .90 : message.singleLayer ? 3 : .5,Math.max(0,video.duration-.1));
           if (video.readyState<3 || !video.buffered.length || video.buffered.end(0)<needed) {
-            setTimeout(ready,50);
+            setTimeout(ready,message.panels ? 12 : 50);
             return;
           }
         }
@@ -169,7 +175,7 @@
       if (message.stream) {
         gridStream=!!message.stream.grid;
         import('./stream.mjs').then(({streamMovie})=>
-          streamMovie(video,message.stream,read,controller.signal,urls,streamingFailure)
+          streamMovie(video,message.stream,read,controller.signal,urls,streamingFailure,message.panels===true)
         ).catch(streamingFailure);
       } else {
         video.src = media(0,message.mime);

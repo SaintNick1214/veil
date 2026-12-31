@@ -6,6 +6,21 @@
 export const width = 4038, rows = 24, repairFrames = 2, count = rows + repairFrames, stride = rows * width;
 export const fps = 20, slowFps = 8, limitSeconds = 36000;
 
+// Mirror panel_grid.layout. The CLI rechecks the actual .odrb size.
+// Allow a final recovery window before the last displayed frame.
+export function panelFits(objectSize, durationMs) {
+  const groups = Math.ceil((objectSize + 16) / stride);
+  const updates = Math.ceil(groups / 4) * 13;
+  if (!Number.isSafeInteger(objectSize) || objectSize <= 552 || objectSize > 2 ** 31 + 2 ** 20 ||
+      !Number.isSafeInteger(durationMs) || durationMs < 1 || durationMs > limitSeconds * 1000 ||
+      updates > 65536) return false;
+  const last = updates - 1;
+  const tail = last - 169;
+  const tick = last < 169 ? 14 + Math.floor(25 * last / 13) :
+    (1 + Math.floor(tail / 176)) * 360 + Math.floor(25 * (tail % 176) / 13);
+  return tick + 25 <= Math.ceil(durationMs * 60 / 1000);
+}
+
 export function presentation(objectSize, duration) {
   if (!Number.isSafeInteger(objectSize) || objectSize <= 552 || objectSize > 0xffffffff ||
       !Number.isFinite(duration) || duration <= 0 || duration > limitSeconds) throw Error('Invalid Grid size or duration');

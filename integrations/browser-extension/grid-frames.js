@@ -66,6 +66,11 @@ function startGridObserver(config, signal, report, rescan) {
       s.route===location.href && !s.video.seeking && single()===s.video &&
       localSource(s.video)===s.src);
   }
+  function panelHint() {
+    const s=current;
+    return !!(s?.panelHint && !s.layout && !s.stopped && s.route===location.href &&
+      !s.video.seeking && single()===s.video && localSource(s.video)===s.src);
+  }
   function pending() {
     if (current && !current.layout && current.misses>=12 && !current.soft.suspected()) return false;
     if (current?.notified || (current && !current.stopped)) return true;
@@ -82,6 +87,7 @@ function startGridObserver(config, signal, report, rescan) {
     s.groups.clear();
     s.fine.clear();
     s.soft.clear();
+    s.panelReader?.clear();
     s.ctx.canvas.width = 0;
     if (!s.notified) rescan();
   }
@@ -116,6 +122,7 @@ function startGridObserver(config, signal, report, rescan) {
     const tag = Array.from(crypto.getRandomValues(new Uint8Array(18)),
       n => n.toString(16).padStart(2,'0')).join('');
     s.grid = {tag,size,blocks,step:s.layout.step};
+    if (s.panels) s.grid.panels=true;
     if (config.progressive && size>2*24*4038 &&
         (s.video.controls || clockLayout(s.video))) s.grid.progressive=true;
   }
@@ -332,9 +339,33 @@ function startGridObserver(config, signal, report, rescan) {
       // A short initial probe backs off for ordinary playback. This lets
       // a single-page player reuse its element without a new load event.
       s.probed=performance.now();
+      if (config.standard && config.progressive && (!s.layout || s.panels)) {
+        s.panelReader??=gridPanelReader(v,(row,index)=>{
+          // Never accumulate distant, unauthenticated groups behind a
+          // gap. Keep the existing pre-connection and erasure limits.
+          if (s.stopped || (!s.layout && index>3)) return false;
+          if (index>s.prefix+7) throw Error('Missing Panel Grid data.');
+          s.panels=true;
+          accept(s,layouts[0],row);
+          return s.completed.has(index) || s.groups.get(index)?.has(row[7]);
+        });
+        if (s.panelReader.read()) {
+          s.scanned++;
+          if (!s.stopped) progress(s);
+          return;
+        }
+      }
       const rgba=sample(s);
       try {
         s.scanned++;
+        if (config.standard && config.progressive && !s.layout) {
+          const hint=(v.videoWidth!==1920 || v.videoHeight!==1080 || v.currentTime>.65) &&
+            gridPanelHint(rgba);
+          if (hint!==!!s.panelHint) {
+            s.panelHint=hint;
+            rescan();
+          }
+        }
         for (const layout of s.layout ? [s.layout] : layouts) {
           if (!prefix(layout,rgba) && !(layout.step===24 && s.soft.suspected())) continue;
           const packet=decode(layout,rgba);
@@ -455,5 +486,5 @@ function startGridObserver(config, signal, report, rescan) {
     stop(current);
   },{once:true});
   start();
-  return {match,pending,missingPrefix};
+  return {match,pending,missingPrefix,panelHint};
 }

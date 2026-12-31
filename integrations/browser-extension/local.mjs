@@ -1,5 +1,5 @@
 import {indexOfMovie} from './stream.mjs';
-import {fps, slowFps, limitSeconds, presentation, stride, rows, repairFrames} from './local-timing.mjs';
+import {fps, slowFps, limitSeconds, presentation, panelFits, stride, rows, repairFrames} from './local-timing.mjs';
 import {ACCESS_SIZE, MAX_INPUT, LocalError, checkPassword, objectSize} from './local-crypto.mjs';
 
 if (window.top !== window) throw Error('Top-level tools only');
@@ -24,6 +24,7 @@ function clearResults() {
     link.removeAttribute('download');
   }
   $('extra').open = false;
+  $('panel-info').textContent = '';
   $('video-id').textContent = $('saved').textContent = $('carrier-info').textContent = $('slow-info').textContent = '';
 }
 function clearPasswords() {
@@ -56,6 +57,7 @@ function reset(next = action) {
   $('pick').textContent = 'Browse';
   $('file-info').textContent = create ? 'H.264 video with or without AAC audio · Up to 2 GiB' : 'Password-protected .veilkey';
   $('timing').textContent = '';
+  $('object-choice').hidden = !create;
   $('confirm-field').hidden = !create;
   $('again').disabled = !create;
   $('pass-help').textContent = create ?
@@ -94,29 +96,48 @@ function download(id, blob, suffix) {
   $(id).download = 'VEIL-' + $('video-id').textContent + suffix;
   $(id).href = URL.createObjectURL(blob);
 }
+function panelInstructions(size, duration) {
+  const ms = Math.round(duration * 1000);
+  if (!panelFits(size, ms))
+    return 'This movie does not fit Panel Grid at its original duration. Use Watch or export a lower bitrate MP4.';
+  return 'For hosts that preserve the original 1080p AV1 file, use the separate Panel Grid script with ' +
+    '--duration-ms ' + ms + '. Keep the same access file.';
+}
 function finished(message) {
   if (!pending || pending.id !== message.saved) return;
   const result = pending;
-  const hasAudio = selection.hasAudio;
+  const {hasAudio, duration} = selection;
   reset();
   view('result');
   const create = action === 'create';
   const title = hasAudio ? 'Video and audio encrypted' : 'Video encrypted';
   $('done').textContent = create ? title : message.existing ? 'Already saved' : 'Your key is ready';
   $('video-id').textContent = result.id;
-  $('saved').textContent = create ?
+  const objectOnly = create && !result.video;
+  $('saved').textContent = objectOnly ?
+    'Key saved in My vault. Download both files separately. Keep your original until you’ve checked playback.' : create ?
     'Key saved in My vault. Download an MP4 and the access file separately. Keep your original until you’ve checked playback.' :
     'The matching offline key is in My vault. Keep it unlocked and play the encrypted video from the beginning.';
-  $('exports').hidden = $('low-rate').hidden = $('extra').hidden = !create;
+  $('exports').hidden = !create;
+  $('low-rate').hidden = $('extra').hidden = !create || objectOnly;
   if (create) {
+    download('download-access', result.access, '.veilkey');
+    $('output-kind').textContent = objectOnly ? 'Encrypted object' : 'Encrypted video';
+  }
+  if (objectOnly) {
+    $('carrier-info').textContent = sizeText(result.object.size) + ' · Open in Watch. ' +
+      panelInstructions(result.object.size, duration);
+    $('download-video').textContent = 'Download encrypted .odrb';
+    download('download-video', result.object, '.odrb');
+  } else if (create) {
     $('carrier-info').textContent = sizeText(result.video.size) + ' · ' + seconds(Math.ceil(result.seconds)) +
       ' · 1080p Grid MP4. ' + (hasAudio ?
         'VEIL restores the original sound during authorized playback. The locked grid has no sound.' :
         'Your original has no audio track.');
     $('download-video').textContent = 'Download ' + fps + ' fps MP4';
     download('download-video', result.video, '.mp4');
-    download('download-access', result.access, '.veilkey');
     download('download-object', result.object, '.odrb');
+    $('panel-info').textContent = panelInstructions(result.object.size, duration);
     $('slow-info').textContent = sizeText(result.slow.size) + ' · ' + seconds(Math.ceil(result.slowSeconds)) +
       ' · Save this copy before closing if the player might miss frames. It uses the same access file.' +
       (result.slowSeconds > result.seconds + .25 ? ' Allow extra time for buffering.' : '');
@@ -154,6 +175,13 @@ async function inspect(file) {
   const media = hasAudio ? 'H.264 video + AAC audio' : 'H.264 video · No audio track';
   return {duration, hasAudio, summary:sizeText(file.size) + ' · ' + seconds(duration) + ' · ' + media, timing};
 }
+function timingHint() {
+  $('timing').textContent = action !== 'create' ? '' : $('object-only').checked ?
+    'Skip both Grid MP4 downloads. ' + (selection ?
+      panelInstructions(objectSize(selection.file.size), selection.duration) :
+      'Panel Grid requires a separate local script.') : selection?.timing || '';
+}
+$('object-only').onchange = timingHint;
 $('input').onchange = async () => {
   const file = $('input').files[0];
   const current = ++revision;
@@ -169,8 +197,8 @@ $('input').onchange = async () => {
     const info = await inspect(file);
     if (current !== revision) return;
     $('file-info').textContent = info.summary;
-    $('timing').textContent = info.timing || '';
-    selection = {file, duration:info.duration, hasAudio:info.hasAudio};
+    selection = {file, duration:info.duration, hasAudio:info.hasAudio, timing:info.timing};
+    timingHint();
     $('start-job').disabled = false;
   } catch (error) {
     if (current !== revision) return;
@@ -226,7 +254,8 @@ $('job').onsubmit = event => {
       catch { fail('Couldn’t reach your vault. Reopen VEIL to try again.'); }
     };
     port.postMessage({action:'activity'});
-    active.postMessage({file:selection.file, duration:selection.duration, action, password});
+    active.postMessage({file:selection.file, duration:selection.duration, action, password,
+      objectOnly:action === 'create' && $('object-only').checked});
   } catch { fail('Couldn’t start local processing. Reopen VEIL and try again.'); }
 };
 $('cancel-job').onclick = () => {

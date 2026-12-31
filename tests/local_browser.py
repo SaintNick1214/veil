@@ -332,7 +332,7 @@ def hardware_probe(d):
     return check
 
 
-def playback(d, name, movie, width, rate, source, encrypted, hardware=False, *, previous=False, check_output=False):
+def playback(d, name, movie, width, rate, source, encrypted, hardware=False, *, previous=False, check_output=False, observe=None):
     # No hostname, metadata or storage route identifies this video.
     class Host(Handler):
         def do_GET(self):
@@ -395,6 +395,8 @@ def playback(d, name, movie, width, rate, source, encrypted, hardware=False, *, 
             return v.currentTime>.1 && !v.paused && !v.muted && v.volume>0 &&
                    !document.getElementById('start')?.getClientRects().length;
         """))
+        if observe:
+            observe(d)
         if check_output:
             wait(d, lambda: d.execute_script("return document.querySelector('video').currentTime>5.8"))
         d.switch_to.default_content()

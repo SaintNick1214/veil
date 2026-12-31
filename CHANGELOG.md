@@ -1,5 +1,14 @@
 # Version changes
 
+## Browser extension 0.6.0
+
+[Build from source](integrations/browser-extension/README.md#build-from-this-checkout) · [Try Orbit](docs/Panel-Grid.md) · [Compatibility](integrations/browser-extension/TEST-MATRIX.md)
+
+- Encrypt video identifies the original AAC audio or a silent input. The public MP4 stays silent. An authorized viewer can click **Play video** when the browser blocks autoplay. Standard Grid matches Admin's default of two repair frames per 24 data frames at both export speeds.
+- Choose the object-only export to save a local .odrb and password-protected .veilkey without rendering standard MP4s. Existing vaults, per-movie keys, ODRB v2 authentication and grant checks are unchanged.
+- The optional Panel Grid command uses the encrypted .odrb and duration to produce a silent AV1 carrier for hosts that keep its original samples. The reader uses the existing player and visible-frame checks. It can identify a resized copy when its format marker survives.
+- Panel Grid requires the new reader. A provider's 1080p label alone does not guarantee compatible pixels. Use standard Grid or Watch for older readers. Desktop and Watch are separate distributions.
+
 ## Browser extension 0.5.7
 
 [Download](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.7) · [Install](docs/wiki/Browser-extension.md#download-and-install) · [Local video and access guide](integrations/browser-extension/LOCAL-TOOLS.md) · [Privacy](integrations/browser-extension/PRIVACY.md)

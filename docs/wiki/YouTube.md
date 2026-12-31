@@ -4,6 +4,8 @@
 
 An authorized VEIL Grid upload can play in the original YouTube player. Older versions passed checks on specific uploads. See [versioned playback results](https://github.com/SaintNick1214/veil/blob/browser-extension-v0.5.7/integrations/browser-extension/TEST-MATRIX.md#what-has-been-checked). Test the delivered rendition before relying on it. The watch URL stays the same and the silent block pattern may appear briefly.
 
+The optional [Panel Grid](../Panel-Grid.md) reader requires intact AV1 samples. YouTube re-encodes uploads. A 1080p label, a visible marker or playback of an older Grid video does not establish that Panel Grid works on YouTube. Use a host that preserves the file for this format.
+
 ### Build and install
 
 [Download and install the Chrome ZIP or Firefox XPI](Browser-extension.md#download-and-install). The packages are unsigned. To build them yourself, follow the [0.5.7 source instructions](https://github.com/SaintNick1214/veil/blob/browser-extension-v0.5.7/integrations/browser-extension/README.md#build-from-this-checkout). No YouTube account credentials belong in the extension.

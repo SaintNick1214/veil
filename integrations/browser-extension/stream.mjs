@@ -108,7 +108,7 @@ function startAt(track,time) {
   return low;
 }
 
-export async function streamMovie(video,descriptor,read,signal,urls,onError) {
+export async function streamMovie(video,descriptor,read,signal,urls,onError,panels=false) {
   const slice=sourceReader(descriptor,read,signal);
   const {file,tracks,init,duration}=await indexOfMovie(slice,descriptor.size);
   signal.throwIfAborted();
@@ -151,7 +151,9 @@ export async function streamMovie(video,descriptor,read,signal,urls,onError) {
   async function fill(track,epoch) {
     const {samples,buffer,id,at}=track;
     let end=at,total=0;
-    const until=seconds(samples[at])+1;
+    // Shorter batches let both tracks make progress within a Panel Grid
+    // group. The authenticated record boundaries are unchanged.
+    const until=seconds(samples[at])+(panels ? .25 : 1);
     try {
       // MP4Box 2.6.0 accepts complete samples for createFragment. Retain
       // only this run, never an mdat or a growing list of decoded samples.

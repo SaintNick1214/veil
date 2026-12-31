@@ -139,6 +139,9 @@ async function streamRendered(placement,signal,access) {
   const output=await ByteWatch.prepareGridStream(id,source,access.key,signal);
   access.key=null;
   signal.throwIfAborted();
+  // Like the existing delivery marks, this stays in the current private
+  // session. prepareGridStream has authenticated the first record here.
+  proof.firstRecord=performance.timeOrigin+performance.now();
   statusText('First record verified. Checking the rest of the movie…');
   const finish=async()=>{
     const original=await output.verify();

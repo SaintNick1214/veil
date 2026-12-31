@@ -1,4 +1,6 @@
-# VEIL Browser Extension 0.5.7
+# VEIL Browser Extension
+
+**Source version 0.6.0** adds an object-only export and an optional [Panel Grid packager and reader](Panel-Grid.md) for sites that preserve the exact AV1 file. No new permission, vault migration or additional grant service is needed. A 0.5.7 browser still needs standard Grid or Watch. Use separate browser profiles for new installations and keep the existing profile and unpacked path for an upgrade.
 
 [Install and try the toolbar](wiki/Browser-extension.md#toolbar-preview) · [Build from this checkout](../integrations/browser-extension/README.md#build-from-this-checkout) · [What has been checked](../integrations/browser-extension/TEST-MATRIX.md#what-has-been-checked)
 

@@ -87,6 +87,7 @@ jobs:
           python tests/standard_packages.py
           python tests/local_export.py
           python tests/rendered_guards.py
+          python tests/panel_checks.py
           node tests/rendered_records.mjs
           python tests/rendered_local.py --check
           python integrations/browser-extension/smoke.py --node-only

@@ -86,7 +86,8 @@ async function showAtSource(placement, output, signal, failed, status) {
     });
   }
   const reply = await send({type:'end',mime:output.movie?.type || 'video/mp4',stream:output.stream,
-    singleLayer:placement.grid?.step===8});
+    singleLayer:placement.grid?.step===8,
+    panels:placement.grid?.panels===true && placement.grid?.step===8 && placement.grid?.progressive===true});
   if (reply?.type !== 'ready' || closed || !await siteEnabled(origin)) throw Error();
   const committed = await control('surface-commit',reply.duration);
   if (!committed || closed) throw Error();

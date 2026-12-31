@@ -179,9 +179,14 @@
     // Once authenticated, seek the silent carrier back exactly once. A
     // viewer seek always wins. Only touch the same authorized, live slot.
     let lead = slot.grid ? video.currentTime : 0;
-    const state = () => ({time:Math.max(0,video.currentTime-lead),paused:video.paused || video.ended,
+    // Panel Grid matches the source duration. Leave its lead intact so
+    // verified final samples keep playing after the carrier's ended event.
+    const independent=!!(slot.grid && slot.progressive && slot.follow && !slot.pair &&
+      match.grid?.panels===true && match.grid.step===8 && match.grid.progressive===true);
+    const state = (jump=false) => ({independent,jump:independent && jump,exhausted:independent && video.ended,
+      time:independent ? video.currentTime : Math.max(0,video.currentTime-lead),paused:video.paused || video.ended,
       rate:video.playbackRate,muted:video.muted,volume:video.volume});
-    const report = () => {
+    const report = event => {
       if (slot?.tag !== tag) return;
       const validRoute=slot.grid ? slot.locationAtStart===location.href :
         slot.plexRoute ? slot.plexRoute===location.hash : /^#\/?video(?:\?|$)/.test(location.hash);
@@ -191,12 +196,13 @@
       if (!a.width || !a.height || ['x','y','width','height'].some(k=>Math.abs(a[k]-b[k])>.5)) return close();
       if (source() !== src || video.mediaKeys || video.srcObject || (video.ended && !slot.grid) ||
           !Number.isFinite(video.duration) || Math.abs(video.duration-duration) > .25) return close();
-      ext.runtime.sendMessage({type:'surface-clock',tag,state:state()}).catch(close);
+      ext.runtime.sendMessage({type:'surface-clock',tag,state:state(event?.type==='seeked')}).catch(close);
     };
     for (const event of ['play','pause','seeked','timeupdate','volumechange','ratechange','ended'])
       video.addEventListener(event,report,{signal:events.signal});
     slot.state=state;
-    if (slot.grid) {
+    if (independent) slot.align=()=>{};
+    else if (slot.grid) {
       video.addEventListener('seeking',()=>{lead=0;},{signal:events.signal});
       slot.align=()=>{
         if (!lead || video.seeking) return;

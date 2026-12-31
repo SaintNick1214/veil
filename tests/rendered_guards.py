@@ -101,7 +101,7 @@ class Guards(unittest.TestCase):
             build(out)
             for archive in [*out.glob("*.xpi"), *out.glob("*.zip")]:
                 with self.subTest(archive=archive.name), zipfile.ZipFile(archive) as package:
-                    for module in ("frames", "rows", "reader", "records", "repair"):
+                    for module in ("frames", "rows", "reader", "records", "repair", "panels"):
                         code = package.read(f"grid-{module}.js").decode()
                         for capability in (
                             "getDisplayMedia", "captureStream(", "captureVisibleTab",

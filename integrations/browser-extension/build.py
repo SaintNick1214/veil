@@ -11,7 +11,7 @@ import zipfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-VERSION = "0.5.7.1"
+VERSION = "0.6.0"
 
 # Pin the reviewed terms. Desktop and Watch continue to ship the root files.
 LICENSE_TEMPLATE_SHA256 = "0b95b67e1e097b7079ddb9d4c1340c514a28117b2a039b39c7d5fd1c3f3d2e39"
@@ -165,7 +165,7 @@ def build(target, *, reviewer_source=False):
         "content_scripts": [{
             "matches": websites,
             "js": ["media-origin.js", "detect.js", "grid-rows.js", "grid-repair.js",
-                   "grid-frames.js", "placement.js", "observe.js", "local-links.js"],
+                   "grid-panels.js", "grid-frames.js", "placement.js", "observe.js", "local-links.js"],
             "run_at": "document_start", "all_frames": False,
         }],
         "web_accessible_resources": [{"resources": ["surface.html"], "matches": websites}],
@@ -175,7 +175,7 @@ def build(target, *, reviewer_source=False):
         "popup.html", "badges.js", "detect.js", "popup.js", "sites.js", "observe.js",
         "session.js", "player.js", "vault.js", "ui.css", "access.js", "stream.mjs",
         "vault-ui.js", "idle.js", "vault-art.svg",
-        "grid-frames.js", "grid-repair.js", "grid-reader.js", "grid-records.js",
+        "grid-frames.js", "grid-repair.js", "grid-panels.js", "grid-reader.js", "grid-records.js",
         "local.html", "local.css", "local.mjs", "local-worker.mjs",
         "local-crypto.mjs", "local-grid.mjs", "local-h264.mjs", "local-mp4.mjs", "local-timing.mjs",
         "local-popup.js", "local-session.js", "local-links.js", "local-inbox.js",

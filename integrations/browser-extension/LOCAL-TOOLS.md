@@ -1,4 +1,4 @@
-# Local video tools · VEIL 0.5.7.1
+# Local video tools · VEIL 0.6.0
 
 Build this revision from source to test the audio indicators and the in-player Play prompt. The [0.5.7 release](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.7) uses the same encrypted format. For testing, use a dedicated profile. Firefox uses the existing extension ID and local vault format.
 
@@ -8,7 +8,7 @@ python viewer/build.py build/watch
 python integrations/browser-extension/build.py build/standard --standard --reviewer-source
 ```
 
-In Chrome for Testing, open **Manage extensions**, enable developer mode and **Load unpacked** from `build/standard/chrome`. In Firefox, use **about:debugging → This Firefox → Load Temporary Add-on** and choose the 0.5.7.1 XPI. Firefox removes a temporary add-on on browser exit. Load the same XPI in the same profile to test a restart. The default and `--standard` builds include these tools. Review the [privacy policy](PRIVACY.md) before handling private access.
+In Chrome for Testing, open **Manage extensions**, enable developer mode and **Load unpacked** from `build/standard/chrome`. In Firefox, use **about:debugging → This Firefox → Load Temporary Add-on** and choose the 0.6.0 XPI. Firefox removes a temporary add-on on browser exit. Load the same XPI in the same profile to test a restart. The default and `--standard` builds include these tools. Review the [privacy policy](PRIVACY.md) before handling private access.
 
 ## Create and open a video
 
@@ -19,6 +19,10 @@ In Chrome for Testing, open **Manage extensions**, enable developer mode and **L
 5. For an older VEIL reader, use the original `ODRK2` viewing key. For Watch or the CLI, **Other VEIL readers** also provides the authenticated `.odrb` object. Opening the password file requires extension 0.5.7 or later. It does not replace a grant or enable revocation.
 
 **Reveal viewing key** is available only for a key created here. Select its entry in **My vault**, choose Reveal and confirm the **vault password** each time. The popup hides the value after 15 seconds, on dismissal, loss of focus, navigation or lock. VEIL never automatically copies it. Anyone with that key can read the matching video indefinitely without the video password. For revocable access, use the existing issuer and online grant flow.
+
+### Save time when you only need an object
+
+For Watch or a host that preserves an unchanged 1080p AV1 file, select **Save only the encrypted object and access file**. Download the .odrb and .veilkey separately. The extension shows the exact duration argument for the optional [Panel Grid script and eight-second Orbit walkthrough](../../docs/Panel-Grid.md). It warns if the movie cannot fit at its current bitrate. The script requires separate local tools. The extension makes no native connection to it. Leave the option clear if you want the two standard Grid MP4s.
 
 ### Where the sound goes
 

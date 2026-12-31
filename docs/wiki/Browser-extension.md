@@ -10,6 +10,10 @@ Earlier releases played authorized Grid uploads on **[YouTube](YouTube.md)** and
 
 You need permission to watch the video, a **VEIL Grid carrier** containing an ODRB v2 movie and either the matching viewing key or an invitation from its owner. The carrier is the silent block pattern a viewer sees without access. VEIL does not unlock ordinary videos, protected streams or private accounts.
 
+### Optional 0.6.0 source build
+
+The [new reader and optional script](../Panel-Grid.md) work together for hosts that preserve a 1920×1080 AV1 file. Start with the [eight-second Orbit example](../../static/orbit.mp4). Keep your .veilkey away from the host. The same file and password authorize either Grid format for that export. Standard Grid remains the default. The 0.5.7 download below does not recognize Panel Grid.
+
 ### Toolbar preview
 
 [Build and install 0.5.7 from source](https://github.com/SaintNick1214/veil/blob/browser-extension-v0.5.7/integrations/browser-extension/README.md#build-from-this-checkout). The screenshots below show the earlier toolbar with sample data. The current toolbar also offers **Encrypt video** and **Open access file**.
