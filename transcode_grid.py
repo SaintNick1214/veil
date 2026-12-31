@@ -91,6 +91,32 @@ def compact_pairs(groups):
                 following += 1
 
 
+def spaced_groups(groups):
+    """Stagger four groups to survive the loss of two consecutive updates."""
+    # Keep a short opening so a receiver can identify the first movie and
+    # begin authentication quickly. Then each exposure contributes at most
+    # one row to a group. Two lost exposures still fit its two repair rows.
+    for _ in range(6):
+        yield 0, 0, 1, 1
+    for _ in range(3):
+        yield 0, 0, 2, 2
+    lanes, sent, following = [0, 1, 2, 3], [18, 12, 6, 0], 4
+    while min(lanes) < groups:
+        yield tuple(lanes)
+        for j in range(4):
+            sent[j] += 1
+            if sent[j] == 26:
+                lanes[j], sent[j] = following, 0
+                following += 1
+
+
+def spaced_count(groups, frames, profile):
+    if profile != "hd60" or groups < 4:
+        return 0
+    count = sum(1 for _ in spaced_groups(groups))
+    return count if 3 * count + 6 <= frames else 0
+
+
 def hold(profile, index):
     if profile == "uhd":
         if index < 52:
@@ -112,11 +138,11 @@ def layout(size, duration_ms, profile):
         raise ValueError("Use the source movie duration in milliseconds, up to ten hours.")
     fps, _, _, tail = PROFILES[profile]
     groups = (size + 16 + STRIDE - 1) // STRIDE
+    frames = (duration_ms * fps + 999) // 1000
     if profile == "uhd":
         updates = 13 * ((groups + 1) // 2) if groups <= 8 else 52 + 26 * ((groups - 5) // 4)
     else:
-        updates = sum(1 for _ in compact_pairs(groups))
-    frames = (duration_ms * fps + 999) // 1000
+        updates = spaced_count(groups, frames, profile) or sum(1 for _ in compact_pairs(groups))
     if sum(hold(profile, i) for i in range(updates)) > frames:
         raise ValueError("Too much data for this profile and duration. Use a lower bitrate movie or direct Panel Grid.")
     return groups, updates, frames + tail * fps
@@ -137,23 +163,25 @@ def packets(src, size, groups):
         raise ValueError("The encrypted file changed during packaging.")
 
 
-def compact(source, groups):
+def compact(source, groups, *, spaced=False):
     active = {}
-    blank = np.zeros((2, 4050), dtype=np.uint8)
-    for pair in compact_pairs(groups):
+    blank = np.zeros(4050, dtype=np.uint8)
+    order = spaced_groups(groups) if spaced else (
+        (a, a, b, b) for a, b in compact_pairs(groups))
+    for slot in order:
         lanes = []
-        for group in pair:
+        for group in slot:
             if group >= groups:
-                lanes.extend(blank)
+                lanes.append(blank)
                 continue
             if group not in active:
                 active[group] = next(source), 0
             data, first = active[group]
-            lanes.extend(data[first:first + 2])
-            if first == 24:
+            lanes.append(data[first])
+            if first == 25:
                 del active[group]
             else:
-                active[group] = data, first + 2
+                active[group] = data, first + 1
         yield encode(lanes)
 
 
@@ -184,16 +212,18 @@ def patch(cells, pitch, version, index):
 
 
 def frames(src, size, groups, updates, total, profile):
-    _, pitch, version, _ = PROFILES[profile]
+    fps, pitch, version, tail = PROFILES[profile]
     width, height = (3840, 2160) if version == 209 else (1920, 1080)
     frame = np.full((height * 3 // 2, width), 128, dtype=np.uint8)
     source = packets(src, size, groups)
-    stream = stripes if version == 209 else compact
+    available = total - tail * fps
+    spaced = bool(spaced_count(groups, available, profile))
+    stream = stripes(source, groups) if version == 209 else compact(source, groups, spaced=spaced)
     # Favor an extra display opportunity whenever the same protected
     # bytes fit at twenty updates per second instead of thirty.
-    triple = profile == "hd60" and 3 * updates + 6 <= total - 3 * 60
+    triple = profile == "hd60" and 3 * updates + 6 <= available
     tick = 0
-    for i, cells in enumerate(stream(source, groups)):
+    for i, cells in enumerate(stream):
         index = tick if profile in ("hd", "hd60") else i
         frame[:162 * pitch, :512 * pitch] = patch(cells, pitch, version, index)
         dwell = (9 if i == 0 else 3) if triple else hold(profile, i)

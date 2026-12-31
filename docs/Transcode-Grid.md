@@ -73,11 +73,20 @@ video, hidden player, changed route or lost permission stops the reader.
 | `wide` | 1920 × 1080 at 30 fps | 1024 × 324 | Larger symbols and a five-second tail |
 | `uhd` | 3840 × 2160 at 30 fps | 1024 × 324 | Interleaved stripes and a three-second tail |
 
+With enough space for three displays per update, `hd60` can spread
+rows from four groups across the same image. After nine opening updates, each new
+image carries at most one row per group. This lets the two standard
+repair rows cover two missing updates in that group. Any losses in the
+opening also use the same repair budget. Denser files keep the earlier
+two-lane order to meet their running time. The receiver accepts both.
+
 The dimensions above describe the public carrier. The private picture
 retains the dimensions of the encrypted input. The decoder can also test
 a 1440p rendition of `uhd` or a 720p rendition of `wide`. No lower
 rendition is guaranteed. An unsupported quality may leave only the public
-pattern visible. Try the original quality from the beginning.
+pattern visible. Try the original quality from the beginning. The
+extension can sometimes recognize a damaged public marker and warn you.
+That warning cannot unlock a movie or verify a record.
 
 ## Format and verification
 

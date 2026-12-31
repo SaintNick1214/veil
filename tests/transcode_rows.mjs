@@ -48,7 +48,7 @@ const context=vm.createContext({document:{createElement:canvas},Uint8Array,DataV
 for (const name of ['grid-rows.js','grid-optical.js','grid-transcode.js'])
   vm.runInContext(fs.readFileSync(path.join(dir,name),'utf8'),context);
 
-function run(profile,{damage,omit=-1,onlyFirst=false,scaled=false}={}) {
+function run(profile,{damage,omit=-1,gap=1,onlyFirst=false,scaled=false}={}) {
   const uhd=profile==='uhd',wide=profile==='wide';
   const pitch=uhd||wide?2:1;
   const video={videoWidth:scaled?1280:uhd?3840:1920,videoHeight:scaled?720:uhd?2160:1080,duration:12};
@@ -62,7 +62,7 @@ function run(profile,{damage,omit=-1,onlyFirst=false,scaled=false}={}) {
   },()=>{hints++;});
   const data=fs.readFileSync(path.join(fixture,profile+'.bin'));
   for (let f=0;f<(onlyFirst?1:data.length/pitchBytes);f++) {
-    if (f===omit) continue;
+    if (omit>=0 && f>=omit && f<omit+gap) continue;
     fault=f===0?damage:null;
     crop={pitch:scaled?pitch*2/3:pitch,source:data.subarray(f*pitchBytes,(f+1)*pitchBytes)};
     reader.read();
@@ -83,6 +83,9 @@ function run(profile,{damage,omit=-1,onlyFirst=false,scaled=false}={}) {
 for (const profile of ['hd','hd60','uhd','wide']) run(profile);
 run('hd',{omit:3});
 run('hd60',{damage:'symbol'});
+// At 60 fps with three displays per update these represent a full 100 ms
+// without new symbols, including two opening and two later transitions.
+for (const omit of [9,15,20,31,54,71]) run('hd60',{omit,gap:2});
 run('uhd',{omit:4});
 run('hd',{damage:'stamp',onlyFirst:true});
 run('hd',{damage:'noise',onlyFirst:true});
