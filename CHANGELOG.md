@@ -7,6 +7,7 @@
 - Encrypt video identifies the original AAC audio or a silent input. The public MP4 stays silent. An authorized viewer can click **Play video** when the browser blocks autoplay. Standard Grid matches Admin's default of two repair frames per 24 data frames at both export speeds.
 - Choose the object-only export to save a local .odrb and password-protected .veilkey without rendering standard MP4s. Existing vaults, per-movie keys, ODRB v2 authentication and grant checks are unchanged.
 - The optional Panel Grid command uses the encrypted .odrb and duration to produce a silent AV1 carrier for hosts that keep its original samples. The reader uses the existing player and visible-frame checks. It can identify a resized copy when its format marker survives.
+- The player explains when a site's controls cannot match a longer Grid carrier to the original movie. When seeking back within the received part of Panel Grid, VEIL rebuilds a short playback buffer.
 - Panel Grid requires the new reader. A provider's 1080p label alone does not guarantee compatible pixels. Use standard Grid or Watch for older readers. Desktop and Watch are separate distributions.
 
 ## Browser extension 0.5.7

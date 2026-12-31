@@ -1,5 +1,138 @@
 # Browser verification matrix
 
+## Browser extension 0.6.0
+
+[Start with eight seconds of Orbit](../../docs/Panel-Grid.md) · [Encrypt and recover](LOCAL-TOOLS.md) · [Permissions and privacy](PRIVACY.md)
+
+The scope is the unsigned desktop extension and a separate, optional
+Panel Grid source package. Use the ordinary Grid exports for older Grid
+readers. Use Panel Grid only on an origin that delivers the original
+AV1 MP4 intact. Site permission, vault access and record authentication
+apply to both paths.
+
+### Local original-file playback
+
+On an Apple M4, Chrome for Testing 159.0.8154.112 and Firefox 162.0.2
+ran headless in temporary macOS profiles. The toolbar encrypted a
+45,231,556-byte, 1920×1080 H.264/AAC Fast Start movie owned by the
+tester. Its object was 45,237,644 bytes. The optional silent AV1 carrier
+was 51,118,534 bytes (1.130×), 1920×1080 at 60 fps for 54.059 s (1.000×
+runtime to the millisecond). The local site served those samples at
+native resolution through a single visible Media Source player. A
+separate recipient used the password-protected access file.
+
+The target for this fixture at 8 Mb/s was an authenticated record within
+1.5 s and advancing picture and decoded sound within 3 s, with no waits
+during ordinary playback. The preferred time for picture and sound was
+under 2 s. Each row is one complete run. Times are seconds from Play
+with an unlocked vault for a cold run, or from starting the unlock after
+five seconds of prebuffering for a warm run. The host added an 80 ms
+initial request delay. The link column reports the configured cap and
+the measured MP4 transfer rate in Mb/s, including that delay. The test
+clicked the Play video prompt immediately when Chrome requested it.
+Time spent waiting for a person to click will increase startup time.
+
+| Browser and start | Link cap / actual | First verified record | Moving picture | Sound | Minimum buffer | Waits | Dropped carrier / restored frames |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Chrome cold | 8 / 7.986 | 0.809 | 1.901 | 1.820 | 0.523 | 0 | 3 / 0 |
+| Firefox cold | 8 / 7.985 | 0.828 | 1.888 | 1.762 | 0.511 | 0 | 0 / 0 |
+| Chrome warm | 8 / 7.985 | 0.773 | 1.788 | 1.705 | 0.444 | 0 | 0 / 0 |
+| Firefox warm | 8 / 7.987 | 0.787 | 1.793 | 1.715 | 0.518 | 0 | 0 / 0 |
+| Chrome cold | 10 / 9.843 | 0.808 | 1.859 | 1.782 | 0.531 | 0 | 1 / 0 |
+| Firefox cold | 10 / 9.980 | 0.826 | 1.825 | 1.738 | 0.511 | 0 | 0 / 0 |
+
+- Both digests matched through the ending in every row. The recovered
+  picture was 1920×1080. Frame callbacks had to advance. A running Web
+  Audio analyser measured nonzero PCM on the unmuted private player in
+  every second of the movie, including the final fraction. Output to the
+  speakers was suppressed. This check measures decoded signal. It leaves
+  physical speaker latency unmeasured.
+- First observed playable lead was 0.968–0.999 s. The minimum is the
+  shortest sampled playable time ahead of the moving playhead. It
+  excludes the final second. On cold 8 Mb/s starts, verification of the full object
+  completed at 52.17–52.31 s. Individual records were checked before
+  use throughout playback. For both cold 8 Mb/s runs, the server had
+  written 1,638,400 carrier bytes at first decoded sound and 1,769,472
+  bytes at first motion. The 95th-percentile difference between video timestamps
+  and the media clock was 16–30 ms across these six runs.
+- In separate 10 Mb/s runs, the site sought back to 2 s after the
+  restored movie reached 8 s. Playback waited 1.59 s in Chrome and
+  1.68 s in Firefox to rebuild the buffer. From issuing the request to
+  seeing picture and sound again took at most 1.77 s in either browser.
+  Both runs then finished with zero additional waits, zero restored
+  drops and both hashes verified. Seeking into missing data is outside
+  this check.
+- Allow margin above the 7.56 Mb/s average for this carrier. The lowest
+  successful cap in this release check was 8 Mb/s. This is specific to
+  the file, machine and serving method. A related earlier prototype
+  stalled on four 7.5 Mb/s trials. An earlier candidate build in
+  Firefox dropped two restored frames at 10 Mb/s. The connection and
+  decoder requirements vary with the file and hardware.
+
+### Installation, security and older readers
+
+| Check | Observed result |
+| --- | --- |
+| Install and upgrade | Both temporary profiles upgraded from the archived 0.5.7 packages without losing a generated key. A restart began locked. A wrong password was refused and a fresh vault password revealed the exact key. Lock hid it. A signed store update remains untested. |
+| Standard Grid | Both 20 fps and 8 fps carriers kept the default two repair frames per 24 data frames. The public tracks were silent. The encrypted object restored the original AAC bytes. Silent inputs stayed silent. An unchanged 0.5.7 reader with the viewing key, Watch and the CLI were checked separately. |
+| Decoded sound | With a fresh synthetic AAC input, both browsers played 440 Hz, 880 Hz and 660 Hz in order through the ending. A Web Audio analyser checked the private player's output in at least ten 100 ms time slots per note before the silent gain stage. The separate Linux virtual output check remains for CI. |
+| Play prompt | The installed Chrome build displayed **Play video** on blocked autoplay. After the click, Orbit played to the end with decoded audio and matching encrypted and original digests. |
+| New transport | Both profiles rejected a 720p resize of the 1080p Panel Grid carrier without placing playback or claiming a verified movie ID. Both refused a wrong key or locked vault. Re-locking a playing session removed the private player. |
+| Imports | In Chrome a real invitation click waited for unlock, showed the expected sites and accepted cancellation. Lock invalidated the open review. Malformed links failed and no issuer requests or enrollments occurred. The Chrome native selection menu and approved TLS enrollment remain for Linux CI. Firefox exercised a real link, the Add to VEIL selection menu, malformed data, lock, explicit approval, cancelled and duplicate imports, origin changes, revocation and a denied new session. The test used a disposable HTTPS issuer. |
+| Hardware decode | Chrome for Testing on the M4 used Metal and VideoToolbox. The ten-second standard 1080p20 stress clip reached the end with 200 carrier frames and zero drops. This result applies to the H.264 carrier. It does not verify hardware AV1 playback. |
+| Desktop interoperability | The archived 6.2.0 Mac arm64 launcher and current desktop source passed Admin → Open Watch, signed playback, seeking, restart and exact recovery. Source upgrade and rollback with 6.2.0 preserved ODRB, WebVTT, ODR4 and ODR5, the signer and encrypted profiles. No new desktop binaries are included. |
+| Packaging | Both unsigned archives rebuilt byte for byte from the reviewer source ZIP on macOS. Mozilla Add-ons Linter 10.18.0 reported no errors, warnings or notices. |
+
+Use a normal HTML page with visible playback controls. On this Mac the
+standalone MP4 document played the public carrier to the end without
+placing the private player in either browser. The linked Orbit guide
+serves a minimal local HTML page. Both browsers restored the 1280×720
+Orbit movie and its audio through the ending from the intact 1080p
+carrier. The compact 640×360 reviewer example used ordinary Grid.
+
+### Hosted video boundaries
+
+A nominal resolution cannot guarantee survival of the optical data.
+A provider can change the samples without changing the frame size.
+The local 1080p results above apply to the original samples only.
+The following watch-page checks concern a different, earlier standard
+Grid upload from the same owner.
+
+The upload's public runtime was 607.121 s. The encrypted movie was
+54.059 s. The site's custom controls need these clocks to agree within
+0.25 s. Rejection in this situation preserves the existing placement
+check. A normal HTML page with native video controls can instead play
+the intact standard carrier with its independent controls.
+
+| Ordinary YouTube watch page | Chrome | Firefox |
+| --- | --- | --- |
+| 1080p requested, unlocked before Play | 1920×1080, incompatible duration | 1920×1080, incompatible duration |
+| 1080p requested, unlock after 8 s of buffering | 1920×1080, incompatible duration | 1920×1080, incompatible duration |
+| Auto, first 14 s | 426×240, no Grid ID | 426×240, no Grid ID |
+| 720p requested | 426×240 delivered, Auto checked again | 426×240 delivered, no match |
+| Plain browser at 1080p without VEIL | Host error after 43.866 s of carrier time | Host error after 45.458 s of carrier time |
+
+720p delivery could not be verified. Firefox served 240p on two
+attempts and the final menu interaction failed. No tested
+watch-page setting completed verification or produced private
+picture and sound in this candidate. There is no supported lowest
+YouTube rendition for this upload. Both controls had buffered to 60 s
+when the service stopped. The clock mismatch is independent of that
+later service error.
+
+In the preceding diagnostic build Chrome checked the first record at
+2.56 s. At 31 s it had 2,325,872 of 45,237,644 encrypted bytes and only
+2.02 seconds of playable movie, below the normal three-second start
+threshold. The controls rejected the incompatible clock near 41.6 s
+in both browsers. This build explains an overlong custom-player carrier
+when the authenticated index becomes available. Full verification still
+proceeds independently on supported playback.
+
+The Panel Grid format was not uploaded for these checks. It requires
+the original AV1 samples. A separate long synthetic run or successful
+transcode in an experimental format does not establish 4K, long-form
+or adaptive-service support for this build.
+
 ## Browser extension 0.5.7
 
 [Unsigned packages](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.7) · [Local video and import tests](LOCAL-TOOLS.md#repeat-the-checks) · [Permissions and privacy](PRIVACY.md)

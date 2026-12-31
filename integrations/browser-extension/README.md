@@ -1,6 +1,6 @@
 # VEIL Private Player · Browser extension 0.6.0
 
-[Download 0.5.7](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.7) · [Try the toolbar](#first-playback) · [Install the 0.5.7 release](../../docs/wiki/Browser-extension.md#download-and-install) · [Prepare a carrier and grant](../../docs/standard-extension.md#owner) · [Verification matrix](TEST-MATRIX.md)
+[Browser releases](https://github.com/SaintNick1214/veil/releases) · [Try the toolbar](#first-playback) · [Install the 0.5.7 release](../../docs/wiki/Browser-extension.md#download-and-install) · [Prepare a carrier and grant](../../docs/standard-extension.md#owner) · [Verification matrix](TEST-MATRIX.md)
 
 The standard desktop extension restores compatible VEIL Grid movies in place. Specific earlier releases played selected [YouTube](../../docs/wiki/YouTube.md) and [Plex Web](#plex-web-playback) renditions. It checks visible frames locally and can work on other readable web players. It requests website access for HTTP and HTTPS. A saved offline key follows the matching movie. An online grant remains limited to the owner’s approved origins. The unsigned packages ship separately from VEIL Desktop and Watch.
 
@@ -23,7 +23,17 @@ python3 tests/standard_packages.py
 
 Both generated files should report `OK`. Use the [published 0.5.7 checksums](https://github.com/SaintNick1214/veil/releases/download/browser-extension-v0.5.7/SHA256SUMS.txt) only for that release. Local 0.6.0 builds have their own checksums. Add `--reviewer-source` to build the matching reviewer ZIP and include its checksum. The default build and `--standard` produce the same browser packages. Each includes `VEIL-license.txt`, `VEIL-scope.txt` and the independent upstream notices. The optional `veil-import.html` is outside both archives. Building it does not deploy a website.
 
+To build the separate Panel Grid source ZIP, run
+`python3 integrations/browser-extension/panel_source.py build/standard` once
+in this checkout. It prints the companion checksum. The extension
+builder's checksum file covers only the archives it creates.
+
 ## Install in a dedicated test profile
+
+For 0.6.0 use the files from this checkout or the same version under
+`browser-extension-v0.6.0` on GitHub when available. Verify every
+download against the checksums for that tag. The optional source
+command runs separately and requires the [listed local dependencies](../../docs/Panel-Grid.md#run-the-optional-packager).
 
 For a downloaded 0.5.7 package, follow the [release installation guide](../../docs/wiki/Browser-extension.md#download-and-install). For a local build, use the files below.
 

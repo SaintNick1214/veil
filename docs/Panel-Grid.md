@@ -60,17 +60,22 @@ object-only setting is clear.
 
 ## Play it privately on this computer
 
-Create an **empty** folder named `public` and put only `panel.mp4` in it.
-Never serve the folder containing your source movie, .odrb, password or
-access file. Run this from the directory containing the new folder.
+Use a new, **empty** folder. Serve only the carrier and a simple HTML
+page that gives VEIL a place to display the private player. Keep the
+source movie, .odrb, access file and passwords outside this folder.
+These macOS and Linux shell commands stop if `public` already exists.
 
 ```sh
+mkdir public &&
+cp panel.mp4 public/panel.mp4 &&
+printf '%s\n' '<!doctype html><meta charset="utf-8"><video controls width="640" height="360" src="panel.mp4"></video>' > public/index.html &&
 python3 -m http.server 8000 --bind 127.0.0.1 --directory public
 ```
 
-Open [the local carrier](http://127.0.0.1:8000/panel.mp4) in the test
-browser. Allow VEIL on that origin. A new recipient should first use
-**Open access file** and enter the video password in the extension.
+Unlock VEIL. A new recipient should first use **Open access file** and
+enter the video password in the extension. Open [the local test page](http://127.0.0.1:8000/)
+in a normal tab with the extension allowed on that origin. Use the page
+at `/`. The browser's standalone MP4 viewer can prevent in-place playback.
 Start the video at the beginning and keep it visible. Click **Play video**
 in the restored player if the browser blocks automatic sound. Expect the
 original moving picture and audio. Check the verified file digests in
@@ -78,6 +83,10 @@ the toolbar. Use Control-C in the terminal to stop serving.
 
 ## Compatibility and limits
 
+- Choose a nonfragmented H.264 MP4 with one video track and optional
+  AAC. Save it with Fast Start so the index is at the front. VEIL keeps
+  the original file bytes. Keep the video password separate from the
+  vault password. Exporting another copy creates a new movie ID and key.
 - Use desktop Chrome or Firefox with AV1 decoding, Media Source Extensions
   and H.264/AAC support. A single visible, unprotected video on a permitted
   page must be readable through the ordinary canvas API. Browser site
@@ -93,8 +102,16 @@ the toolbar. Use Control-C in the terminal to stop serving.
   video in place and match the original duration. Leave the tab open to
   hear the short buffered ending after the carrier finishes. Let the
   reader finish verifying before seeking beyond its received prefix.
+  When you seek back within the received part on a site with its own
+  player controls, VEIL can wait for 1.5 seconds of carrier playback to
+  rebuild its buffer. This wait ends early on complete verification.
   Faster playback, missed frames, long interruptions and a throttled
   background tab can break recovery. Restart from zero on failure.
+- A file can fit the duration and still stop during a burst of high
+  bitrate video. Check the entire movie at the intended link speed.
+  Allow headroom for the first keyframe, browser decoding, server
+  buffering and changes in bitrate. A whole-file download rate alone
+  cannot predict a successful run.
 - The command keeps the movie clock. It schedules at most 65,536 panel
   updates, each carrying eight Grid rows. Four groups of 24 data rows
   and two repair rows per group occupy 13 panels. The reader can recover

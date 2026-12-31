@@ -2,9 +2,22 @@
 
 ## Watch a VEIL video on YouTube
 
-An authorized VEIL Grid upload can play in the original YouTube player. Older versions passed checks on specific uploads. See [versioned playback results](https://github.com/SaintNick1214/veil/blob/browser-extension-v0.5.7/integrations/browser-extension/TEST-MATRIX.md#what-has-been-checked). Test the delivered rendition before relying on it. The watch URL stays the same and the silent block pattern may appear briefly.
+Earlier VEIL versions played specific authorized Grid uploads in YouTube's player. Recovery depends on the rendition the player actually serves. See [versioned playback results](https://github.com/SaintNick1214/veil/blob/browser-extension-v0.5.7/integrations/browser-extension/TEST-MATRIX.md#what-has-been-checked). Test the delivered rendition before relying on it. The watch URL stays the same and the silent block pattern may appear briefly.
 
 The optional [Panel Grid](../Panel-Grid.md) reader requires intact AV1 samples. YouTube re-encodes uploads. A 1080p label, a visible marker or playback of an older Grid video does not establish that Panel Grid works on YouTube. Use a host that preserves the file for this format.
+
+### What 0.6.0 checks
+
+The site's controls and the restored movie need matching durations.
+On an owner-controlled upload, Chrome and Firefox both received 1080p
+but the carrier lasted about 607 seconds and the movie lasted about 54.
+VEIL reported the mismatch. Choosing a higher resolution cannot change
+that clock. For a longer standard Grid export, serve the original file
+on a normal HTML page with a visible `<video controls>` element.
+
+Check [the browser matrix](../../integrations/browser-extension/TEST-MATRIX.md)
+before relying on a video service. Both loss of optical data and
+changes in player behavior can prevent playback.
 
 ### Build and install
 

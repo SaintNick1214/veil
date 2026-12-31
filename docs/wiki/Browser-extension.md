@@ -2,7 +2,7 @@
 
 ## Play a VEIL video in the original player
 
-[Toolbar preview](#toolbar-preview) · [Install 0.5.7](#download-and-install) · [First playback with 0.5.7](#first-playback-check) · [Troubleshooting](#troubleshooting)
+[Toolbar preview](#toolbar-preview) · [Install 0.6.0](../../integrations/browser-extension/README.md#install-in-a-dedicated-test-profile) · [Install 0.5.7](#download-and-install) · [First playback](#first-playback-check) · [Troubleshooting](#troubleshooting)
 
 VEIL runs in desktop Chrome and Firefox 142+. The [0.5.7 download](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.7) keeps the vault in the toolbar and opens the video creator in a dedicated tab. These unsigned packages are separate from VEIL Desktop 6.2.0. They have no store installation or automatic updates.
 
@@ -10,7 +10,7 @@ Earlier releases played authorized Grid uploads on **[YouTube](YouTube.md)** and
 
 You need permission to watch the video, a **VEIL Grid carrier** containing an ODRB v2 movie and either the matching viewing key or an invitation from its owner. The carrier is the silent block pattern a viewer sees without access. VEIL does not unlock ordinary videos, protected streams or private accounts.
 
-### Optional 0.6.0 source build
+### Browser extension 0.6.0
 
 The [new reader and optional script](../Panel-Grid.md) work together for hosts that preserve a 1920×1080 AV1 file. Start with the [eight-second Orbit example](../../static/orbit.mp4). Keep your .veilkey away from the host. The same file and password authorize either Grid format for that export. Standard Grid remains the default. The 0.5.7 download below does not recognize Panel Grid.
 
@@ -45,6 +45,8 @@ If **Website access needed** appears, [check browser permissions](#troubleshooti
 [See all nine toolbar screenshots](https://github.com/SaintNick1214/veil/blob/7596306d2909e459498f445ac906b9bb4b90f8fc8fe39ccb65f31497c05fb5b2/integrations/browser-extension/README.md#toolbar-screenshots)
 
 ### Download and install
+
+For 0.6.0, [use a dedicated profile](../../integrations/browser-extension/README.md#install-in-a-dedicated-test-profile) and start with [Orbit](../Panel-Grid.md). The links below are specific to 0.5.7. Keep your profile and unpacked location stable for an upgrade. Use the checksums for the version you download.
 
 The extension requests access to **all HTTP and HTTPS websites** to find visible Grid videos. Use a dedicated profile for testing. You can pause detection in VEIL or limit website access in the browser. Read the [privacy policy](https://github.com/SaintNick1214/veil/blob/browser-extension-v0.5.7/integrations/browser-extension/PRIVACY.md).
 

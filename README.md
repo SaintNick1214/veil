@@ -10,7 +10,7 @@
 <p align="center">Encrypt a video locally. Share a private Watch link or play it on the original website.</p>
 <p align="center">
   <a href="https://github.com/SaintNick1214/veil/releases/tag/v6.2.0">Desktop 6.2.0</a> ·
-  <a href="https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.7">Browser extension 0.5.7</a> ·
+  <a href="https://github.com/SaintNick1214/veil/releases">Browser extension downloads</a> ·
   <a href="https://github.com/SaintNick1214/veil/wiki">Wiki</a> ·
   <a href="docs/QUICKSTART.md">First video</a> ·
   <a href="docs/HOSTING.md">Host Watch</a> ·
@@ -30,13 +30,15 @@ This is **source-available software for individual, noncommercial use**. Read th
 
 VEIL can restore picture and sound in place in desktop Chrome and Firefox 142+. Earlier releases worked on specific [YouTube](docs/wiki/YouTube.md) and [Plex Web](docs/wiki/Browser-extension.md#plex-web) renditions. You need permission to watch the VEIL Grid video and a matching viewing key or grant. VEIL reads visible frames locally, so [other players](docs/wiki/Browser-extension.md#try-another-player) can work when the frames are readable and enough Grid data survives transcoding.
 
-**[Download 0.5.7](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.7)** · [Install in Chrome or Firefox](docs/wiki/Browser-extension.md#download-and-install) · [First playback](docs/wiki/Browser-extension.md#first-playback-check) · [Prepare a video](docs/standard-extension.md#owner)
+**[Browser release files](https://github.com/SaintNick1214/veil/releases)** · [Install in Chrome or Firefox](integrations/browser-extension/README.md#install-in-a-dedicated-test-profile) · [First playback](docs/wiki/Browser-extension.md#first-playback-check) · [Prepare a video](docs/standard-extension.md#owner)
 
 The unsigned extension can [encrypt a local MP4](integrations/browser-extension/LOCAL-TOOLS.md) and save its key in an encrypted vault. Share the access file privately and deliver the video password separately. For revocable access, use [Admin and an issuer](docs/standard-extension.md#owner). VEIL requests access to HTTP and HTTPS websites. You can pause detection at any time.
 
-### Browser extension 0.6.0 from source
+### Browser extension 0.6.0
 
-[Build 0.6.0](integrations/browser-extension/README.md#build-from-this-checkout) and try the [eight-second Orbit example](docs/Panel-Grid.md). Standard Grid keeps its 20 and 8 fps MP4 options, including the original audio inside the encrypted records. The optional Panel Grid script can match the original duration on a host that preserves the 1080p AV1 carrier. A transcoder can destroy the payload even at full resolution. See the [verification matrix](integrations/browser-extension/TEST-MATRIX.md) before choosing a format. The published 0.5.7 developer packages linked above lack the new reader.
+Find `browser-extension-v0.6.0` on the [releases page](https://github.com/SaintNick1214/veil/releases) when published. Choose the Chrome review ZIP or Firefox review XPI. Verify the download against that release's `SHA256SUMS.txt`. The developer packages require a manual install. The optional Panel Grid source ZIP is separate.
+
+[Build 0.6.0](integrations/browser-extension/README.md#build-from-this-checkout) and try the [eight-second Orbit example](docs/Panel-Grid.md). Standard Grid keeps its 20 and 8 fps MP4 options, including the original audio inside the encrypted records. The optional Panel Grid script can match the original duration on a host that preserves the 1080p AV1 carrier. A transcoder can destroy the payload even at full resolution. See the [verification matrix](integrations/browser-extension/TEST-MATRIX.md) before choosing a format. The [0.5.7 developer packages](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.7) support standard Grid only.
 
 ### Toolbar preview
 

@@ -30,6 +30,22 @@ VEIL encrypts the original file byte for byte, including its AAC track. An ordin
 
 Both copies use the Admin single-layer default of **2 repair frames per 24 data frames**. Playback speed changes the time available to read a frame. It does not change how many frames can be repaired. Admin offers a separate, optional second layer with ten repair frames.
 
+### When the first record verifies before playback
+
+The first successful check authorizes that record. Keep the visible
+carrier playing from the beginning. VEIL still needs the MP4 index and
+enough authenticated samples from each track to start. On the progressive
+path, ordinary single-layer Grid normally waits for three seconds of
+restored media. Panel Grid normally waits for 0.9 seconds. Very short
+movies use a smaller threshold. Full-file verification runs in parallel.
+A large buffer on the host counts public carrier seconds, which can
+represent much less private video. If a site has its own playback
+controls, VEIL needs the site's video and the original movie to have
+matching durations. For a longer Grid carrier, use a normal HTML
+page with a visible `<video controls>` element on an authorized
+origin that preserves the file. If the restored player asks for a
+click, select **Play video**.
+
 ## Boundaries and interoperability
 
 - The file picker, passwords and exports stay inside the extension. A dedicated worker handles encryption and encoding. Cancellation terminates the worker and releases the selection. Save in the encrypted vault must succeed before the download buttons appear. The browser controls the download location and can retain file history.
@@ -61,7 +77,29 @@ python tests/local_browser.py chrome --packages build/standard --reader build/pl
 python tests/standard_packages.py
 ```
 
-The short fixture plays three notes in order (440, 880 and 660 Hz). The tests compare decoded PCM and the complete source after recovery, then compare the coded pictures at both speeds with Admin. Use `--silent --slow` to test an input without audio and the 8 fps download. CI adds `--check-output` with a dedicated Linux PulseAudio null sink called `veil_test`. The test reads only that virtual sink’s monitor and checks the three notes after browser playback.
+The short fixture plays three notes in order (440, 880 and 660 Hz). The tests compare decoded PCM and the complete source after recovery, then compare the coded pictures at both speeds with Admin. Add `--check-pcm` to either browser command to verify each decoded note in the private player before silent output. This works headlessly and does not use a microphone. Use `--silent --slow` separately to test an input without audio and the 8 fps download. CI adds `--check-output` with a dedicated Linux PulseAudio null sink called `veil_test`. The test reads only that virtual sink’s monitor and checks the three notes after browser playback.
+
+### Check the optional Panel Grid path
+
+Use the [Orbit guide](../../docs/Panel-Grid.md) to check the separate
+packager prerequisites. From the repository root, run the following
+with an existing standard build. The browser test uses a disposable
+creator and a separate recipient. It checks the new option, damage to
+the access file, a rejected 720p resize, a refused overlong site clock, decoded audio, advancing
+picture, the ending and both SHA-256 digests.
+
+```sh
+python tests/panel_checks.py
+python tests/panel_browser.py chrome --packages build/standard
+python tests/panel_browser.py firefox --packages build/standard
+```
+
+To test an archived candidate, extract its Chrome ZIP into the
+`chrome` subdirectory of an empty folder. Put its XPI next to the
+subdirectory. Use that folder for `--packages` and pass the path to
+the extracted companion script with `--command`. Add
+`--previous-packages` with a second such folder containing the
+verified 0.5.7 files to check an upgrade of the generated key.
 
 ## Add access from a page
 
