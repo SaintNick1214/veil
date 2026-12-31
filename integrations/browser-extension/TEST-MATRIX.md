@@ -92,34 +92,45 @@ carrier. The compact 640×360 reviewer example used ordinary Grid.
 
 ### Fixed-quality YouTube check with Transcode Grid
 
-These checks used a pre-release viewer and an existing owner-authorized, synthetic 54-second
-1920 × 1080 H.264/AAC chart. Its 20,545,910 bytes correspond to
-3.04 Mb/s. The 60 fps public upload measured 29,451,948 bytes (1.43×)
-and 57 seconds (1.056×). It used the compact two-lane schedule. The
-separate local Panel Grid figures above describe a different film.
+The packaged 0.6.0 candidate played an existing owner-authorized
+synthetic 54-second 1920 × 1080 H.264/AAC chart. Its 20,545,910 bytes
+correspond to 3.04 Mb/s. The 60 fps upload measured 29,451,948 bytes
+(1.43×) and 57 seconds (1.056×). It used the compact two-lane schedule.
+The local Panel Grid figures above describe a different movie.
 
-The recipient used a saved offline key and normal browser controls on
-the watch page. The initial cold runs had an unlocked vault and a new
-navigation. The site already buffered about 20 seconds of carrier at
-Play. The warm runs waited another eight seconds before unlocking.
-Motion requires two advancing video presentation timestamps. Sound is
-nonzero decoded PCM with the private media element unmuted, sampled
-before silent test output. Times are seconds.
+The recipient used a saved offline key and normal watch-page controls
+in new profiles on the same Mac. Cold runs started with an unlocked
+vault and a new navigation. Warm runs waited another eight seconds
+before unlocking. The first four runs had about 20 seconds of public
+video buffered before Play. For the last two runs, we limited Chrome's
+network before navigation and applied 40 ms latency. Both reported an
+empty buffer at Play. Navigation includes the manual quality selection.
+Motion requires advancing presentation timestamps. Sound is nonzero
+decoded PCM with the private element unmuted, sampled before silent test
+output. Times are in seconds.
 
-| 1080p selected before Play | Navigation to motion | Play to first record | Play to motion | Play to sound | Minimum lead |
+| 1080p60 selected | Navigation to motion | Play to first record | Play to motion | Play to sound | Minimum lead |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Chrome cold | 7.112 | 0.669 | 1.268 | 1.170 | 0.408 |
-| Firefox cold | 9.357 | 0.718 | 1.085 | 1.006 | 0.341 |
-| Chrome warm | 15.699 | 0.707 | 1.285 | 1.186 | 0.380 |
-| Firefox warm | 17.062 | 0.688 | 1.015 | 0.958 | 0.373 |
+| Chrome cold | 7.045 | 0.678 | 1.156 | 1.073 | 0.320 |
+| Firefox cold | 6.913 | 0.707 | 1.063 | 0.982 | 0.373 |
+| Chrome warm | 15.734 | 0.672 | 1.151 | 1.068 | 0.369 |
+| Firefox warm | 16.053 | 0.682 | 1.021 | 0.947 | 0.373 |
+| Chrome cold at 6 Mb/s | 16.342 | 1.185 | 1.650 | 1.542 | 0.379 |
+| Chrome cold at 5 Mb/s | 18.526 | 1.509 | 1.975 | 1.883 | 0.358 |
 
-Both cold and warm runs in both browsers verified all 20,551,486
-encrypted bytes and the matching source digest through the ordinary
-extension. Each finished with signal in every second, no mid-play waits
-and no dropped private frames. The first Firefox run dropped two public
-carrier frames. The other three dropped none. Lead excludes the final
-second. From starting the warm unlock, motion and sound took 1.449 and
-1.350 seconds in Chrome, 1.152 and 1.095 seconds in Firefox.
+All six runs verified all 20,551,486 encrypted bytes and the matching
+source digest through the ordinary extension. Each finished with
+signal in every second, no mid-play waits and zero dropped public or
+private frames. The minimum playable lead excludes the final second.
+From starting the warm unlock, motion and sound took 1.293 and 1.210
+seconds in Chrome, 1.148 and 1.074 seconds in Firefox. The lowest
+successful cap in this check was 5 Mb/s in Chrome. It was one trial.
+Use additional headroom for the rest of the page and network variation.
+
+An earlier set of four runs on the same chart also reached the ending
+without a private drop or mid-play wait. One Firefox run dropped two
+public frames. The last Firefox warm repeat above followed an interrupted
+attempt with no final result.
 
 In separate plain-browser controls, the site reported AV1 at 1080p60.
 Both played the full public file. Chrome counted 29,473,134 compressed

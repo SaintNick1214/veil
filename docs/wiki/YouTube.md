@@ -8,6 +8,23 @@ The optional [Panel Grid](../Panel-Grid.md) reader requires intact AV1 samples. 
 
 ### What 0.6.0 checks
 
+The experimental [Transcode Grid](../Transcode-Grid.md) writer adds
+error correction to the public image. It uses a different layout from
+Panel Grid. In a test with a 54-second synthetic H.264/AAC chart, Chrome
+and Firefox both verified the original movie and encrypted file through
+the ending. Both received 1920 × 1080 at 60 fps. At 720p neither could
+restore the movie. Auto served 480p to Chrome and 720p to Firefox. The
+result applies to that test file and those visits.
+
+To try this profile, select **1080p60** in the normal player before you
+start, return to the beginning and use normal playback speed. Keep the
+player visible. A site can change quality even during playback. If the
+marker survives but the data does not, the toolbar may suggest restarting
+at the original quality. Check both digests at the end. A successful
+start cannot verify bytes that have yet to arrive.
+
+### Standard Grid timing
+
 The site's controls and the restored movie need matching durations.
 On an owner-controlled upload, Chrome and Firefox both received 1080p
 but the carrier lasted about 607 seconds and the movie lasted about 54.
@@ -39,7 +56,14 @@ See the [illustrated toolbar guide](Browser-extension.md#toolbar-preview) for th
 
 ### For the owner
 
-Follow the [Grid export and sharing steps](Browser-extension.md#for-the-owner). Test the processed upload before issuing an invitation. Use the page origin in **Direct video sites**, without the watch path or query string. Keep keys and invitations out of video descriptions and comments.
+To test the 0.6.0 format, save the encrypted object and protected access
+file, then use the separate [local packager](../Transcode-Grid.md).
+Keep the original movie and private access files on your device.
+Only the silent carrier belongs in the upload. Include a warning about
+the rapidly changing pattern. Use an unlisted copy for testing and
+remember that its link can be forwarded.
+
+For standard Grid, follow the [Grid export and sharing steps](Browser-extension.md#for-the-owner). Test the processed upload before issuing an invitation. Use the page origin in **Direct video sites**, without the watch path or query string. Keep keys and invitations out of video descriptions and comments.
 
 VEIL supplies no YouTube upload or download adapter. Use only content you are authorized to publish and view.
 

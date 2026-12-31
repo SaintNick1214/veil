@@ -7,6 +7,8 @@
 - Encrypt video identifies the original AAC audio or a silent input. The public MP4 stays silent. An authorized viewer can click **Play video** when the browser blocks autoplay. Standard Grid matches Admin's default of two repair frames per 24 data frames at both export speeds.
 - Choose the object-only export to save a local .odrb and password-protected .veilkey without rendering standard MP4s. Existing vaults, per-movie keys, ODRB v2 authentication and grant checks are unchanged.
 - The optional Panel Grid command uses the encrypted .odrb and duration to produce a silent AV1 carrier for hosts that keep its original samples. The reader uses the existing player and visible-frame checks. It can identify a resized copy when its format marker survives.
+- The experimental [Transcode Grid packager](docs/Transcode-Grid.md) uses the same encrypted object with extra protection against changes to the public picture. Both browsers verified a short 1080p60 test chart on YouTube at the selected quality. Auto and 720p failed on the same upload. Check the actual processed copy before relying on a host.
+- A damaged first Grid record prevents playback. A later authentication failure closes the private player and clears the verification result, even when the player requests the damaged record before background verification reaches it.
 - The player explains when a site's controls cannot match a longer Grid carrier to the original movie. When seeking back within the received part of Panel Grid, VEIL rebuilds a short playback buffer.
 - Panel Grid requires the new reader. A provider's 1080p label alone does not guarantee compatible pixels. Use standard Grid or Watch for older readers. Desktop and Watch are separate distributions.
 
