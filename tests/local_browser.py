@@ -26,7 +26,7 @@ from extension_ui import (
     Control, add_access, close_action, create_vault, extension_url,
     open_action, popup, select_row,
 )
-from local_audio import monitor_tones
+from local_audio import decoded_notes, monitor_tones
 from local_export import audio_digest, check_carrier, synthetic, unwrap
 from odrm.format import b64, key_text, restore
 from odrm.http import Handler, Server, signed_url
@@ -477,7 +477,7 @@ def watch_reader(d, name, watch, encrypted, expected, width, root):
 
 
 def run(name, packages, reader, sample, rate, progressive, watch=None, slow=False, hardware=False,
-        *, silent=False, check_output=False):
+        *, silent=False, check_output=False, check_pcm=False):
     binary = os.environ["VEIL_FF" if name == "firefox" else "VEIL_CHROME"]
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
@@ -518,7 +518,8 @@ def run(name, packages, reader, sample, rate, progressive, watch=None, slow=Fals
             panel(d, name, base)
             create_vault(d, secrets.token_urlsafe(24))
             import_access(d, name, paths[1], video_password, expected, root)
-            playback(d, name, movie, width, rate, source, paths[2], hardware, check_output=check_output)
+            playback(d, name, movie, width, rate, source, paths[2], hardware, check_output=check_output,
+                     observe=decoded_notes if check_pcm else None)
         if reader:
             with profile("existing-reader", reader) as (d, base):
                 panel(d, name, base)
@@ -546,12 +547,16 @@ if __name__ == "__main__":
     parser.add_argument("--hardware-chrome", action="store_true",
                         help="Require accelerated decode of the progressive carrier in headless Chrome")
     parser.add_argument("--silent", action="store_true", help="Generate a short source without an audio track")
-    parser.add_argument("--check-output", action="store_true", help="Check the three notes at the isolated CI audio sink")
+    audio = parser.add_mutually_exclusive_group()
+    audio.add_argument("--check-output", action="store_true", help="Check the three notes at the isolated CI audio sink")
+    audio.add_argument("--check-pcm", action="store_true", help="Check the three decoded notes before silent output")
     args = parser.parse_args()
-    if (args.silent and args.sample) or (args.check_output and (args.silent or args.sample or args.progressive)):
-        parser.error("Use --check-output only with the default generated clip and --silent only with generated clips")
+    if args.silent and args.sample:
+        parser.error("--silent requires a generated clip")
+    if (args.check_output or args.check_pcm) and (args.silent or args.sample or args.progressive):
+        parser.error("Audio checks require the default generated clip")
     if args.hardware_chrome and (args.browser != "chrome" or not args.progressive or args.carrier_rate != 1):
         parser.error("--hardware-chrome requires chrome --progressive at normal speed")
     run(args.browser, args.packages.resolve(), args.reader and args.reader.resolve(),
         args.sample and args.sample.resolve(), args.carrier_rate, args.progressive, args.watch and args.watch.resolve(), args.slow,
-        args.hardware_chrome, silent=args.silent, check_output=args.check_output)
+        args.hardware_chrome, silent=args.silent, check_output=args.check_output, check_pcm=args.check_pcm)
