@@ -121,6 +121,29 @@ function receiveGridRecords({id,tabId,grid},signal,onProgress) {
   return {size,read};
 }
 
+// The player and the full-file verifier can await the same record. If
+// the player receives its rejection first, abort before the surface port
+// can replace the authentication error with a generic closed-session notice.
+function guardGridReads(output,signal,finish) {
+  function rejected(error) {
+    if (!signal.aborted) fail(error instanceof GridReadError ? error.message :
+      'Authentication failed. The private player closed.');
+    return false;
+  }
+  function guard(read) {
+    return async (...args)=>{
+      try {return await read(...args);}
+      catch (error) {
+        rejected(error);
+        throw error;
+      }
+    };
+  }
+  output.read=guard(output.read);
+  if (output.getCaptions) output.getCaptions=guard(output.getCaptions);
+  output.authenticated=finish().then(()=>true,rejected);
+}
+
 async function streamRendered(placement,signal,access) {
   const {origin,id}=placement;
   const config = await mediaConfig(VEIL_SURFACE,origin);
@@ -158,11 +181,7 @@ async function streamRendered(placement,signal,access) {
   };
   // Continue authenticating in sequence even if the owner seeks past a
   // damaged record. Abort and remove the private player on any failure.
-  output.authenticated=finish().then(()=>true,error=>{
-    if (!signal.aborted) fail(error instanceof GridReadError ? error.message :
-      'Authentication failed. The private player closed.');
-    return false;
-  });
+  guardGridReads(output,signal,finish);
   if (!await Vault.current() || !await siteEnabled(origin)) throw Error();
   signal.throwIfAborted();
   await showAtSource(placement,output,signal,category=>{

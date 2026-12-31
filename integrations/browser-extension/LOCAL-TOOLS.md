@@ -105,6 +105,27 @@ the extracted companion script with `--command`. Add
 `--previous-packages` with a second such folder containing the
 verified 0.5.7 files to check an upgrade of the generated key.
 
+### Check the optional Transcode Grid path
+
+Use the same prerequisites and the matching
+[Transcode Grid packager](../../docs/Transcode-Grid.md). From the
+repository root, run the following with the standard build.
+
+```sh
+python tests/transcode_checks.py
+python tests/transcode_browser.py chrome --packages build/standard
+python tests/transcode_browser.py firefox --packages build/standard
+```
+
+The browser test creates an eight-second 1080p chart with a tone,
+uses the toolbar's encrypted object export and imports the protected
+access file in a second profile. It checks that a damaged first record
+prevents presentation, a damaged last record stops the session without
+a verification result and an intact carrier restores picture, sound and
+both digests. Use `--command` with the extracted `transcode_grid.py` to
+test an archived writer. These checks use a local HTML page. Test a
+processed copy on the actual service separately before sharing it.
+
 ## Add access from a page
 
 On a permitted, top-level HTTP or HTTPS page, click an actual `veil://grant/v2#…` link. The legacy v1 form must be opened on the intended HTTPS playback site. For an offline key, select exactly one complete `ODRK2` value in ordinary page text, right-click and choose **Add to VEIL**. The `contextMenus` permission enables this command. Browser-provided selection text is used only for that command. The extension does not search page text, read fields or poll the clipboard for credentials.

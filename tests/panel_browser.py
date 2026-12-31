@@ -16,7 +16,7 @@ import local_browser as ui
 from local_export import synthetic, unwrap
 
 
-def create(d, name, source, folder, vault_password, video_password, duration_ms=8000):
+def create(d, name, source, folder, vault_password, video_password, duration_ms=8000, *, profile=None):
     """Exercise the actual object-only path. No key leaves the test process."""
     prior = ui.launch(d, name, "encrypt-video")
     el = lambda field: d.find_element(By.ID, field)
@@ -25,10 +25,14 @@ def create(d, name, source, folder, vault_password, video_password, duration_ms=
     assert not el("object-only").is_selected()
     el("object-only").click()
     assert f"--duration-ms {duration_ms}" in el("timing").text
+    if profile:
+        assert f"transcode_grid.py --profile {profile} --duration-ms {duration_ms}" in el("timing").text
     ui.submit(d, video_password, video_password)
     assert el("done").text == "Video and audio encrypted"
     assert not el("extra").is_displayed() and not el("low-rate").is_displayed()
     assert f"--duration-ms {duration_ms}" in el("carrier-info").text
+    if profile:
+        assert f"transcode_grid.py --profile {profile} --duration-ms {duration_ms}" in el("carrier-info").text
     assert not el("download-slow").get_attribute("href")
     assert not list(folder.iterdir())
     ident = el("video-id").text
@@ -192,7 +196,7 @@ def ending(d):
     ui.wait(d, lambda: d.execute_script("return document.querySelector('video').ended"), 20)
     result = d.execute_script("return observer")
     assert result["sound"] and result["moving"] and not result["stalled"], result
-    print("PASS advancing Orbit picture and nonzero decoded audio through the ending", flush=True)
+    print("PASS advancing picture and nonzero decoded audio through the ending", flush=True)
 
 
 def run(name, packages, previous, command):

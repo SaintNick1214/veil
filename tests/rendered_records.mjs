@@ -106,3 +106,34 @@ for(const disagree of [true,false]){
   assert(port.closed);controller.abort();
 }
 console.log('PASS ordered, missing, malformed and duplicate inputs, prefix agreement, abort, bounded reads and buffer clearing.');
+
+// Deterministically exercise both rejection orders. A late rejection
+// from an aborted generation must never replace a newer player's status.
+for (const order of ['media','verify','caption','interrupted','cancel']) {
+  const controller=new AbortController(), failures=[];
+  class GridReadError extends Error {}
+  const guard=vm.runInNewContext(code+'\nguardGridReads',{
+    GridReadError,
+    fail(message){failures.push(message);controller.abort();}
+  });
+  const interrupted=order==='interrupted';
+  const rejected=()=>Promise.reject(interrupted ? new GridReadError('Incomplete Grid.') :
+    new Error('Authentication failed.'));
+  let reject;
+  const full=new Promise((_,fn)=>{reject=fn;});
+  const output={read:rejected,getCaptions:rejected};
+  guard(output,controller.signal,()=>full);
+  if (order==='cancel') controller.abort();
+  if (order==='verify') {
+    reject(new Error('Authentication failed.'));
+    assert.equal(await output.authenticated,false);
+  }
+  const op=order==='caption'?output.getCaptions:output.read;
+  await assert.rejects(op(0),interrupted?/Incomplete Grid/:/Authentication failed/);
+  assert(controller.signal.aborted);
+  reject(new Error('Late verification failure.'));
+  assert.equal(await output.authenticated,false);
+  const expected=interrupted?'Incomplete Grid.':'Authentication failed. The private player closed.';
+  assert.deepEqual(failures,order==='cancel'?[]:[expected]);
+}
+console.log('PASS rejected Grid records report once across media, verification, captions and cancellation.');

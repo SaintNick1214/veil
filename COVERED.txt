@@ -374,6 +374,7 @@ tests/stream_connection.py
 tests/temp_readers.py
 tests/tls_watch.py
 tests/toolbar_browser.py
+tests/transcode_browser.py
 tests/transcode_checks.py
 tests/transcode_rows.mjs
 tests/upgrade.py
