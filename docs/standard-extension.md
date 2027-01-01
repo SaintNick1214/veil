@@ -1,9 +1,12 @@
 # VEIL Browser Extension
 
-**Source version 0.6.0** adds an object-only export and an optional [Panel Grid packager and reader](Panel-Grid.md) for sites that preserve the exact AV1 file. No new permission, vault migration or additional grant service is needed. A 0.5.7 browser still needs standard Grid or Watch. Use separate browser profiles for new installations and keep the existing profile and unpacked path for an upgrade.
+**[Developer preview 0.6.0](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.6.0)** adds an object-only export and an optional [Panel Grid packager and reader](Panel-Grid.md) for sites that preserve the exact AV1 file. No new permission, vault migration or additional grant service is needed. A 0.5.7 browser still needs standard Grid or Watch. Use separate browser profiles for new installations and keep the existing profile and unpacked path for an upgrade.
 
-[Transcode Grid](Transcode-Grid.md) is a separate experimental delivery profile.
-The public release is on hold pending qualification on the actual host.
+For a short YouTube video, follow the separate [Transcode Grid guide](Transcode-Grid.md).
+Both desktop browsers recovered two 54-second examples at fixed **1080p60**.
+Select that quality and restart from zero. Auto and 720p failed in these checks.
+Full-length YouTube playback remains unverified. Use only media you have the
+right to share. The public pattern may flicker rapidly.
 
 [Install and try the toolbar](wiki/Browser-extension.md#toolbar-preview) · [Build from this checkout](../integrations/browser-extension/README.md#build-from-this-checkout) · [What has been checked](../integrations/browser-extension/TEST-MATRIX.md)
 

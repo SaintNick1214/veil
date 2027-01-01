@@ -12,7 +12,9 @@ You need permission to watch the video, a **VEIL Grid carrier** containing an OD
 
 ### Browser extension 0.6.0
 
-The [new reader and optional script](../Panel-Grid.md) work together for hosts that preserve a 1920×1080 AV1 file. Start with the [eight-second Orbit example](../../static/orbit.mp4). Keep your .veilkey away from the host. The same file and password authorize either Grid format for that export. Standard Grid remains the default. The 0.5.7 download below does not recognize Panel Grid.
+[Download the unsigned preview](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.6.0). For short [YouTube videos](YouTube.md#youtube-playback-in-060) use the [Transcode Grid companion](../Transcode-Grid.md) with `hd60`. Choose **1080p60** on the desktop watch page and restart from zero at normal speed. Auto and 720p failed on both tested uploads. Long-form YouTube playback remains unverified.
+
+The [new reader and optional script](../Panel-Grid.md) work together for hosts that preserve a 1920×1080 AV1 file. Start with the [eight-second Orbit example](../../static/orbit.mp4). Keep your .veilkey away from the host. The same file and password authorize either Grid format for that export. Standard Grid remains the default. The 0.5.7 download below cannot read either Panel Grid or Transcode Grid.
 
 ### Toolbar preview
 

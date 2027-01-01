@@ -1,10 +1,21 @@
 # Transcode Grid for VEIL 0.6.0
 
-**Release hold.** The public video service must preserve enough information
-for the private player to authenticate the movie. These profiles are under
-test. A successful local run does not establish support on YouTube. Keep
-the original, the encrypted object and private access until you have watched
-a processed copy through the ending and checked both file digests.
+**[Unsigned developer preview](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.6.0).**
+Use the `hd60` profile for a short YouTube test. Choose **Settings → Quality
+→ 1080p60** on the desktop watch page. Keep the player visible and restart
+at zero at normal speed. If the browser blocks sound, press **Play video**.
+Keep the original, the encrypted object and private access until you have
+watched the processed copy through the ending and checked both file digests.
+
+Chrome and Firefox each recovered two 54-second uploads. The 1.949 Mb/s
+promo used a separate lower-bitrate video encode with all of the original
+AAC packets. Recovery reproduces the file selected for encryption. Video
+detail lost in that earlier encode cannot be recovered. The other upload
+was a 3.044 Mb/s synthetic chart. Auto and fixed 720p failed on both.
+Selecting 1080p60 and restarting recovered playback in the clean runs.
+A separate Firefox retry lost too many frames to finish. Long-form
+YouTube playback, adaptive quality and other profiles remain outside
+the preview. Test each upload after the host finishes processing.
 
 ## Choose a delivery method
 
@@ -30,15 +41,17 @@ the source and distribute access privately.
 2. Select **Save only the encrypted object and access file**. Choose a
    separate video password and save both downloads. Keep the `.veilkey`
    away from the public video. The vault password stays on your device.
-3. Install the local tools described in [the setup guide](Panel-Grid.md#run-the-optional-packager).
+3. Follow the [setup guide](Panel-Grid.md#run-the-optional-packager) through the NumPy installation. Skip its Panel Grid example command.
    Use the matching companion source archive, with `fec.py`, `panel_grid.py`
    and `transcode_grid.py` together. Check its SHA-256 manifest first.
 4. Put only the encrypted object alongside the scripts as `movie.odrb`.
-   Substitute the profile and exact duration from the extension. The example
-   below is for a 54.059 second movie that fits the HD 60 fps profile.
+   Use `--profile hd60` for this preview, even when the extension
+   suggests `hd` for a smaller file. Replace `54059` with the exact
+   duration in milliseconds shown after export. The example assumes a
+   54.059-second movie that fits the 1080p60 profile.
 
 ```sh
-python3 transcode_grid.py movie.odrb carrier.mp4 --profile hd60 --duration-ms 54059
+.venv/bin/python transcode_grid.py movie.odrb carrier.mp4 --profile hd60 --duration-ms 54059
 ```
 
 The writer refuses an existing output, a file without an ODRB v2 header,
@@ -59,7 +72,7 @@ description, comment or URL.
 After processing, add access in the matching extension, unlock the vault,
 allow access to the player site and start the visible video from zero at
 normal speed. Choose the intended quality before restarting. If the browser
-blocks autoplay, press **Play** in the private frame. Wait for moving picture
+blocks autoplay, press **Play video** in the private frame. Wait for moving picture
 and sound, watch to the end and compare both file digests in VEIL. Seeking
 works inside the verified prefix. A jump over missing frames can require
 restarting from zero. A slower network, a missing video frame or a change

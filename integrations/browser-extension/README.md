@@ -1,6 +1,6 @@
 # VEIL Private Player · Browser extension 0.6.0
 
-[Browser releases](https://github.com/SaintNick1214/veil/releases) · [Try the toolbar](#first-playback) · [Install the 0.5.7 release](../../docs/wiki/Browser-extension.md#download-and-install) · [Prepare a carrier and grant](../../docs/standard-extension.md#owner) · [Verification matrix](TEST-MATRIX.md)
+[Download 0.6.0 preview](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.6.0) · [Try the toolbar](#first-playback) · [Install the 0.5.7 release](../../docs/wiki/Browser-extension.md#download-and-install) · [Prepare a carrier and grant](../../docs/standard-extension.md#owner) · [Verification matrix](TEST-MATRIX.md)
 
 The standard desktop extension restores compatible VEIL Grid movies in place. Specific earlier releases played selected [YouTube](../../docs/wiki/YouTube.md) and [Plex Web](#plex-web-playback) renditions. It checks visible frames locally and can work on other readable web players. It requests website access for HTTP and HTTPS. A saved offline key follows the matching movie. An online grant remains limited to the owner’s approved origins. The unsigned packages ship separately from VEIL Desktop and Watch.
 
@@ -10,12 +10,16 @@ Choose **Encrypt video** to protect the complete MP4 on this device. The picker 
 
 [Try Orbit with a local file host](../../docs/Panel-Grid.md). For a same-duration carrier use **Encrypt video → Save only the encrypted object and access file** and run the independent Panel Grid script. Only the encrypted object and original duration go into the script. The new reader requires a pristine 1080p AV1 delivery path. Use standard Grid for older readers. A lossy service, including YouTube, can discard the data at every quality setting.
 
-## Transcode Grid under test
+## YouTube preview at 1080p60
 
 [Package a Transcode Grid](../../docs/Transcode-Grid.md) from the same local
 encrypted export. Its separate versioned profiles add optical error correction.
-The extension uses the same vault and authenticated reader. Actual host quality
-and playback must be verified before release.
+The extension uses the same vault and authenticated reader. For YouTube
+use `hd60` and select **1080p60** on the desktop watch page. Keep the
+player visible and restart at zero at normal speed. Chrome and Firefox
+each verified two 54-second uploads with sound. Auto and fixed 720p
+failed. Hosted long-form playback remains unverified. Test the processed
+copy through the ending before sharing. The public pattern can flicker.
 
 ## Build from this checkout
 
@@ -37,14 +41,17 @@ builder's checksum file covers only the archives it creates.
 
 ## Install in a dedicated test profile
 
-For 0.6.0 use the files from this checkout or the same version under
-`browser-extension-v0.6.0` on GitHub when available. Verify every
-download against the checksums for that tag. The optional source
+[Download the unsigned developer preview](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.6.0)
+or build it locally. Verify the downloaded files against
+[SHA256SUMS.txt](https://github.com/SaintNick1214/veil/releases/download/browser-extension-v0.6.0/SHA256SUMS.txt). For one archive, run
+`shasum -a 256 filename` on macOS or `sha256sum filename` on Linux.
+On Windows, use `Get-FileHash -Algorithm SHA256 filename`.
+Compare the entire digest before extracting or loading the file. The optional source
 command runs separately and requires the [listed local dependencies](../../docs/Panel-Grid.md#run-the-optional-packager).
 
-For a downloaded 0.5.7 package, follow the [release installation guide](../../docs/wiki/Browser-extension.md#download-and-install). For a local build, use the files below.
+For a downloaded 0.5.7 package, follow the [release installation guide](../../docs/wiki/Browser-extension.md#download-and-install). For 0.6.0, use the downloaded archive or the matching local build below.
 
-- **Firefox 142+** · In `about:debugging#/runtime/this-firefox` choose **Load Temporary Add-on** and select `build/standard/VEIL-0.6.0-firefox-review.xpi`. Reload it after a restart. Normal permanent installs require [Mozilla signing](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/).
+- **Firefox 142+** · In `about:debugging#/runtime/this-firefox` choose **Load Temporary Add-on** and select `VEIL-0.6.0-firefox-review.xpi` from your downloads or `build/standard/`. Reload it after a restart. Normal permanent installs require [Mozilla signing](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/).
 - **Desktop Chrome** · In `chrome://extensions` enable **Developer mode** and [load the unpacked folder](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world) `build/standard/chrome/`. Alternatively, extract `VEIL-0.6.0-chrome-review.zip` and choose the folder containing `manifest.json`. Keep that path stable.
 
 ## First playback

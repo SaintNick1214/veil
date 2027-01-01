@@ -51,7 +51,7 @@ changes in player behavior can prevent playback.
 
 ### Build and install
 
-[Download and install the Chrome ZIP or Firefox XPI](Browser-extension.md#download-and-install). The packages are unsigned. To build them yourself, follow the [0.5.7 source instructions](https://github.com/SaintNick1214/veil/blob/browser-extension-v0.5.7/integrations/browser-extension/README.md#build-from-this-checkout). No YouTube account credentials belong in the extension.
+[Download the unsigned 0.6.0 preview](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.6.0) and [install the Chrome ZIP or Firefox XPI](../../integrations/browser-extension/README.md#install-in-a-dedicated-test-profile). The earlier 0.5.7 packages cannot read Transcode Grid. For a local build, follow the [source instructions](../../integrations/browser-extension/README.md#build-from-this-checkout). No YouTube account credentials belong in the extension.
 
 See the [illustrated toolbar guide](Browser-extension.md#toolbar-preview) for the key and invitation review screens.
 

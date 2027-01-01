@@ -1,6 +1,6 @@
 # Local video tools · VEIL 0.6.0
 
-Build this revision from source to test the audio indicators and the in-player Play prompt. The [0.5.7 release](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.7) uses the same encrypted format. For testing, use a dedicated profile. Firefox uses the existing extension ID and local vault format.
+[Download the 0.6.0 developer preview](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.6.0) and [install the matching package](README.md#install-in-a-dedicated-test-profile), or build from source below. The [0.5.7 release](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.7) uses the same encrypted format. For testing, use a dedicated profile. Firefox uses the existing extension ID and local vault format.
 
 ```sh
 npm ci --ignore-scripts
@@ -24,7 +24,7 @@ In Chrome for Testing, open **Manage extensions**, enable developer mode and **L
 
 For Watch or a host that preserves an unchanged 1080p AV1 file, select **Save only the encrypted object and access file**. Download the .odrb and .veilkey separately. The extension shows the exact duration argument for the optional [Panel Grid script and eight-second Orbit walkthrough](../../docs/Panel-Grid.md). It warns if the movie cannot fit at its current bitrate. The script requires separate local tools. The extension makes no native connection to it. Leave the option clear if you want the two standard Grid MP4s.
 
-For a transcode test, use the [Transcode Grid instructions](../../docs/Transcode-Grid.md).
+For the fixed 1080p60 YouTube preview, follow the [Transcode Grid instructions](../../docs/Transcode-Grid.md) and use `hd60`.
 The extension checks the data budget and suggests a profile for compatible
 objects. It does not upload the carrier or contact a video service.
 
