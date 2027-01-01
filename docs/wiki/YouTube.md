@@ -6,22 +6,35 @@ Earlier VEIL versions played specific authorized Grid uploads in YouTube's playe
 
 The optional [Panel Grid](../Panel-Grid.md) reader requires intact AV1 samples. YouTube re-encodes uploads. A 1080p label, a visible marker or playback of an older Grid video does not establish that Panel Grid works on YouTube. Use a host that preserves the file for this format.
 
-### What 0.6.0 checks
+### YouTube playback in 0.6.0
 
-The experimental [Transcode Grid](../Transcode-Grid.md) writer adds
-error correction to the public image. It uses a different layout from
-Panel Grid. In a test with a 54-second synthetic H.264/AAC chart, Chrome
-and Firefox both verified the original movie and encrypted file through
-the ending. Both received 1920 × 1080 at 60 fps. At 720p neither could
-restore the movie. Auto served 480p to Chrome and 720p to Firefox. The
-result applies to that test file and those visits.
+The [Transcode Grid](../Transcode-Grid.md) companion’s `hd60` profile
+makes a silent carrier for a 1080p60 upload. The packaged
+Chrome and Firefox extensions each restored two short uploads through
+the end at **1080p60**. One contained a 54-second owner-authorized
+promo and the other a 54-second test chart. Both used Fast Start
+H.264 video with AAC sound, a saved offline key and normal speed.
 
-To try this profile, select **1080p60** in the normal player before you
-start, return to the beginning and use normal playback speed. Keep the
-player visible. A site can change quality even during playback. If the
-marker survives but the data does not, the toolbar may suggest restarting
-at the original quality. Check both digests at the end. A successful
-start cannot verify bytes that have yet to arrive.
+1. Unlock VEIL and save the matching access using the steps below.
+   Keep the video visible. The public pattern can flicker rapidly.
+2. On the watch page, pause and open **Settings → Quality**. Select
+   **1080p60**, return to the beginning and press **Play**. If this
+   option is missing, wait for HD processing or ask the owner for
+   another compatible copy.
+3. Wait for the restored picture to move and check the sound.
+   If the browser blocks autoplay, press **Play video**. Check both
+   file digests in VEIL at the end.
+
+Auto selected 480p or 720p in these tests. Neither upload recovered at
+those resolutions. When the marker survives, the toolbar may suggest
+restarting at the original quality. After a quality change, choose
+1080p60 and restart from zero. If VEIL asks for a restart at the
+right quality, check **Stats for nerds** for dropped frames, reduce
+other work on the device and try again from zero. Skipped frames
+can leave VEIL short of data even with plenty of video buffered.
+A site can also change encoding between visits. Check the [tested files and limits](../../integrations/browser-extension/TEST-MATRIX.md#fixed-quality-youtube-check-with-transcode-grid)
+before relying on a particular upload. These checks cover short clips
+on the regular desktop watch page.
 
 ### Standard Grid timing
 

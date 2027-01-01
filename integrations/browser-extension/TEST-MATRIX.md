@@ -155,6 +155,201 @@ then completed with both matching hashes and zero reported drops.
 A separate keyboard attempt did not move the host clock and supplied
 no seek result. A jump into missing carrier data is outside this check.
 
+### Unlisted 1080p60 promo on a normal YouTube watch page
+
+The silent, 18,892,933-byte master ran 57.067 seconds. It contained
+the owner's 54.059-second, 13,167,581-byte H.264/AAC encode. Both are
+1920 × 1080. The file used the four-group stagger in `hd60`. The ratio
+was 1.435× the encoded size and 1.056× the movie duration. The source
+rate was 1.949 Mb/s. Its video was re-encoded separately before
+encryption. All 2,330 AAC packets and their timestamps matched the
+unchanged 45,231,556-byte original. Verification protects the selected
+encode. It cannot recover video detail discarded during preparation.
+
+After selecting **1080p60** and restarting at zero, both extensions
+reached the end, matched the movie and encrypted-object digests, and
+measured decoded sound through the last fraction of a second. Both
+received 13,169,749 encrypted bytes. The stock player supplied the
+media, and the unlocked vault supplied the previously saved key.
+Neither a separate server nor a YouTube login was used by the test
+viewers. Browser versions and clock definitions match the chart above.
+
+| Run | First record / motion / PCM after Play | Page to motion / PCM | Initial public buffer | Minimum private lead | Public / restored drops |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Chrome cold | 1.218 / 1.775 / 1.693 | 7.725 / 7.643 | 14.667 | 0.375 | 2 / 0 |
+| Firefox cold | 1.218 / 1.615 / 1.578 | 9.684 / 9.647 | 20.001 | 0.378 | 0 / 0 |
+| Chrome buffered | 1.222 / 1.734 / 1.651 | 16.449 / 16.366 | 20.001 | 0.279 | 0 / 0 |
+| Firefox buffered, frame loss | 1.235 / 1.641 / 1.613 | 18.931 / 18.903 | 20.001 | 0.335 | 52 / 11 |
+| Firefox buffered, repeat | 1.230 / 1.655 / 1.606 | 15.746 / 15.697 | 20.001 | 0.378 | 0 / 0 |
+| Firefox buffered, second repeat | 1.194 / 1.610 / 1.539 | 16.453 / 16.382 | 20.001 | 0.380 | 0 / 0 |
+| Chrome 5 Mb/s | 1.537 / 2.108 / 2.010 | 18.654 / 18.556 | 0 | 0.364 | 0 / 0 |
+| Chrome 3.5 Mb/s | 1.848 / 2.598 / 2.517 | 24.632 / 24.551 | 0 | 0.305 | 2 / 0 |
+
+All times and buffer amounts are in seconds. From the start of unlock,
+motion and PCM took 1.891 / 1.808 seconds in Chrome and 1.791 / 1.742
+in the first clean Firefox repeat. The second Firefox repeat took
+1.741 / 1.670 seconds from unlock. The completed runs in the table
+reported no mid-play buffer waits. Firefox reported a wait at the
+terminal timestamp. Both hashes verified 44.744–45.775 seconds after
+Play across these eight visits. Measured overall audio energy offsets
+from the reference were 0–24 ms. Physical speaker delay is unknown.
+
+One additional Firefox attempt hit the test's 25-second
+navigation timeout before any media observation. The Firefox run
+with 11 dropped movie frames had a 584 ms presentation callback gap
+after full verification. The two clean repeats are separate measurements.
+
+With the page limited before navigation and 40 ms latency, Chrome
+finished at both 5 and 3.5 Mb/s. Motion and sound took more than two
+seconds in both cases. These runs started with no playable public range
+at zero. The 3.5 Mb/s case also coincided with high CPU load.
+Neither a lower limit nor the same caps in Firefox were tested.
+
+Both plain watch-page controls reported AV1 at 1920 × 1080 and 60 fps
+and reached the public ending. Chrome counted 19,145,801 compressed
+video bytes over 57.241 seconds, or 2.676 Mb/s. Other requests add
+traffic. The browser's compressed video count alone cannot establish
+a minimum connection speed.
+
+Auto served Chrome 480p followed by 720p. Firefox received 720p.
+Neither recovered any movie bytes. Chrome reported no Grid at the
+ending. Firefox showed a rendition warning.
+At fixed 720p, both toolbars showed an unsupported-rendition
+warning during playback, with zero authenticated bytes. The warning
+can disappear if the video no longer contains a recognizable marker.
+
+#### Recovering after a lower quality selection
+
+With 720p selected for at least eight seconds, both toolbars warned
+and neither browser mounted the private player. In the same tab the
+viewer paused, selected 1080p60, returned to zero and pressed Play.
+Chrome recovered moving picture and PCM in 1.816 / 1.721 seconds.
+Both digests matched at the end, with no waits or drops.
+
+One Firefox attempt started restoring the movie, then the private
+player closed and VEIL requested a restart. The last measured
+private time was 16.141 seconds. The browser dropped 55 public
+frames in about 2.4 seconds despite buffering through 55.733 seconds.
+The machine was under heavy load. A browser can skip frames the
+reader needs even with enough network bandwidth. This run did not
+verify the movie.
+
+On a repeat under lighter load, Firefox verified the full promo.
+Motion and sound started in 1.654 / 1.558 seconds. Firefox dropped
+three public frames and no restored frames. After opening the
+Quality menu, it took 3.466 seconds in Chrome and 3.499 in Firefox
+to select HD, restart at zero and press Play.
+Neither success required a reload or a second key.
+
+#### Rewinding the promo
+
+The YouTube seek bar moved the public player from about 13.6 to
+3.5 seconds. The private buffer extended to 15.302 seconds, about
+11.8 seconds past the target. Motion and sound returned in
+1.755 / 1.708 seconds in Chrome and 1.806 / 1.762 seconds in Firefox.
+Each had one wait to rebuild the buffer, 1.589 and 1.668 seconds
+respectively. Both verified to the ending. Chrome reported no dropped
+frames. Firefox dropped nine public frames and one private frame.
+
+The Firefox repeat resumed motion and sound in 1.791 / 1.760 seconds
+after one 1.678-second wait. It verified both hashes but dropped one
+public and one restored frame. Neither Firefox promo seek met a
+zero-drop target. Both used previously received data.
+
+### Earlier synthetic uploads on the packaged reader
+
+Replay used a fresh profile and the normal watch page for each
+selection. The 1080p30 master used the compact `hd` profile. The
+2160p30 master used the striped `uhd` profile. Both movies ran 54 seconds,
+with matching carrier dimensions and a 57-second carrier. The HD
+master measured 10,981,339 bytes (1.441× its 1.129 Mb/s source).
+The UHD master measured 17,624,821 bytes (2.293× its 1.139 Mb/s
+source). These low-rate motion charts test the receiver and indicate
+which renditions survived these service transcodes.
+
+Times are seconds from Play after selecting the stated quality.
+Buffer columns give the public range at Play and minimum private
+playable lead. Drop counts list the public video first.
+
+| Browser and selection | Input → served → restored | First record / motion / PCM | Public / minimum private | Result |
+| --- | --- | ---: | ---: | --- |
+| Chrome, 1080p | 1080p → 1920 × 1080 → 1080p | 1.419 / 1.808 / 1.725 | 20.001 / 0.229 | Both digests, 0 waits, 0 / 0 drops |
+| Firefox, 1080p | 1080p → 1920 × 1080 → 1080p | 1.407 / 1.667 / 1.552 | 20.001 / 0.213 | Both digests, 0 waits, 0 / 0 drops |
+| Chrome, 2160p | 2160p → 3840 × 2160 → 2160p | 0.955 / 1.422 / 1.357 | 12.200 / 0.235 | Both digests, 0 waits, 0 / 0 drops |
+| Firefox, 2160p | 2160p → 3840 × 2160 → 2160p | 0.963 / 1.283 / 1.224 | 12.200 / 0.171 | Both digests, 0 waits, 0 / 0 drops |
+| Chrome, 1440p | 2160p → 2560 × 1440 → 2160p | — / 1.316 / 1.250 | 20.001 / 0.000 | Stopped, 1 wait, 0 / 0 drops |
+| Firefox, 1440p | 2160p → 2560 × 1440 → 2160p | 1.005 / 1.281 / 1.192 | 20.001 / 0.160 | Both digests, 0 waits, 0 / 1 drops |
+| Chrome repeat, 1440p | 2160p → 2560 × 1440 → 2160p | — / 1.638 / 1.559 | 20.001 / 0.000 | Stopped, 2 waits, 2 / 1 drops |
+| Chrome, 1080p | 2160p → 1920 × 1080 → — | — / — / — | 20.001 / — | No private playback |
+| Firefox, 1080p | 2160p → 1920 × 1080 → — | — / — / — | 20.001 / — | No private playback |
+
+Both native selections verified in both browsers with sound
+throughout and no reported drops or mid-play waits. Chrome and
+Firefox verified 7,622,190 encrypted HD bytes and 7,690,025 UHD bytes.
+Motion from page navigation took 7.997 / 8.081 seconds for the HD
+chart and 7.816 / 8.476 seconds for the UHD chart. The UHD input
+had 3840 × 2160 pixels. The short, low-bitrate fixture cannot establish
+support for sustained high-rate 4K films.
+
+In the first Firefox 2160p run, the meter joined after the private
+clock had already advanced. Both hashes matched, and there was
+decoded audio in all 54 seconds. The meter missed the playing event,
+so it could not establish advancing picture or stall time. That
+observation remains separate from the repeat with earlier polling.
+
+In Chrome a 1440p visit restored real motion and sound, then
+stalled at 37.867 seconds. VEIL asked for a restart and cleared the
+completion proof. The last toolbar check showed 60 of 80 groups.
+The public player had already buffered through the end and reported
+no dropped frames. Its compressed buffer and frame counter cannot
+prove recovery of the optical data.
+
+A second Chrome attempt at 1440p ended with a restart request at
+2.027 seconds of restored media. The progress counter had reset by
+the last check in both Chrome visits, so a first-record time is
+unavailable. Firefox verified the full 4K files from the 1440p
+stream but dropped one private frame. Use the native rendition for
+this test. A successful transcode of a different upload cannot
+predict these results.
+
+At 1080p delivery of this UHD upload both toolbars warned and
+neither reader offered a private picture. Both public videos
+reached the end without a reported drop. The warning was transient
+in Chrome. The striped 0.6.0 profile does not accept a 1080p
+rendition of a UHD carrier.
+
+In separate Chrome controls without the extension, the native UHD
+stream delivered 62,981,193 compressed VP9 video bytes over 57.141
+seconds (8.818 Mb/s). The 1440p stream delivered 30,434,520 VP9
+bytes (4.261 Mb/s). The controls reported six and eight public
+frame drops respectively. The 1080p30 HD chart delivered 11,156,877
+AV1 video bytes (1.562 Mb/s), with six reported drops.
+These rates describe compressed video only. They omit the rest of
+the page and do not specify a minimum connection speed.
+
+### Long-form watch-page limit
+
+A separate 31-minute, 0.289 Mb/s synthetic movie had a 1,865-second
+unlisted 1080p30 carrier. The current plain controls used fresh
+browser profiles with no VEIL installed. Both selected 1080p.
+YouTube reported AV1 and buffered to 60.001 seconds, then showed
+“Something went wrong.” The last advancing public times were
+43.897 seconds in Chrome and 42.428 seconds in Firefox.
+
+Fresh profiles with the extension also received 1080p at normal
+speed. Chrome restored motion and PCM in 2.090 / 2.011 seconds after
+Play. Firefox took 1.885 / 1.794 seconds. From navigation the times
+were 8.180 / 8.101 and 9.571 / 9.480 seconds. The same public error
+followed at 43.374 and 42.547 seconds of carrier playback. The last
+observed movie positions were 41.742 and 40.896 seconds. The last
+complete meter samples contained sound at 40.048 and 38.005 seconds.
+The toolbar cleared on interruption, leaving no first-record time or
+final proof. Neither partial start qualifies as success.
+
+These controls show that the site stopped without the extension.
+They do not identify the cause. No hosted visit proved the full
+31 minutes. The complete local runs used the intact master.
+
 ### Separate local checks on the packaged candidate
 
 These measurements used the installed developer packages on the same
@@ -239,10 +434,10 @@ in both browsers. This build explains an overlong custom-player carrier
 when the authenticated index becomes available. Full verification still
 proceeds independently on supported playback.
 
-The Panel Grid format was not uploaded for these checks. It requires
-the original AV1 samples. A separate long synthetic run or successful
-transcode in an experimental format does not establish 4K, long-form
-or adaptive-service support for this build.
+Panel Grid requires the original AV1 samples and was tested on an
+intact local host. The successful 4K chart used Transcode Grid at
+native resolution. Long-form hosted movies, adaptive quality and
+arbitrary transcodes remain outside the verified scope.
 
 ## Browser extension 0.5.7
 
