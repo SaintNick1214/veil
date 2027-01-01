@@ -186,7 +186,7 @@ async function handle(message) {
   if (action === 'inspect') {
     const {tabId,origin,signal} = message;
     if (Number.isInteger(tabId) && siteFor(origin) === origin && origin &&
-        (signal == null || isID(signal) || ['multiple','partial'].includes(signal)))
+        (signal == null || isID(signal) || ['multiple','partial','panel-size'].includes(signal)))
       await selectSource(tabId, origin, signal, false);
     return;
   }

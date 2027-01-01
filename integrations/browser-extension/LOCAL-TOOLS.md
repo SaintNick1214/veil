@@ -1,6 +1,6 @@
-# Local video tools · VEIL 0.5.7.1
+# Local video tools · VEIL 0.6.0
 
-Build this revision from source to test the audio indicators and the in-player Play prompt. The [0.5.7 release](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.7) uses the same encrypted format. For testing, use a dedicated profile. Firefox uses the existing extension ID and local vault format.
+[Download the 0.6.0 developer preview](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.6.0) and [install the matching package](README.md#install-in-a-dedicated-test-profile), or build from source below. The [0.5.7 release](https://github.com/SaintNick1214/veil/releases/tag/browser-extension-v0.5.7) uses the same encrypted format. For testing, use a dedicated profile. Firefox uses the existing extension ID and local vault format.
 
 ```sh
 npm ci --ignore-scripts
@@ -8,7 +8,7 @@ python viewer/build.py build/watch
 python integrations/browser-extension/build.py build/standard --standard --reviewer-source
 ```
 
-In Chrome for Testing, open **Manage extensions**, enable developer mode and **Load unpacked** from `build/standard/chrome`. In Firefox, use **about:debugging → This Firefox → Load Temporary Add-on** and choose the 0.5.7.1 XPI. Firefox removes a temporary add-on on browser exit. Load the same XPI in the same profile to test a restart. The default and `--standard` builds include these tools. Review the [privacy policy](PRIVACY.md) before handling private access.
+In Chrome for Testing, open **Manage extensions**, enable developer mode and **Load unpacked** from `build/standard/chrome`. In Firefox, use **about:debugging → This Firefox → Load Temporary Add-on** and choose the 0.6.0 XPI. Firefox removes a temporary add-on on browser exit. Load the same XPI in the same profile to test a restart. The default and `--standard` builds include these tools. Review the [privacy policy](PRIVACY.md) before handling private access.
 
 ## Create and open a video
 
@@ -20,11 +20,35 @@ In Chrome for Testing, open **Manage extensions**, enable developer mode and **L
 
 **Reveal viewing key** is available only for a key created here. Select its entry in **My vault**, choose Reveal and confirm the **vault password** each time. The popup hides the value after 15 seconds, on dismissal, loss of focus, navigation or lock. VEIL never automatically copies it. Anyone with that key can read the matching video indefinitely without the video password. For revocable access, use the existing issuer and online grant flow.
 
+### Save time when you only need an object
+
+For Watch or a host that preserves an unchanged 1080p AV1 file, select **Save only the encrypted object and access file**. Download the .odrb and .veilkey separately. The extension shows the exact duration argument for the optional [Panel Grid script and eight-second Orbit walkthrough](../../docs/Panel-Grid.md). It warns if the movie cannot fit at its current bitrate. The script requires separate local tools. The extension makes no native connection to it. Leave the option clear if you want the two standard Grid MP4s.
+
+For the fixed 1080p60 YouTube preview, follow the [Transcode Grid instructions](../../docs/Transcode-Grid.md) and use `hd60`.
+The extension checks the data budget and suggests a profile for compatible
+objects. It does not upload the carrier or contact a video service.
+
 ### Where the sound goes
 
 VEIL encrypts the original file byte for byte, including its AAC track. An ordinary player shows a grid without sound because the public MP4 has no exposed soundtrack. Both the 20 fps and 8 fps copies restore the original picture and sound for an authorized viewer. A source without an audio track stays that way.
 
 Both copies use the Admin single-layer default of **2 repair frames per 24 data frames**. Playback speed changes the time available to read a frame. It does not change how many frames can be repaired. Admin offers a separate, optional second layer with ten repair frames.
+
+### When the first record verifies before playback
+
+The first successful check authorizes that record. Keep the visible
+carrier playing from the beginning. VEIL still needs the MP4 index and
+enough authenticated samples from each track to start. On the progressive
+path, ordinary single-layer Grid normally waits for three seconds of
+restored media. Panel Grid normally waits for 0.9 seconds. Very short
+movies use a smaller threshold. Full-file verification runs in parallel.
+A large buffer on the host counts public carrier seconds, which can
+represent much less private video. If a site has its own playback
+controls, VEIL needs the site's video and the original movie to have
+matching durations. For a longer Grid carrier, use a normal HTML
+page with a visible `<video controls>` element on an authorized
+origin that preserves the file. If the restored player asks for a
+click, select **Play video**.
 
 ## Boundaries and interoperability
 
@@ -57,7 +81,50 @@ python tests/local_browser.py chrome --packages build/standard --reader build/pl
 python tests/standard_packages.py
 ```
 
-The short fixture plays three notes in order (440, 880 and 660 Hz). The tests compare decoded PCM and the complete source after recovery, then compare the coded pictures at both speeds with Admin. Use `--silent --slow` to test an input without audio and the 8 fps download. CI adds `--check-output` with a dedicated Linux PulseAudio null sink called `veil_test`. The test reads only that virtual sink’s monitor and checks the three notes after browser playback.
+The short fixture plays three notes in order (440, 880 and 660 Hz). The tests compare decoded PCM and the complete source after recovery, then compare the coded pictures at both speeds with Admin. Add `--check-pcm` to either browser command to verify each decoded note in the private player before silent output. This works headlessly and does not use a microphone. Use `--silent --slow` separately to test an input without audio and the 8 fps download. CI adds `--check-output` with a dedicated Linux PulseAudio null sink called `veil_test`. The test reads only that virtual sink’s monitor and checks the three notes after browser playback.
+
+### Check the optional Panel Grid path
+
+Use the [Orbit guide](../../docs/Panel-Grid.md) to check the separate
+packager prerequisites. From the repository root, run the following
+with an existing standard build. The browser test uses a disposable
+creator and a separate recipient. It checks the new option, damage to
+the access file, a rejected 720p resize, a refused overlong site clock, decoded audio, advancing
+picture, the ending and both SHA-256 digests.
+
+```sh
+python tests/panel_checks.py
+python tests/panel_browser.py chrome --packages build/standard
+python tests/panel_browser.py firefox --packages build/standard
+```
+
+To test an archived candidate, extract its Chrome ZIP into the
+`chrome` subdirectory of an empty folder. Put its XPI next to the
+subdirectory. Use that folder for `--packages` and pass the path to
+the extracted companion script with `--command`. Add
+`--previous-packages` with a second such folder containing the
+verified 0.5.7 files to check an upgrade of the generated key.
+
+### Check the optional Transcode Grid path
+
+Use the same prerequisites and the matching
+[Transcode Grid packager](../../docs/Transcode-Grid.md). From the
+repository root, run the following with the standard build.
+
+```sh
+python tests/transcode_checks.py
+python tests/transcode_browser.py chrome --packages build/standard
+python tests/transcode_browser.py firefox --packages build/standard
+```
+
+The browser test creates an eight-second 1080p chart with a tone,
+uses the toolbar's encrypted object export and imports the protected
+access file in a second profile. It checks that a damaged first record
+prevents presentation, a damaged last record stops the session without
+a verification result and an intact carrier restores picture, sound and
+both digests. Use `--command` with the extracted `transcode_grid.py` to
+test an archived writer. These checks use a local HTML page. Test a
+processed copy on the actual service separately before sharing it.
 
 ## Add access from a page
 

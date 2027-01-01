@@ -36,6 +36,8 @@
 .local .picker small { display: block; color: var(--muted); font-size: .85rem; font-weight: 500; margin-top: .18rem; }
 .local .picker .pick { flex: none; margin-left: auto; color: var(--amber); }
 .local .picker input { position: absolute; inset: 0; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
+.local #object-choice { display: flex; gap: .6rem; align-items: center; margin: 1rem 0 .4rem; }
+.local #object-choice input { flex: none; }
 .local .passwords, .local #exports { display: flex; flex-wrap: wrap; gap: 1rem; margin: 1.45rem 0 .55rem; }
 .local .passwords label, .local article { flex: 1 1 15rem; min-width: 0; }
 .local #scope { font-size: .9rem; padding: 1rem 0; margin-top: .3rem; }

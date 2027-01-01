@@ -14,7 +14,7 @@ The prebuilt static site includes the following files from the pinned npm packag
 
 The font is by the Manrope Project Authors, the hash implementation by Paul Miller, and MP4Box.js by Telecom ParisTech/TSI/MM/GPAC and contributors. The upstream text files contain the copyright notices, conditions and disclaimers. The JavaScript hashes the restored bytes. The media parser supports older encrypted video links. Decoding is provided by the recipient's browser. Neither a codec binary nor a WebAssembly runtime is included.
 
-## Browser Extension 0.5.7
+## Browser Extension 0.6.0
 
 The Chrome and Firefox packages include the Manrope font, @noble/hashes
 and MP4Box.js files listed under Watch, with their respective license texts.
@@ -33,6 +33,15 @@ The browser provides Web Crypto and media decoding.
 VEIL-license.txt and VEIL-scope.txt identify this extension's original
 portions. The desktop and Watch references here concern separate packages.
 Earlier releases keep their own notices.
+
+## Optional Panel Grid and Transcode Grid source package
+
+The companion scripts read a local encrypted object and write a silent
+AV1 carrier. They use separately installed Python, NumPy, the libaom
+aomenc command and FFmpeg. Their upstream licenses and any applicable
+codec rights remain separate. No executable, codec, library, font,
+third-party service, original movie or viewing key is bundled with
+this source package. Its VEIL-scope.txt identifies its own inputs.
 
 ## Encoder
 

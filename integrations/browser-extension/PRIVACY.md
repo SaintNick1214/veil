@@ -1,6 +1,6 @@
 # VEIL browser extension privacy policy
 
-Saint Nick LLC · VEIL 0.5.7.1 · December 22, 2026
+Saint Nick LLC · VEIL 0.6.0 · December 31, 2026
 
 VEIL encrypts videos locally and plays authorized VEIL videos on supported
 websites. The extension has no analytics, advertising, tracking service or
@@ -15,6 +15,11 @@ described here only to provide the features you choose.
   viewing key for each video. Your video password protects the separate
   access file. Your vault password protects saved keys. VEIL does not save
   either password. It never uploads a video or automatically copies a key.
+- The optional object-only export creates the encrypted .odrb file and
+  password-protected access file without rendering a carrier. The separate
+  Panel Grid script uses only that encrypted object, its original duration
+  and locally installed tools. The extension never launches the script.
+  Its fixed visual format marker contains no key, video ID or URL.
 - The local vault stores generated and imported keys and saved Watch links
   as authenticated ciphertext in this browser profile. Reveal requires a
   fresh vault password check. A key generated here is visible for up to

@@ -55,6 +55,7 @@ async function readEvidence(config, expectedOrigin, withElement = false, receipt
       return withElement ? match : match.id;
     }
     if (!config.standard || !observer) return null;
+    if (observer.panelHint?.()) return withElement || receipt ? null : 'panel-size';
     if (observer.pending()) {
       // Only an existing, exact owner association may identify this video
       // after playback skipped the first group. Never infer an ID from

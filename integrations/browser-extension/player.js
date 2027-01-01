@@ -133,7 +133,9 @@ async function selectSource(tabId, origin, signal, automatic) {
       (source.signal === signal || (!signal && source.detected))) return;
   closeMovie();
   source = {id, origin, tabId, detected:!!id, signal};
-  if (signal === 'partial') {
+  if (signal === 'panel-size') {
+    statusText('Unsupported VEIL rendition. Select the original video quality and restart at zero. If that fails, request a compatible export. Panel Grid requires the unchanged 1080p file.');
+  } else if (signal === 'partial') {
     statusText('The first group is missing. Play from the beginning and keep the video visible.');
   } else if (signal === 'multiple') {
     statusText('Multiple VEIL videos detected. Show just one to restore it.');
@@ -153,7 +155,7 @@ api.runtime.onMessage.addListener((message, sender) => {
   const origin = siteFor(sender.url);
   if (!origin || !idle.check()) return;
   if (message?.type === 'veil-evidence' && sender.tab.active &&
-      (isID(message.id) || message.id === 'partial' || message.id === 'multiple')) {
+      (isID(message.id) || ['partial','multiple','panel-size'].includes(message.id))) {
     void startup.then(() => selectSource(sender.tab.id, origin, message.id, true));
   }
   if (message?.type === 'veil-frame-progress') {

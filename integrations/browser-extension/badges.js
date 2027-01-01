@@ -23,8 +23,9 @@ api.runtime.onMessage.addListener((message, sender, reply) => {
   }
   void (async () => {
     const id = message.id;
-    const found = (isID(id) || id === 'multiple' || id === 'partial') && await siteEnabled(origin);
-    const title = !found ? 'Open VEIL vault' : id === 'partial' ?
+    const found = (isID(id) || ['partial','multiple','panel-size'].includes(id)) && await siteEnabled(origin);
+    const title = !found ? 'Open VEIL vault' : id === 'panel-size' ?
+      'Unsupported VEIL rendition. Try the original video quality from the beginning.' : id === 'partial' ?
       'VEIL video detected. Play from the beginning to identify the movie.' : id === 'multiple' ?
       'Multiple VEIL videos detected. Show one to restore it.' :
       'VEIL video detected. Open VEIL to check access or unlock.';

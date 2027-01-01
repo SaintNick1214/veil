@@ -83,6 +83,8 @@ def client(name, binary, packages, root, ca, *, extension_tabs=False):
         for flag in ["-headless", "-profile", str(profile)]:
             options.add_argument(flag)
         options.set_preference("signon.rememberSignons", False)
+        # Never send test playback to the developer's desktop speakers.
+        options.set_preference("media.volume_scale", "0.0")
         service = Firefox(
             executable_path=shutil.which("geckodriver"),
             service_args=["--allow-system-access"],
@@ -276,7 +278,7 @@ def profile_check(
         version = js(
             "return (globalThis.browser??chrome).runtime.getManifest().version"
         )
-        assert version == ("0.4.0" if mode == "before" else "0.5.7.1")
+        assert version == ("0.4.0" if mode == "before" else "0.6.0")
         initial = set() if mode == "before" else ALL_SITES
         actual = hosts(d)
         if mode != "after":

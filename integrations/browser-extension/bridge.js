@@ -85,8 +85,12 @@ async function showAtSource(placement, output, signal, failed, status) {
       finally {busy=false;}
     });
   }
-  const reply = await send({type:'end',mime:output.movie?.type || 'video/mp4',stream:output.stream,
-    singleLayer:placement.grid?.step===8});
+  const stream=output.stream?.grid && Number.isFinite(staged.hostSeconds) ?
+    {...output.stream,hostSeconds:staged.hostSeconds} : output.stream;
+  const reply = await send({type:'end',mime:output.movie?.type || 'video/mp4',stream,
+    singleLayer:placement.grid?.step===8,
+    transcode:['compact','wide','stripe'].includes(placement.grid?.transcode),
+    panels:placement.grid?.panels===true && placement.grid?.step===8 && placement.grid?.progressive===true});
   if (reply?.type !== 'ready' || closed || !await siteEnabled(origin)) throw Error();
   const committed = await control('surface-commit',reply.duration);
   if (!committed || closed) throw Error();
@@ -103,6 +107,7 @@ async function showAtSource(placement, output, signal, failed, status) {
     }
     if (!closed && state === 'active-playback') idle.activity();
     if (!closed && state === 'ended') status('Private playback finished.');
+    if (!closed && state === 'refilling') status('Resuming after the seek. Keep the carrier playing.');
     if (!closed && ['paused','playing'].includes(state)) {
       status(state === 'playing' ? 'Playing in the original video position.' :
         'Ready in the original video position. Select Play there.');

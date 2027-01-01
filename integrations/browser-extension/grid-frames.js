@@ -66,6 +66,11 @@ function startGridObserver(config, signal, report, rescan) {
       s.route===location.href && !s.video.seeking && single()===s.video &&
       localSource(s.video)===s.src);
   }
+  function panelHint() {
+    const s=current;
+    return !!(s?.panelHint && !s.layout && !s.stopped && s.route===location.href &&
+      !s.video.seeking && single()===s.video && localSource(s.video)===s.src);
+  }
   function pending() {
     if (current && !current.layout && current.misses>=12 && !current.soft.suspected()) return false;
     if (current?.notified || (current && !current.stopped)) return true;
@@ -82,6 +87,8 @@ function startGridObserver(config, signal, report, rescan) {
     s.groups.clear();
     s.fine.clear();
     s.soft.clear();
+    s.panelReader?.clear();
+    s.transcodeReader?.clear();
     s.ctx.canvas.width = 0;
     if (!s.notified) rescan();
   }
@@ -116,6 +123,8 @@ function startGridObserver(config, signal, report, rescan) {
     const tag = Array.from(crypto.getRandomValues(new Uint8Array(18)),
       n => n.toString(16).padStart(2,'0')).join('');
     s.grid = {tag,size,blocks,step:s.layout.step};
+    if (s.panels || s.transcode) s.grid.panels=true;
+    if (s.transcode) s.grid.transcode=s.transcode;
     if (config.progressive && size>2*24*4038 &&
         (s.video.controls || clockLayout(s.video))) s.grid.progressive=true;
   }
@@ -307,7 +316,7 @@ function startGridObserver(config, signal, report, rescan) {
       height:s.video.videoHeight,width:s.video.videoWidth,complete:s.completed.size,
       total:s.grid?.blocks||0,groups}).catch(()=>{});
   }
-  function read(s) {
+  function read(s, presented=false) {
     if (s !== current || s.stopped) return;
     const v = s.video;
     // Avoid layout work and frame reads on each callback for ordinary
@@ -321,10 +330,14 @@ function startGridObserver(config, signal, report, rescan) {
     }
     s.seeking=false;
     if (s.route !== location.href || single() !== v || localSource(v) !== s.src || v.seeking) return stop(s);
-    if (s.last === v.currentTime) return;
+    // A decoded frame can arrive before the media clock or quality
+    // counter advances. On a confirmed Transcode Grid use the stamp as
+    // the identity. Its inexpensive header also rejects repeated polls.
+    const frameReady=s.transcode || (presented && !s.layout);
+    if (!frameReady && s.last === v.currentTime) return;
     const count=v.getVideoPlaybackQuality?.().totalVideoFrames;
     // Repeated polls within a displayed frame contain the same data.
-    if (count && count===s.lastCount && v.currentTime>=s.last &&
+    if (!frameReady && count && count===s.lastCount && v.currentTime>=s.last &&
         v.currentTime-s.last<.1) return;
     s.lastCount=count;
     s.last = v.currentTime;
@@ -332,9 +345,54 @@ function startGridObserver(config, signal, report, rescan) {
       // A short initial probe backs off for ordinary playback. This lets
       // a single-page player reuse its element without a new load event.
       s.probed=performance.now();
+      if (config.standard && config.progressive && (!s.layout || s.panels)) {
+        s.panelReader??=gridPanelReader(v,(row,index)=>{
+          // Never accumulate distant, unauthenticated groups behind a
+          // gap. Keep the existing pre-connection and erasure limits.
+          if (s.stopped || (!s.layout && index>3)) return false;
+          if (index>s.prefix+7) throw Error('Missing Panel Grid data.');
+          s.panels=true;
+          accept(s,layouts[0],row);
+          return s.completed.has(index) || s.groups.get(index)?.has(row[7]);
+        });
+        if (s.panelReader.read()) {
+          s.scanned++;
+          if (!s.stopped) progress(s);
+          return;
+        }
+      }
+      if (config.standard && config.progressive && (!s.layout || s.transcode)) {
+        s.transcodeReader??=gridTranscodeReader(v,(row,index,version)=>{
+          if (s.stopped || (!s.layout && index>3)) return;
+          if (index>s.prefix+7) throw Error('Missing Transcode Grid data.');
+          if (s.transcode && s.transcode!==version) throw Error('Changed Grid profile.');
+          s.transcode=version;
+          accept(s,layouts[0],row);
+        },()=>{
+          if (!s.transcodeHint) {
+            s.transcodeHint=true;
+            s.panelHint=true;
+            rescan();
+          }
+        });
+        if (s.transcodeReader.read()) {
+          s.scanned++;
+          if (!s.stopped) progress(s);
+          return;
+        }
+        if (s.transcode) throw Error('Lost Transcode Grid data.');
+      }
       const rgba=sample(s);
       try {
         s.scanned++;
+        if (config.standard && config.progressive && !s.layout) {
+          const hint=!!s.transcodeHint || (v.videoWidth!==1920 || v.videoHeight!==1080 || v.currentTime>.65) &&
+            gridPanelHint(rgba);
+          if (hint!==!!s.panelHint) {
+            s.panelHint=hint;
+            rescan();
+          }
+        }
         for (const layout of s.layout ? [s.layout] : layouts) {
           if (!prefix(layout,rgba) && !(layout.step===24 && s.soft.suspected())) continue;
           const packet=decode(layout,rgba);
@@ -377,7 +435,7 @@ function startGridObserver(config, signal, report, rescan) {
       soft:globalThis.veilGridRepair.temporal(coarseSamples,header), scanned:0, lastReport:0};
     function frame() {
       if (s !== current || s.stopped) return;
-      read(s);
+      read(s,true);
       if (!s.stopped && typeof video.requestVideoFrameCallback==='function' &&
           (s.layout || s.misses<12 || s.soft.suspected())) {
         s.frame = video.requestVideoFrameCallback(frame);
@@ -455,5 +513,5 @@ function startGridObserver(config, signal, report, rescan) {
     stop(current);
   },{once:true});
   start();
-  return {match,pending,missingPrefix};
+  return {match,pending,missingPrefix,panelHint};
 }
