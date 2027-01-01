@@ -144,6 +144,63 @@ rendition qualified. The service can select a different encoding for a
 different visit. This synthetic observation alone cannot qualify an
 owner's movie, a longer upload, a lower rendition, 4K or Auto.
 
+### Rewind on the same YouTube chart
+
+The stock seek bar moved the carrier from about 13 seconds to about
+3.5 seconds while the private player had media buffered to 15.34
+seconds. Chrome resumed motion and sound 1.739 and 1.690 seconds
+after the click. Firefox resumed in 1.834 and 1.757 seconds. Each
+reported one wait for the seek, 1.582 and 1.677 seconds respectively,
+then completed with both matching hashes and zero reported drops.
+A separate keyboard attempt did not move the host clock and supplied
+no seek result. A jump into missing carrier data is outside this check.
+
+### Separate local checks on the packaged candidate
+
+These measurements used the installed developer packages on the same
+Mac. A local server delivered the original carrier samples with an
+80 ms initial delay. Each cold start began with an unlocked vault
+and no public video buffered. Times are seconds after Play. Sound is
+measured at the unmuted decoder before silent test output.
+
+| Movie and profile | Browser and cap | Authenticated record | Motion | Sound | Minimum playable lead | Dropped public / restored |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Unchanged 1080p, Panel Grid | Chrome, 8 Mb/s | 0.793 | 1.804 | 1.738 | 0.486 | 1 / 0 |
+| Unchanged 1080p, Panel Grid | Firefox, 8 Mb/s | 0.810 | 1.800 | 1.709 | 0.475 | 0 / 0 |
+| Separate 1080p encode, Transcode Grid | Chrome, 6 Mb/s | 1.337 | 1.843 | 1.777 | 0.375 | 1 / 0 |
+| Separate 1080p encode, Transcode Grid | Firefox, 6 Mb/s | 1.327 | 1.763 | 1.679 | 0.337 | 0 / 0 |
+| Synthetic 31 minutes, wide | Chrome, 8 Mb/s | 2.062 | 2.543 | 2.477 | 0.567 | 0 / 0 |
+| Synthetic 31 minutes, wide | Firefox, 8 Mb/s | 2.079 | 2.318 | 2.279 | 0.549 | 136 / 67 |
+| Synthetic 31 minutes, wide, repeat | Firefox, 8 Mb/s | 2.065 | 2.347 | 2.317 | 0.589 | 0 / 0 |
+
+All rows verified the matching encrypted and clear files, reached the
+ending and had decoded audio in every full second. No mid-play waiting
+events were reported. Drop counts come from the browser and cannot
+guarantee that every frame reached a physical display. The earlier
+Panel Grid figures are from a separate export of the same unchanged
+45,231,556-byte input. This run used a 51,118,721-byte carrier.
+
+The separate 13,167,581-byte encode retained all 2,330 AAC packets
+and their timestamps. Its video was re-encoded at the original
+dimensions. The authenticated file is that derivative. Its staggered
+1080p60 carrier used 18,892,933 bytes and ran for 57.067 seconds.
+These are local results. The successful hosted chart used a different
+file and a different arrangement of repair rows.
+
+The long synthetic input was 67,294,995 bytes (0.289 Mb/s), 1920 ×
+1080 at 24 fps. Its 182,777,928-byte wide carrier ran 1,865 seconds,
+five seconds longer than the movie. Chrome transferred an average
+0.815 Mb/s and the first Firefox run averaged 0.838 Mb/s, including
+browser pacing and overlapping reads. Neither figure establishes a
+minimum connection speed. The first Firefox run coincided with high
+system load. The longest video callback gap was 886 ms. All three runs of
+the long movie missed the preferred two-second startup goal. The Firefox
+repeat averaged about 0.837 Mb/s. Its longest video callback gap was
+215 ms. Each Firefox run logged a one-millisecond wait only at the
+movie endpoint. These observations do not identify a single cause
+for the drops.
+This test cannot qualify long or high-bitrate uploads on YouTube.
+
 ### Earlier standard Grid on YouTube
 
 A nominal resolution cannot guarantee survival of the optical data.
